@@ -140,6 +140,7 @@ const catalog: ProviderInfo[] = [
   { kind: "ollama", label: "Ollama (local)", api: "openai", default_base_url: "http://localhost:11434/v1", default_model: "llama3.2", requires_key: false, supports_tools: true, note: "Runs models on this machine" },
   { kind: "ollama_cloud", label: "Ollama Cloud", api: "openai", default_base_url: "https://ollama.com/v1", default_model: null, requires_key: true, supports_tools: true, note: "API key from ollama.com" },
   { kind: "lmstudio", label: "LM Studio", api: "openai", default_base_url: "http://localhost:1234/v1", default_model: null, requires_key: false, supports_tools: true, note: "Start the local server first" },
+  { kind: "llamacpp", label: "llama.cpp (local)", api: "openai", default_base_url: "http://127.0.0.1:9931/v1", default_model: null, requires_key: false, supports_tools: true, note: "llama.cpp's llama-server (AI WorkStudio starts it on port 9931)" },
   { kind: "openai_compatible", label: "Custom (OpenAI-compatible)", api: "openai", default_base_url: null, default_model: null, requires_key: false, supports_tools: true, note: "Any /v1/chat/completions server" },
   { kind: "codex_cli", label: "ChatGPT via Codex CLI", api: "cli", default_base_url: null, default_model: null, requires_key: false, supports_tools: false, note: "Uses your installed codex CLI login" },
   { kind: "grok_cli", label: "Grok via Grok Build CLI", api: "cli", default_base_url: null, default_model: null, requires_key: false, supports_tools: false, note: "Uses your installed grok CLI login" },
@@ -393,7 +394,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
   family_set_mcp: ({ id, enabled }) => { const a = familyApps.find((x) => x.id === id)!; a.mcp = enabled ? "on" : "off"; if (id === "workstudio") for (const o of familyApps) if (o.id !== "workstudio" && o.mcp === "on" && enabled) o.mcp = "via_workstudio"; return familyApps; },
   family_start: () => undefined,
   save_to_openblocks: ({ text }) => `Created page OpenCue/${String(text).slice(0, 20)}.md`,
-  brain_info: () => ({ installed: true, vault: "~/.brain/vault", enabled: settings.brain_sync === "true", root: settings.brain_root || "projects/opencue-agents", shared: settings.brain_shared !== "false", shared_folder: settings.brain_shared_folder || "" }),
+  brain_info: () => ({ installed: true, vault: "~/.brain/vault", enabled: settings.brain_sync === "true", root: settings.brain_root || "agents", shared: settings.brain_shared !== "false", shared_folder: settings.brain_shared_folder || "" }),
   brain_sync_all: () => agents.length,
   set_group_config: ({ id, config }) => void (groups.find((x) => x.id === id)!.config = config as Record<string, unknown>),
   list_cli_skills: () => [

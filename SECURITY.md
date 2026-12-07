@@ -8,7 +8,7 @@ and handled privately.
 
 | Version | Supported |
 |---|---|
-| Latest release (`0.5.x`, currently `0.5.6`) | ✅ |
+| Latest release (`0.5.x`, currently `0.5.7`) | ✅ |
 | `0.2.x` | ⚠️ critical fixes only — 0.3 updates itself, please update |
 | Older | ❌ — please update first |
 
@@ -151,7 +151,8 @@ Out of scope:
 - **Computers**: Docker and SPACE isolate commands from the host; each Docker agent sees only its own workspace at
   `/workspace`. On the host, Docker and WSL, file tools reject paths that leave the agent's workspace. SPACE output
   streams are only read from the configured host.
-- **Webhooks** listen on `127.0.0.1` only and need a random 32-character token per automation. The Docker desktop view is
+- **Webhooks** listen on `127.0.0.1` only and need a random 32-character token per automation, compared in constant
+  time; refused calls are logged without the token. The Docker desktop view is
   published on a random `127.0.0.1` port only.
 - **Files** are stored under `files/<random id>/` with names reduced to a plain file name; `share_file` only reads paths
   inside the agent's workspace.
@@ -174,5 +175,14 @@ Out of scope:
 - **Untrusted content**: web pages, emails, shared files, webhook payloads and tool results are labeled as data, and agents are
   instructed not to follow instructions found in them — that is not a guarantee, so keep agents in "Ask first" when they
   read untrusted content.
+- **brain folders**: `brain_read`, `brain_save` and the sync only touch Markdown notes inside the brain vault; hidden
+  folders and symlinks that lead out of it are refused, and OpenCue never writes through a link.
+- **Local model servers** (Ollama, LM Studio, llama.cpp) are reached over plain HTTP on this computer by default. For
+  llama.cpp, OpenCue may read `llamacpp_url` and `llamacpp_key` from AI WorkStudio's `~/.workstudio/settings.json`
+  (only `http(s)://host[:port]` addresses are accepted); the key is sent only to that server as a Bearer token and is
+  never logged, shown or put in the agent's context.
+- **Releases**: `tag.yml` tags a version only when Cargo.toml, `tauri.conf.json`, `package.json` and `CHANGELOG.md`
+  agree, then starts `release.yml`; workflows run with the least `GITHUB_TOKEN` permissions they need, and Dependabot
+  proposes dependency updates weekly as reviewed PRs.
 - **Voice**: the microphone is only used while the user holds a recording; audio goes to ElevenLabs only for
   transcription.

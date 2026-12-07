@@ -195,7 +195,7 @@ function BrainNotebook({ connected }: { connected: boolean }) {
           <label className="block">
             <span className="text-[12px] text-muted">{t("settings.workstudio.notebook.root")}</span>
             <div className="mt-1 flex gap-2">
-              <Input value={root} onChange={(e) => setRoot(e.target.value)} placeholder="projects/opencue-agents" className="h-8 font-mono text-[12px]" />
+              <Input value={root} onChange={(e) => setRoot(e.target.value)} placeholder="agents" className="h-8 font-mono text-[12px]" />
               <Button size="sm" disabled={!root.trim() || root.trim() === info.root} onClick={() => void set("brain_root", root.trim())}>
                 {t("common.save")}
               </Button>

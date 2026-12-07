@@ -4,6 +4,7 @@ import cheaperinference from "../assets/providers/cheaperinference.png";
 import gemini from "../assets/providers/gemini.png";
 import grok from "../assets/providers/grok.png";
 import groq from "../assets/providers/groq.png";
+import llamacpp from "../assets/providers/llamacpp.svg";
 import lmstudio from "../assets/providers/lmstudio.png";
 import mistral from "../assets/providers/mistral.png";
 import muse from "../assets/providers/muse.png";
@@ -34,6 +35,7 @@ const LOGOS: Partial<Record<ProviderKind, string>> = {
   ollama,
   ollama_cloud: ollama,
   lmstudio,
+  llamacpp,
 };
 
 /** The provider's logo (black artwork, inverted in dark mode); a plain server icon for custom ones. */

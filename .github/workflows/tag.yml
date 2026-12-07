@@ -1,0 +1,82 @@
+name: Tag release
+
+# When a version bump lands on main, tag it (v<version>) and start the Release workflow for that tag.
+# The version comes from Cargo.toml ([workspace.package]); it must match tauri.conf.json, package.json
+# and have its own section in CHANGELOG.md, otherwise nothing is tagged and the run fails.
+# A tag that already exists is left alone, so ordinary pushes to main do nothing.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag
+      actions: write # start release.yml (tags made with GITHUB_TOKEN do not trigger workflows)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Read and check the version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(awk '/^\[workspace.package\]/{f=1;next} /^\[/{f=0} f && /^version *=/{gsub(/[" ]/,"",$0); sub(/version=/,"",$0); print; exit}' Cargo.toml)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::could not read a valid version from Cargo.toml (got '$version')"; exit 1
+          fi
+          tauri=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
+          npm=$(jq -r .version apps/desktop/package.json)
+          for pair in "tauri.conf.json:$tauri" "package.json:$npm"; do
+            if [ "${pair#*:}" != "$version" ]; then
+              echo "::error::${pair%%:*} says ${pair#*:}, Cargo.toml says $version"; exit 1
+            fi
+          done
+          if ! grep -qE "^## ${version//./\\.}( |$)" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## $version' section"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Create the tag if it is new
+        id: tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/$REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "$TAG already exists; nothing to do."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api "repos/$REPO/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$SHA" >/dev/null
+          echo "Tagged $SHA as $TAG."
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+      - name: Start the release
+        if: steps.tag.outputs.created == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/actions/workflows/release.yml/dispatches" -f "ref=$TAG" >/dev/null
+          echo "Release workflow started for $TAG."

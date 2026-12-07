@@ -19,6 +19,7 @@ pub mod family;
 pub mod files;
 pub mod github;
 pub mod limits;
+pub mod llamacpp;
 pub mod local_models;
 pub mod mcp;
 pub mod mcp_server;
@@ -134,6 +135,7 @@ impl Core {
         store.seed_defaults().await?;
         if primary {
             store.enable_auto_memory_once().await?;
+            store.add_llamacpp_once().await?;
         }
         let (events, _) = broadcast::channel(1024);
         Ok(Arc::new(Self {
@@ -423,8 +425,19 @@ impl Core {
         &self,
         provider_id: &str,
     ) -> anyhow::Result<(ProviderConfig, Arc<dyn providers::LlmProvider>)> {
-        let cfg = self.store.get_provider(provider_id).await?;
-        let key = self.secrets.get(&provider_key_name(&cfg.id));
+        let mut cfg = self.store.get_provider(provider_id).await?;
+        let mut key = self.secrets.get(&provider_key_name(&cfg.id));
+        if cfg.kind == providers::ProviderKind::Llamacpp {
+            // No address of its own: the one WorkStudio uses, or whichever default port answers.
+            if cfg.base_url.as_deref().is_none_or(|u| u.trim().is_empty()) {
+                if let Some(base) = llamacpp::find().await {
+                    cfg.base_url = Some(format!("{base}/v1"));
+                }
+            }
+            if key.as_deref().is_none_or(str::is_empty) {
+                key = llamacpp::workstudio_key();
+            }
+        }
         let p = providers::build(&cfg, key)?;
         Ok((cfg, p))
     }

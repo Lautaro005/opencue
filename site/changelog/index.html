@@ -30,6 +30,24 @@
     </div>
     <article class="prose">
       <div class="release">
+        <h2 id="v0.5.7">0.5.7 <time datetime="2026-12-07">December 7, 2026</time></h2>
+        <h3>New</h3>
+        <ul>
+          <li><strong>llama.cpp as a model provider</strong>: models served by <code>llama-server</code> (the one AI WorkStudio starts) appear next to Ollama and LM Studio, with tools. OpenCue finds the server on its own at WorkStudio's address or on ports 9931 and 8080.</li>
+          <li><strong>Automatic release tags</strong>: a workflow tags each version bump on main and starts the release; Dependabot proposes dependency updates every week.</li>
+        </ul>
+        <h3>Changed</h3>
+        <ul>
+          <li><strong>brain folders in <code>agents/</code></strong>, as brain 0.03.4 asks; vaults with the old <code>projects/opencue-agents/</code> keep working and follow brain when it moves them.</li>
+        </ul>
+        <h3>Security</h3>
+        <ul>
+          <li>brain reads and writes stay inside the vault (no hidden folders, no links leading out).</li>
+          <li>Webhook tokens are compared in constant time; refused calls are logged without the token.</li>
+          <li>A stricter app Content-Security-Policy and read-only CI permissions.</li>
+        </ul>
+      </div>
+      <div class="release">
         <h2 id="v0.5.6">0.5.6 <time datetime="2026-11-03">November 3, 2026</time></h2>
         <h3>New</h3>
         <ul>

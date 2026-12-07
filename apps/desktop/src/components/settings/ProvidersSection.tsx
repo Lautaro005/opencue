@@ -13,7 +13,7 @@ import { Badge, Button, DialogHeader, Field, Input, Modal, Spinner, Toggle } fro
 type Group = "connected" | "cloud" | "local" | "cli";
 type Tile = { info: ProviderInfo; provider: ProviderConfig | null; key: string; ready: boolean; group: Group };
 const GROUP_ORDER: Group[] = ["connected", "cloud", "local", "cli"];
-const LOCAL_KINDS = ["ollama", "lmstudio"];
+const LOCAL_KINDS = ["ollama", "lmstudio", "llamacpp"];
 
 function groupOf(info: ProviderInfo): Group {
   if (info.api === "cli") return "cli";

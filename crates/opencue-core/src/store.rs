@@ -819,7 +819,11 @@ impl Store {
         if !self.list_providers().await?.is_empty() {
             return Ok(());
         }
-        for kind in [ProviderKind::Ollama, ProviderKind::Lmstudio] {
+        for kind in [
+            ProviderKind::Ollama,
+            ProviderKind::Lmstudio,
+            ProviderKind::Llamacpp,
+        ] {
             let meta = crate::providers::info(kind);
             self.upsert_provider(&ProviderConfig {
                 id: String::new(),
@@ -833,6 +837,31 @@ impl Store {
             .await?;
         }
         Ok(())
+    }
+
+    /// 0.5.7 adds llama.cpp next to Ollama and LM Studio. Installs that already have providers get
+    /// it once (new installs get it from `seed_defaults`); deleting it afterwards is respected.
+    pub async fn add_llamacpp_once(&self) -> anyhow::Result<()> {
+        const KEY: &str = "llamacpp_provider_v057";
+        if self.setting(KEY).await?.is_some() {
+            return Ok(());
+        }
+        let providers = self.list_providers().await?;
+        if !providers.iter().any(|p| p.kind == ProviderKind::Llamacpp) {
+            let meta = crate::providers::info(ProviderKind::Llamacpp);
+            self.upsert_provider(&ProviderConfig {
+                id: String::new(),
+                kind: ProviderKind::Llamacpp,
+                name: meta.label.to_string(),
+                // Empty: found on its own (WorkStudio's address, then ports 9931 and 8080).
+                base_url: None,
+                default_model: None,
+                enabled: true,
+                has_key: false,
+            })
+            .await?;
+        }
+        self.set_setting(KEY, "done").await
     }
 
     /// 0.3.1 builds memory on its own by default. Agents created before that stored the old

@@ -388,7 +388,7 @@ impl Core {
                     .into_iter()
                     .find(|a| {
                         a.enabled
-                            && matches!(&a.trigger, Trigger::Webhook { token: t } if t == token)
+                            && matches!(&a.trigger, Trigger::Webhook { token: t } if automations::same_token(t, token))
                     });
                 match found {
                     Some(a) => {
@@ -402,6 +402,8 @@ impl Core {
                             .await;
                     }
                     None => {
+                        // Audit trail without the token itself.
+                        tracing::warn!("webhook refused: unknown or disabled token");
                         automations::write_http(
                             &mut stream,
                             "404 Not Found",

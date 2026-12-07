@@ -145,6 +145,16 @@ pub struct HttpRequest {
 }
 
 /// Read one request from a socket (headers up to 16 KiB, body up to 256 KiB).
+/// Compares two tokens in time that does not depend on where they differ (so a webhook token
+/// cannot be guessed one character at a time from response times).
+pub fn same_token(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
 pub async fn read_http(stream: &mut tokio::net::TcpStream) -> anyhow::Result<HttpRequest> {
     use tokio::io::AsyncReadExt;
     let mut buf = Vec::with_capacity(4096);
@@ -195,6 +205,13 @@ pub async fn write_http(stream: &mut tokio::net::TcpStream, status: &str, body: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tokens_compare_whole() {
+        assert!(same_token("abcdef0123456789", "abcdef0123456789"));
+        assert!(!same_token("abcdef0123456789", "abcdef012345678x"));
+        assert!(!same_token("abc", "abcd"));
+    }
     use chrono::TimeZone;
 
     #[test]
