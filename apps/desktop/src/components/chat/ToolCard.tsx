@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { ArrowUpRight, BookmarkPlus, Brain, ChevronRight, FileText, FolderOpen, Globe, HelpCircle, Inbox, Mail, Plug, Search, Send, ShieldAlert, Sparkles, SquareTerminal, Trash2 } from "lucide-react";
 import type { Agent, ApprovalRequest, Message, ToolCall } from "../../lib/types";
 import { api } from "../../lib/api";
@@ -10,7 +11,7 @@ import { Spinner, Typing } from "../ui";
 import { AskCard } from "./AskCard";
 import { ArtifactProgress } from "./ArtifactProgress";
 
-export function describe(name: string, args: Record<string, unknown> | undefined, t: (k: string, o?: Record<string, unknown>) => string) {
+export function describe(name: string, args: Record<string, unknown> | undefined, t: TFunction) {
   const a = args ?? {};
   switch (name) {
     case "web_search":

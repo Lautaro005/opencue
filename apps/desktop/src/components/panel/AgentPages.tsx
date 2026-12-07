@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Blocks, Clock, Copy, FolderOpen, Github, Mail, MonitorCog, Pencil, Play, Plus, Trash2, Webhook, Workflow } from "lucide-react";
+import type { TFunction } from "i18next";
+import { Blocks, Clock, Copy, FolderOpen, Mail, MonitorCog, Pencil, Play, Plus, Trash2, Webhook, Workflow } from "lucide-react";
+import { GithubIcon } from "../ui/GithubIcon";
 import { useStore } from "../../lib/store";
 import { api, openUrl, pickFolder } from "../../lib/api";
 import type { Agent, AgentSettings, Automation, ComputerBackend, ComputerSettings, EmailAccount, SkillSummary, Trigger, VmPalMachine, Voice } from "../../lib/types";
@@ -187,7 +189,7 @@ export function ComputerPage({ agent, onChange }: { agent: Agent; onChange: (s: 
                   aria-label={t("computer.spaceRepo")}
                   data-tip={t("computer.spaceRepo")}
                 >
-                  <Github size={15} />
+                  <GithubIcon size={15} />
                 </span>
               )}
             </button>
@@ -443,7 +445,7 @@ export function VoicePage({ agent, onChange }: { agent: Agent; onChange: (s: Par
 
 // ---------- automations ----------
 
-function describeTrigger(tr: Trigger, t: (k: string, o?: Record<string, unknown>) => string, groups: Record<string, { name: string }>) {
+function describeTrigger(tr: Trigger, t: TFunction, groups: Record<string, { name: string }>) {
   switch (tr.kind) {
     case "schedule":
       return describeCron(tr.cron);

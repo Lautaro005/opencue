@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Box, Check, Copy, Download, ExternalLink, Github, MonitorCog, Play, Plus, RefreshCw, Server, Square, Terminal, Trash2 } from "lucide-react";
+import { Box, Check, Copy, Download, ExternalLink, MonitorCog, Play, Plus, RefreshCw, Server, Square, Terminal, Trash2 } from "lucide-react";
+import { GithubIcon } from "../ui/GithubIcon";
 import { api, openUrl } from "../../lib/api";
 import { useStore } from "../../lib/store";
 import type { ComputerSettings, DockerSetup, Skill, SkillSummary, Voice, VoiceSettings, VmPalInfo } from "../../lib/types";
@@ -221,7 +222,7 @@ export function ComputersSection() {
         action={
           <span className="flex items-center gap-3">
             <button onClick={() => void openUrl(SPACE_REPO)} className="flex items-center gap-1 text-[12px] text-muted hover:text-accent" aria-label={t("computer.spaceRepo")} data-tip={t("computer.spaceRepo")}>
-              <Github size={13} /> GitHub
+              <GithubIcon size={13} /> GitHub
             </button>
             <button onClick={() => void openUrl("https://space.docs.perplexity.ai/")} className="flex items-center gap-1 text-[12px] text-muted hover:text-accent">
               {t("settings.computers.spaceDocs")} <ExternalLink size={12} />

@@ -1249,7 +1249,7 @@ mod tests {
     fn entries(bytes: &[u8]) -> Vec<String> {
         let mut z = zip::ZipArchive::new(Cursor::new(bytes.to_vec())).unwrap();
         (0..z.len())
-            .map(|i| z.by_index(i).unwrap().name().to_string())
+            .map(|i| z.by_index(i).unwrap().name().unwrap().to_string())
             .collect()
     }
 
