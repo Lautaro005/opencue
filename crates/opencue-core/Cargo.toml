@@ -25,7 +25,7 @@ reqwest = { version = "0.13", default-features = false, features = ["json", "str
 eventsource-stream = "0.2"
 rmcp = { version = "3", features = ["client", "auth", "transport-child-process", "transport-streamable-http-client-reqwest"] }
 directories = "6"
-scraper = "0.27"
+scraper = "0.29"
 htmd = "0.5"
 url = "2"
 regex = "1"
