@@ -29,6 +29,8 @@ pub enum ProviderKind {
     Ollama,
     OllamaCloud,
     Lmstudio,
+    #[serde(alias = "llama_cpp")]
+    Llamacpp,
     OpenaiCompatible,
     CodexCli,
     ClaudeCli,
@@ -182,6 +184,16 @@ pub const CATALOG: &[ProviderInfo] = &[
         requires_key: false,
         supports_tools: true,
         note: "Start the local server in LM Studio first",
+    },
+    ProviderInfo {
+        kind: ProviderKind::Llamacpp,
+        label: "llama.cpp (local)",
+        api: ApiStyle::Openai,
+        default_base_url: Some("http://127.0.0.1:9931/v1"),
+        default_model: None,
+        requires_key: false,
+        supports_tools: true,
+        note: "llama.cpp's llama-server (AI WorkStudio starts it on port 9931). Leave the address empty to find it on its own.",
     },
     ProviderInfo {
         kind: ProviderKind::OpenaiCompatible,
@@ -661,6 +673,18 @@ mod tests {
         assert_eq!(kind, ProviderKind::MistralApi);
         let kind: ProviderKind = serde_json::from_str("\"antigravity_cli\"").unwrap();
         assert_eq!(kind, ProviderKind::AntigravityCli);
+    }
+
+    #[test]
+    fn llamacpp_is_a_local_openai_provider() {
+        let i = info(ProviderKind::Llamacpp);
+        assert_eq!(i.api, ApiStyle::Openai);
+        assert!(!i.requires_key && i.supports_tools);
+        assert_eq!(i.default_base_url, Some("http://127.0.0.1:9931/v1"));
+        let kind: ProviderKind = serde_json::from_str("\"llamacpp\"").unwrap();
+        assert_eq!(kind, ProviderKind::Llamacpp);
+        let kind: ProviderKind = serde_json::from_str("\"llama_cpp\"").unwrap();
+        assert_eq!(kind, ProviderKind::Llamacpp);
     }
 
     #[test]

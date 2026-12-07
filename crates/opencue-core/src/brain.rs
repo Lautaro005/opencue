@@ -3,8 +3,8 @@
 //! whole get a folder of their own inside the brain vault, written the way brain's FORMAT.md asks:
 //!
 //! ```text
-//! projects/opencue-agents.md            the project note, with a map of the folders below
-//! projects/opencue-agents/<agent>/      one per agent (each group: group-<name>, everyone: shared)
+//! agents/index.md                       the map of the folders below (type: Index)
+//! agents/<agent>/                       one per agent (each group: group-<name>, everyone: shared)
 //!     index.md    what is in the folder, one line per note (read first, then open what matters)
 //!     profile.md  the agent's instructions and soul
 //!     memory.md   what it remembers
@@ -12,6 +12,12 @@
 //! ```
 //!
 //! Files are only rewritten when their content changed, so syncing after every reply is cheap.
+//!
+//! Up to 0.5.6 the folders lived in `projects/opencue-agents/` as a project. brain 0.03.4 made
+//! `agents/` a base folder of its own (an agent is not a project) and can move the old folders
+//! there (Settings → WorkStudio family → Move the agents). OpenCue follows: new vaults use
+//! `agents/`; a vault that still has the old folder keeps using it until brain moves it, and then
+//! every saved folder is pointed at its new place.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -24,7 +30,21 @@ use crate::Core;
 pub const SYNC_SETTING: &str = "brain_sync";
 /// The folder inside the vault that holds the agents' folders.
 pub const ROOT_SETTING: &str = "brain_root";
-pub const DEFAULT_ROOT: &str = "projects/opencue-agents";
+pub const DEFAULT_ROOT: &str = "agents";
+/// Where the folders lived up to 0.5.6 (brain moves them to `agents/`).
+pub const LEGACY_ROOT: &str = "projects/opencue-agents";
+
+/// A folder under the old root, pointed at `agents/` once brain moved the old root away.
+pub fn remap_legacy(folder: &str, vault: &Path) -> String {
+    match folder.strip_prefix(LEGACY_ROOT) {
+        Some(rest)
+            if (rest.is_empty() || rest.starts_with('/')) && !vault.join(LEGACY_ROOT).is_dir() =>
+        {
+            format!("{DEFAULT_ROOT}{rest}")
+        }
+        _ => folder.to_string(),
+    }
+}
 /// The most of a note `brain_read` returns.
 const READ_LIMIT: usize = 60_000;
 
@@ -106,6 +126,33 @@ pub fn clean_folder(raw: &str) -> Option<String> {
     Some(raw.trim_end_matches(".md").to_string())
 }
 
+/// `path` (which may not exist yet) stays inside `vault` once symlinks are followed, and no part of
+/// it below the vault is hidden (`.obsidian`, `.git`…), the same rules brain applies to its tools.
+pub fn inside_vault(vault: &Path, path: &Path) -> bool {
+    let Ok(root) = vault.canonicalize() else {
+        return false;
+    };
+    let Ok(rel) = path.strip_prefix(vault) else {
+        return false;
+    };
+    if rel.components().any(|c| match c {
+        Component::Normal(n) => n.to_string_lossy().starts_with('.'),
+        _ => true,
+    }) {
+        return false;
+    }
+    // The deepest part that exists decides where the path really goes.
+    let mut probe = path.to_path_buf();
+    loop {
+        if let Ok(real) = probe.canonicalize() {
+            return real.starts_with(&root);
+        }
+        if !probe.pop() {
+            return false;
+        }
+    }
+}
+
 /// A note's frontmatter and body as brain writes them. `created` survives rewrites.
 fn note(path: &Path, fields: &[(&str, String)], body: &str) -> String {
     let today = chrono::Local::now().format("%Y-%m-%d").to_string();
@@ -146,6 +193,13 @@ fn yaml(v: &str) -> String {
 
 /// Write a note only when what it says changed (the `updated` date alone is not a change).
 fn write_if_changed(path: &Path, text: &str) -> anyhow::Result<bool> {
+    // Never through a symlink: a link planted in the vault must not make OpenCue write elsewhere.
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+        anyhow::bail!(
+            "{} is a link; OpenCue does not write through links",
+            path.display()
+        );
+    }
     let strip = |s: &str| {
         s.lines()
             .filter(|l| !l.starts_with("updated: "))
@@ -204,18 +258,26 @@ impl Core {
     }
 
     async fn brain_root(&self) -> String {
-        self.store
+        let vault = vault_dir();
+        let chosen = self
+            .store
             .setting(ROOT_SETTING)
             .await
             .ok()
             .flatten()
-            .and_then(|r| clean_folder(&r))
-            .unwrap_or_else(|| DEFAULT_ROOT.into())
+            .and_then(|r| clean_folder(&r));
+        match (chosen, vault) {
+            (Some(r), Some(v)) => remap_legacy(&r, &v),
+            (Some(r), None) => r,
+            // Nothing chosen: keep writing where the notes already are until brain moves them.
+            (None, Some(v)) if v.join(LEGACY_ROOT).is_dir() => LEGACY_ROOT.into(),
+            (None, _) => DEFAULT_ROOT.into(),
+        }
     }
 
     /// The agent's folder (relative to the vault), when the sync is on for it.
     pub async fn brain_agent_folder(&self, agent: &Agent) -> Option<String> {
-        self.brain_vault().await?;
+        let vault = self.brain_vault().await?;
         if !agent.settings.brain_sync {
             return None;
         }
@@ -225,7 +287,23 @@ impl Core {
             .as_deref()
             .and_then(clean_folder)
         {
-            return Some(f);
+            let moved = remap_legacy(&f, &vault);
+            if moved != f {
+                // brain moved the old folders to agents/: remember the new place.
+                let mut settings = agent.settings.clone();
+                settings.brain_folder = Some(moved.clone());
+                let _ = self
+                    .store
+                    .update_agent(
+                        &agent.id,
+                        AgentPatch {
+                            settings: Some(settings),
+                            ..Default::default()
+                        },
+                    )
+                    .await;
+            }
+            return Some(moved);
         }
         // Chosen once and kept, so renaming the agent does not leave its notes behind.
         let folder = format!("{}/{}", self.brain_root().await, slug(&agent.name));
@@ -245,7 +323,7 @@ impl Core {
     }
 
     pub async fn brain_group_folder(&self, group: &Group) -> Option<String> {
-        self.brain_vault().await?;
+        let vault = self.brain_vault().await?;
         if group.config.get("brain_sync").and_then(Value::as_bool) == Some(false) {
             return None;
         }
@@ -255,7 +333,7 @@ impl Core {
             .and_then(Value::as_str)
             .and_then(clean_folder)
         {
-            return Some(f);
+            return Some(remap_legacy(&f, &vault));
         }
         Some(format!(
             "{}/group-{}",
@@ -265,7 +343,7 @@ impl Core {
     }
 
     pub async fn brain_shared_folder(&self) -> Option<String> {
-        self.brain_vault().await?;
+        let vault = self.brain_vault().await?;
         if self
             .store
             .setting("brain_shared")
@@ -285,13 +363,14 @@ impl Core {
             .flatten()
             .and_then(|f| clean_folder(&f));
         Some(match custom {
-            Some(f) => f,
+            Some(f) => remap_legacy(&f, &vault),
             None => format!("{}/shared", self.brain_root().await),
         })
     }
 
-    /// The project note above the folders, with a map of them (created once, refreshed when a
-    /// folder is added).
+    /// The note above the folders, with a map of them (created once, refreshed when a folder is
+    /// added): `agents/index.md` (type Index), or `projects/opencue-agents.md` (type Project) in a
+    /// vault brain has not moved yet.
     async fn brain_project_note(&self, vault: &Path) -> anyhow::Result<()> {
         let root = self.brain_root().await;
         let dir = vault.join(&root);
@@ -304,16 +383,23 @@ impl Core {
                 let name = e.file_name().to_string_lossy().to_string();
                 (name.clone(), description_of(&e.path().join("index.md")))
             })
+            .filter(|(name, _)| !name.starts_with('.'))
             .collect();
         folders.sort();
-        let name = slug(root.rsplit('/').next().unwrap_or("opencue-agents"));
+        let legacy = root.starts_with("projects/");
+        let name = slug(root.rsplit('/').next().unwrap_or("agents"));
         let mut body = String::from(
             "# OpenCue agents\n\nWhat the OpenCue agents know and keep: one folder per agent, per group and one shared by all of them. \
              OpenCue writes it as they work; each folder starts with its `index.md`.\n\n## Mapa de notas\n\n",
         );
         for (f, d) in &folders {
+            let link = if legacy {
+                format!("{name}/{f}/index.md")
+            } else {
+                format!("{f}/index.md")
+            };
             body.push_str(&format!(
-                "- [{f}]({name}/{f}/index.md){}\n",
+                "- [{f}]({link}){}\n",
                 if d.is_empty() {
                     String::new()
                 } else {
@@ -321,12 +407,20 @@ impl Core {
                 }
             ));
         }
-        let path = vault.join(format!("{root}.md"));
+        let (path, kind, note_name) = if legacy {
+            (vault.join(format!("{root}.md")), "Project", name.clone())
+        } else {
+            (
+                dir.join("index.md"),
+                "Index",
+                format!("{}-index", slug(&root.replace('/', "-"))),
+            )
+        };
         let text = note(
             &path,
             &[
-                ("type", "Project".into()),
-                ("name", name.clone()),
+                ("type", kind.into()),
+                ("name", note_name),
                 ("title", "OpenCue agents".into()),
                 ("description", yaml("Notebook of the OpenCue agents: one folder per agent, per group and one shared by all")),
                 ("tags", "[opencue, agents]".into()),
@@ -346,6 +440,10 @@ impl Core {
         what: &str,
     ) -> anyhow::Result<()> {
         let dir = vault.join(folder);
+        anyhow::ensure!(
+            inside_vault(vault, &dir),
+            "{folder} is outside the brain vault"
+        );
         std::fs::create_dir_all(&dir)?;
         let mut body = format!(
             "# {title}\n\n{what}\n\nRead this first, then open only the notes that matter for the task.\n\n## Notes\n\n"
@@ -369,7 +467,16 @@ impl Core {
         let text = note(
             &path,
             &[
-                ("type", "SubProject".into()),
+                // brain 0.03.4: the main note of a folder in agents/ is an Agent, not a project.
+                (
+                    "type",
+                    if folder.starts_with("projects/") {
+                        "SubProject"
+                    } else {
+                        "Agent"
+                    }
+                    .into(),
+                ),
                 ("name", slug(&folder.replace('/', "-"))),
                 ("title", yaml(title)),
                 ("description", yaml(what)),
@@ -399,6 +506,10 @@ impl Core {
         body: &str,
     ) -> anyhow::Result<bool> {
         let path = vault.join(folder).join(file);
+        anyhow::ensure!(
+            inside_vault(vault, &path),
+            "{folder}/{file} is outside the brain vault"
+        );
         let index = slug(&folder.replace('/', "-"));
         let text = note(
             &path,
@@ -768,7 +879,7 @@ impl Core {
             return Ok(out);
         };
         let rel = clean_folder(raw).ok_or_else(|| {
-            anyhow::anyhow!("give a path inside the vault, like projects/x/notes.md")
+            anyhow::anyhow!("give a path inside the vault, like agents/ana/notes.md")
         })?;
         let mut path = vault.join(&rel);
         if path.is_dir() {
@@ -776,6 +887,11 @@ impl Core {
         } else if path.extension().is_none() {
             path.set_extension("md");
         }
+        // Notes only, inside the vault: no hidden folders, no links leading out of it.
+        anyhow::ensure!(
+            path.extension().is_some_and(|e| e == "md") && inside_vault(&vault, &path),
+            "brain_read only reads Markdown notes inside the vault"
+        );
         let text =
             std::fs::read_to_string(&path).map_err(|_| anyhow::anyhow!("no note at {rel}"))?;
         Ok(if text.chars().count() > READ_LIMIT {
@@ -804,7 +920,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn folders_get_an_index_and_the_project_a_map() {
+    async fn folders_get_an_index_and_the_root_a_map() {
         let data = tempfile::tempdir().unwrap();
         let vault = tempfile::tempdir().unwrap();
         let core = Core::open(crate::paths::Paths::at(data.path()).unwrap())
@@ -836,16 +952,62 @@ mod tests {
         core.brain_project_note(vault.path()).await.unwrap();
         let index = std::fs::read_to_string(vault.path().join(&folder).join("index.md")).unwrap();
         assert!(
-            index.contains("type: SubProject")
+            index.contains("type: Agent")
                 && index.contains("[memory.md](memory.md) — What Ana remembers")
         );
-        let project =
-            std::fs::read_to_string(vault.path().join(format!("{DEFAULT_ROOT}.md"))).unwrap();
-        assert!(
-            project.contains("type: Project") && project.contains("(opencue-agents/ana/index.md)")
-        );
+        let map = std::fs::read_to_string(vault.path().join("agents/index.md")).unwrap();
+        assert!(map.contains("type: Index") && map.contains("(ana/index.md)"));
         let mem = std::fs::read_to_string(vault.path().join(&folder).join("memory.md")).unwrap();
-        assert!(mem.contains("related: [projects-opencue-agents-ana]"));
+        assert!(mem.contains("related: [agents-ana]"));
+    }
+
+    #[test]
+    fn reads_and_writes_stay_inside_the_vault() {
+        let vault = tempfile::tempdir().unwrap();
+        let v = vault.path();
+        std::fs::create_dir_all(v.join("agents/ana")).unwrap();
+        std::fs::create_dir_all(v.join(".obsidian")).unwrap();
+        assert!(inside_vault(v, &v.join("agents/ana/memory.md")));
+        assert!(inside_vault(v, &v.join("agents/new/deep/note.md")));
+        assert!(!inside_vault(v, &v.join(".obsidian/app.json")));
+        assert!(!inside_vault(v, &v.join("agents/.git/config")));
+        #[cfg(unix)]
+        {
+            let outside = tempfile::tempdir().unwrap();
+            std::os::unix::fs::symlink(outside.path(), v.join("agents/escape")).unwrap();
+            assert!(!inside_vault(v, &v.join("agents/escape/x.md")));
+            std::fs::write(outside.path().join("t.md"), "x").unwrap();
+            std::os::unix::fs::symlink(outside.path().join("t.md"), v.join("agents/ana/link.md"))
+                .unwrap();
+            assert!(write_if_changed(&v.join("agents/ana/link.md"), "y").is_err());
+            assert_eq!(
+                std::fs::read_to_string(outside.path().join("t.md")).unwrap(),
+                "x"
+            );
+        }
+    }
+
+    #[test]
+    fn old_folders_follow_brain_to_agents() {
+        let vault = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(vault.path().join(LEGACY_ROOT).join("ana")).unwrap();
+        // Not moved yet: keep writing where the notes are.
+        assert_eq!(
+            remap_legacy("projects/opencue-agents/ana", vault.path()),
+            "projects/opencue-agents/ana"
+        );
+        std::fs::remove_dir_all(vault.path().join("projects")).unwrap();
+        // brain moved them: point at agents/.
+        assert_eq!(
+            remap_legacy("projects/opencue-agents/ana", vault.path()),
+            "agents/ana"
+        );
+        assert_eq!(remap_legacy(LEGACY_ROOT, vault.path()), "agents");
+        assert_eq!(
+            remap_legacy("projects/opencue-agents-x/ana", vault.path()),
+            "projects/opencue-agents-x/ana"
+        );
+        assert_eq!(remap_legacy("notes/ana", vault.path()), "notes/ana");
     }
 
     #[test]

@@ -45,7 +45,7 @@ Then start it with **`opencue`**. Installs for your user, no admin rights, and u
 Prefer an installer? Grab the `.dmg`, `.AppImage`, `.deb`, `.rpm`, `.exe` or `.msi` from
 [Releases](https://github.com/Lautaro005/opencue/releases/latest).
 
-First run: a short walkthrough asks your name, connects a provider (or start Ollama / LM Studio), picks a model and
+First run: a short walkthrough asks your name, connects a provider (or start Ollama / LM Studio / llama.cpp), picks a model and
 creates your first agent. Replay it any time from **Settings → General**.
 
 > [!NOTE]
@@ -233,6 +233,8 @@ Changes to `site/` deploy the website.
   (CLI ones too), a bigger browser view, one prompt per external drive on macOS and the family's logos.
 - [x] **0.5.6**: OpenBlocks in the family (tools for every agent and *Save to OpenBlocks* on each reply), a design kit
   and page checks for the dashboard agent, undo for the dashboard and 28 days of activity.
+- [x] **0.5.7**: llama.cpp as a local provider (found at WorkStudio's address or ports 9931/8080), the agents' brain
+  folders in `agents/` like brain 0.03.4 asks, safer vault reads and writes, and release tags made by a workflow.
 - [ ] Still open: notarized macOS and code-signed Windows installers (need an Apple Developer ID and a Windows certificate).
 
 ## Use cases

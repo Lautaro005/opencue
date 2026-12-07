@@ -2,6 +2,39 @@
 
 All notable changes to OpenCue. The website version is at <https://lautaro005.github.io/opencue/changelog/>.
 
+## 0.5.7 — 2026-12-07
+
+### New
+
+- **llama.cpp as a model provider.** Models served by llama.cpp's `llama-server` (the one AI WorkStudio installs and
+  starts) show up in Settings → Models → *On this computer* as **llama.cpp (local)**, next to Ollama and LM Studio, with
+  streaming and OpenCue's tools (it speaks the OpenAI API). Leave its address empty and OpenCue finds the server on its
+  own: the address set in WorkStudio (`llamacpp_url`), then port 9931 (WorkStudio and current builds) and 8080 (older
+  builds). In router mode (started without `-m`) every model it can load is listed and loads when an agent uses it. If
+  WorkStudio has a llama.cpp API key and the provider has none, that key is used. Existing installs get the provider
+  once; deleting it is respected.
+- **Automatic release tags.** A new workflow (`tag.yml`) tags `v<version>` when a version bump lands on `main` (after
+  checking that Cargo.toml, `tauri.conf.json`, `package.json` and this changelog agree) and starts the Release workflow
+  for it. Dependabot now opens weekly update PRs for Rust crates, npm packages and GitHub Actions.
+
+### Changed
+
+- **brain: the agents' folders move to `agents/`.** brain 0.03.4 made `agents/` a base folder (an agent is not a
+  project). New vaults get `agents/<agent>/`, `agents/group-<name>/` and `agents/shared/`, with the map in
+  `agents/index.md` (`type: Index`) and each folder's main note as `type: Agent`. A vault that still has
+  `projects/opencue-agents/` keeps using it until brain moves it (brain → Settings → WorkStudio family → move the
+  agents); after that, every folder OpenCue had saved is pointed at its new place by itself.
+
+### Security
+
+- `brain_read` and the brain sync only read and write Markdown notes inside the vault: hidden folders (`.obsidian`,
+  `.git`…) and symlinks that lead out of the vault are refused, and a note that is a link is never written through.
+- Webhook tokens are compared in constant time, and refused webhooks are logged (without the token).
+- The app's Content-Security-Policy adds `object-src 'none'` and `base-uri 'none'`.
+- CI runs with a read-only `GITHUB_TOKEN`; the tag workflow only gets `contents: write` and `actions: write`.
+- llama.cpp addresses read from WorkStudio's settings must be plain `http(s)://host[:port]` (no other schemes,
+  credentials, paths or queries); the API key is only sent to that server and never logged or shown.
+
 ## 0.5.6 — 2026-11-03
 
 ### New

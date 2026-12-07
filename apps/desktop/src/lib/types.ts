@@ -314,6 +314,7 @@ export type ProviderKind =
   | "ollama"
   | "ollama_cloud"
   | "lmstudio"
+  | "llamacpp"
   | "openai_compatible"
   | "codex_cli"
   | "claude_cli"

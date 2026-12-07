@@ -1,11 +1,11 @@
 # OpenCue
 
-> OpenCue is a free, source-available desktop app for macOS, Linux and Windows where you create personal AI agents. Each agent has a face (a drawn avatar), instructions, memory, an email inbox, a computer (Docker or Podman VM, SPACE microVM, WSL or the host), files, skills, connected apps (MCP servers and a catalog of OAuth apps), voice and automations, and agents work together in group chats and talk to each other in 1:1 chats (`send_to_agent`, `@`). It is local-first (no account, no telemetry) and you bring your own model: OpenAI, Anthropic, xAI, Google Gemini, Meta Muse, Mistral, Groq, OpenRouter, CheaperInference, Ollama, LM Studio, any OpenAI-compatible API, or the Codex, Claude Code, Grok, Muse Code, Mistral Vibe and Antigravity CLIs.
+> OpenCue is a free, source-available desktop app for macOS, Linux and Windows where you create personal AI agents. Each agent has a face (a drawn avatar), instructions, memory, an email inbox, a computer (Docker or Podman VM, SPACE microVM, WSL or the host), files, skills, connected apps (MCP servers and a catalog of OAuth apps), voice and automations, and agents work together in group chats and talk to each other in 1:1 chats (`send_to_agent`, `@`). It is local-first (no account, no telemetry) and you bring your own model: OpenAI, Anthropic, xAI, Google Gemini, Meta Muse, Mistral, Groq, OpenRouter, CheaperInference, Ollama, LM Studio, llama.cpp, any OpenAI-compatible API, or the Codex, Claude Code, Grok, Muse Code, Mistral Vibe and Antigravity CLIs.
 
 Key facts:
 
 - Install on macOS/Linux: `curl -fsSL https://lautaro005.github.io/opencue/install.sh | sh`. On Windows (PowerShell): `irm https://lautaro005.github.io/opencue/install.ps1 | iex`. Start with `opencue`. Installers (.dmg, .AppImage, .deb, .rpm, .exe, .msi) are on GitHub Releases.
-- Current version: 0.5.6 (November 3, 2026). The app updates itself with signed releases from GitHub.
+- Current version: 0.5.7 (December 7, 2026). The app updates itself with signed releases from GitHub.
 - License: Apache-2.0 with the Commons Clause — free to use, modify and share, not to sell.
 - Built with a Rust core and a Tauri 2 + React desktop shell. A companion CLI, `opencue-cli`, shares the data folder.
 - Approvals: in "Ask first" mode (default) sending email, commands or file writes on the host/WSL, deleting memories and data-changing tools wait for the user. "Fully autonomous" runs everything.
@@ -15,7 +15,8 @@ Key facts:
 - Artifacts: agents hand over web pages, SVG, Markdown, Mermaid diagrams, code and real .xlsx, .docx, .pptx and .pdf files with `create_artifact`; they open in a side panel with versions and are kept in the agent's Files.
 - Dashboard: the home screen (Esc in a chat returns to it) shows running agents, plans, automations, recent chats and usage; **Customize** (or `/dashboard`) lets the agent in charge rebuild it as HTML, including data it extracts from connected apps (`update_dashboard_data` → `data.custom`).
 - OpenBlocks: the family's notes app (Markdown vault). Its tools can be given to every agent from Settings → Apps → WorkStudio, and *Save to OpenBlocks* on a reply keeps it as a page in `OpenCue/<agent>`.
-- brain folders: with brain connected (Settings → Apps → WorkStudio), each agent, group and all agents get a folder in the brain vault with an index, profile, memory and saved insights (`brain_save`, `brain_read`).
+- brain folders: with brain connected (Settings → Apps → WorkStudio), each agent, group and all agents get a folder in the brain vault (`agents/<agent>`, `agents/group-<name>`, `agents/shared`, map in `agents/index.md`) with an index, profile, memory and saved insights (`brain_save`, `brain_read`).
+- llama.cpp: a local provider for llama.cpp's `llama-server`, found at AI WorkStudio's address or on ports 9931 and 8080; router mode lists every model it can load.
 - `/plan` makes an agent plan then execute with a live status card; `/canvas` opens a document edited by the user and the agent together; `/artifact` makes a file. The chat's + menu lists system skills and the user's skills separately.
 - Voice on the computer: Settings → Models → On this computer downloads Parakeet, Canary, Whisper and SenseVoice (speech to text) and Kokoro (text to speech), run by the sherpa-onnx runtime; NVIDIA PersonaPlex gives real-time voice calls, also from a phone on the same network.
 - Terminals: the sidebar's + starts Claude Code, Codex, Grok Build, Gemini CLI, Antigravity, Mistral Vibe, Muse Code or a shell in a real terminal inside the app.
