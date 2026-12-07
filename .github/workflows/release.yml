@@ -73,7 +73,7 @@ jobs:
           releaseDraft: false
           prerelease: false
           # latest.json for the in-app updater; Windows updates through the NSIS installer.
-          includeUpdaterJson: true
+          uploadUpdaterJson: true
           updaterJsonPreferNsis: true
           args: ${{ matrix.args }}
 
