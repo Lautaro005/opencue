@@ -42,18 +42,18 @@ export function BrainFolder({
   if (!info?.enabled) return null;
 
   return (
-    <div className="mt-3 rounded-xl border border-line p-3">
+    <div className="mt-3 rounded-xl border-[1.5px] border-edge p-3">
       <div className="flex items-center gap-3">
         <FamilyLogo id="brain" size={28} />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium">{t("profile.brain.title")}</p>
-          <p className="text-[11.5px] text-muted">{t("profile.brain.hint")}</p>
+          <p className="text-ui font-medium">{t("profile.brain.title")}</p>
+          <p className="text-micro text-muted">{t("profile.brain.hint")}</p>
         </div>
         <Toggle checked={on} onChange={(v) => void onChange(v, folder)} label={t("profile.brain.title")} />
       </div>
       {on && (
         <div className="mt-2.5 flex gap-2">
-          <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={fallback(info.root)} className="h-8 font-mono text-[12px]" />
+          <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={fallback(info.root)} className="h-8 font-mono text-note" />
           <Button size="sm" disabled={typed.trim() === folder} onClick={() => void onChange(on, typed.trim())}>
             {t("common.save")}
           </Button>

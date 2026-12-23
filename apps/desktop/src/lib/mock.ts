@@ -51,8 +51,8 @@ const agents: Agent[] = [
   agent("a1", "Asistente", "square", "googly", "#8e8e93", { computer: "docker" }),
   agent("a2", "Recordatorios", "drop", "wink", "#f6ad2b"),
   agent("a3", "IA Research", "star", "googly", "#f7c32f"),
-  agent("a4", "Asistente Dev", "bubble", "curious", "#2f86eb", { computer: "host" }),
-  agent("a5", "Finance", "bot", "smile", "#2f86eb"),
+  agent("a4", "Asistente Dev", "bubble", "curious", "#1f6bff", { computer: "host" }),
+  agent("a5", "Finance", "bot", "smile", "#1f6bff"),
   agent("a6", "Research Assistant", "heart", "dots", "#f04848"),
 ];
 
@@ -71,6 +71,7 @@ const familyApps = [
   { id: "brain", name: "brain", installed: true, running: true, version: "0.03.3.4", home: "~/.brain", url: "http://127.0.0.1:8765", mcp: "off", install_command: "curl -fsSL https://raw.githubusercontent.com/Lautaro005/brain/main/install.sh | bash", repo_url: "https://github.com/Lautaro005/brain", can_start: true },
   { id: "lumina", name: "Lumina", installed: true, running: false, version: "0.1.6", home: "~/.lumina", url: "http://127.0.0.1:47770", mcp: "on", install_command: "curl -fsSL https://raw.githubusercontent.com/Lautaro005/lumina/main/install.sh | sh", repo_url: "https://github.com/Lautaro005/lumina", can_start: true },
   { id: "openblocks", name: "OpenBlocks", installed: true, running: true, version: "0.1.0", home: "~/.openblocks", url: "http://127.0.0.1:47880", mcp: "off", install_command: "curl -fsSL https://raw.githubusercontent.com/Lautaro005/openblocks/main/install.sh | sh", repo_url: "https://github.com/Lautaro005/openblocks", can_start: true },
+  { id: "spaces", name: "Spaces", installed: true, running: false, version: null, home: "~/.spaces", url: "http://127.0.0.1:47990", mcp: "off", install_command: "curl -fsSL https://raw.githubusercontent.com/Lautaro005/Spaces/main/install.sh | sh", repo_url: "https://github.com/Lautaro005/Spaces", can_start: true },
   { id: "workstudio", name: "AI WorkStudio", installed: false, running: null, version: null, home: null, url: null, mcp: "off", install_command: "curl -fsSL https://raw.githubusercontent.com/Lautaro005/workstudio/main/install.sh | sh -s -- --all", repo_url: "https://github.com/Lautaro005/workstudio", can_start: false },
 ];
 const storage = {
@@ -346,7 +347,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
   list_agents: () => agents,
   get_agent: ({ id }) => agents.find((a) => a.id === id),
   create_agent: ({ agent }) => {
-    const a: Agent = { id: id(), name: agent.name, avatar: agent.avatar ?? { face: "smile", color: "#2f86eb", shape: "bubble" }, provider_id: agent.provider_id ?? providers[0].id, model: agent.model ?? null, settings: agent.settings ?? { ...defaults }, created_at: ago(0), updated_at: ago(0) };
+    const a: Agent = { id: id(), name: agent.name, avatar: agent.avatar ?? { face: "smile", color: "#1f6bff", shape: "bubble" }, provider_id: agent.provider_id ?? providers[0].id, model: agent.model ?? null, settings: agent.settings ?? { ...defaults }, created_at: ago(0), updated_at: ago(0) };
     agents.push(a);
     instructions[a.id] = agent.instructions ?? "";
     emit({ type: "threads_changed" });
@@ -502,7 +503,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
       ],
     },
     tasks: [{ agent_id: agents[0]?.id, agent_name: agents[0]?.name, done: 1, total: 3, items: [{ text: "Collect sources", status: "done" }, { text: "Draft the summary", status: "doing" }, { text: "Send to the team", status: "todo" }] }],
-    usage: { messages: 42, input_tokens: 120000, output_tokens: 18000, by_agent: agents.map((a, i) => ({ agent_id: a.id, name: a.name, messages: 10 - i, tokens: 60000 - i * 15000 })) },
+    usage: { messages: 42, input_tokens: 120000, output_tokens: 18000, by_agent: agents.map((a, i) => ({ agent_id: a.id, name: a.name, messages: 10 - i, tokens: [61200, 38400, 24900, 15300, 6100, 2200][i] ?? 900 })) },
     recent: messages.filter((m) => m.role === "assistant" && m.content).slice(-4).reverse().map((m) => ({ thread_id: m.thread_id, name: agents.find((a) => a.id === m.thread_id)?.name ?? "Chat", kind: "agent", last_message: m.content.slice(0, 80), last_at: m.created_at })),
     apps: [
       { id: "gmail", name: "Gmail", kind: "catalog" },
@@ -540,7 +541,10 @@ const handlers: Record<string, (a: Args) => unknown> = {
     emit({ type: "threads_changed" });
   },
   resolve_approval: () => true,
-  answer_question: () => true,
+  answer_question: ({ questionId, answer }) => {
+    emit({ type: "question_resolved", question_id: questionId, answer });
+    return true;
+  },
   pending_questions: () => [],
   docker_setup: () => dockerState,
   docker_prepare: () => {
@@ -720,7 +724,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
   personaplex_install: () => void Object.assign(persona, { installed: true }),
   personaplex_start: () => void Object.assign(persona, { running: true, ready: true, url: "https://localhost:8998" }),
   personaplex_stop: () => void Object.assign(persona, { running: false, ready: false, url: null }),
-  usage: () => agents.map((a, i) => ({ agent_id: a.id, agent_name: a.name, messages: 12 - i * 3, input_tokens: 48210 - i * 9000, output_tokens: 9120 - i * 2000 })),
+  usage: () => agents.map((a, i) => ({ agent_id: a.id, agent_name: a.name, messages: [12, 9, 6, 4, 3, 1][i] ?? 1, input_tokens: Math.round(48210 / (i + 1)), output_tokens: Math.round(9120 / (i + 1)) })),
 };
 
 // Lets the browser preview be driven from a test or the console.

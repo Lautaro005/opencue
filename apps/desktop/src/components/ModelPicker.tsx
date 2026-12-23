@@ -61,12 +61,12 @@ export function ModelPicker({
             onBlur={(e) => e.target.value !== current && onChange(providerId, e.target.value.trim() || null)}
           />
         )}
-        <IconButton label={t("profile.refreshModels")} onClick={() => void reload()} disabled={!providerId} className="shrink-0 border border-line">
+        <IconButton label={t("profile.refreshModels")} onClick={() => void reload()} disabled={!providerId} className="shrink-0 border-[1.5px] border-edge">
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
         </IconButton>
       </div>
-      {error && <p className="line-clamp-3 text-[11.5px] text-danger">{error}</p>}
-      {providerOptions.length === 0 && <p className="text-[12px] text-muted">{t("models.noProviderHint")}</p>}
+      {error && <p className="line-clamp-3 text-micro text-danger">{error}</p>}
+      {providerOptions.length === 0 && <p className="text-note text-muted">{t("models.noProviderHint")}</p>}
     </div>
   );
 }

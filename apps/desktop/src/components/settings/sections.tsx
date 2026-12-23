@@ -156,9 +156,9 @@ export function GeneralSection() {
         {sharedOn && (
           <div className="space-y-1.5 px-4 py-3">
             {global.map((e) => (
-              <div key={`${e.id}-${e.text}`} className="group flex items-center gap-2 rounded-lg bg-hover/60 px-2.5 py-1.5 text-[13px]">
+              <div key={`${e.id}-${e.text}`} className="group flex items-center gap-2 rounded-lg bg-hover/60 px-2.5 py-1.5 text-ui">
                 <span className="selectable flex-1">{e.text}</span>
-                <button onClick={() => void api.deleteMemory("global", e.id).then(loadGlobal)} className="text-[12px] text-faint opacity-0 group-hover:opacity-100 hover:text-danger">
+                <button onClick={() => void api.deleteMemory("global", e.id).then(loadGlobal)} className="text-note text-faint opacity-0 group-hover:opacity-100 hover:text-danger">
                   {t("common.remove")}
                 </button>
               </div>
@@ -196,7 +196,7 @@ export function GeneralSection() {
       {info && (
         <Card title={t("settings.general.data")}>
           <CardRow label={t("settings.general.dataDir")} hint={info.data_dir}>
-            <span className="text-[12px] text-faint">{t("settings.general.version", { v: info.version, platform: info.platform })}</span>
+            <span className="text-note text-faint">{t("settings.general.version", { v: info.version, platform: info.platform })}</span>
           </CardRow>
         </Card>
       )}
@@ -229,10 +229,10 @@ export function AccountSection() {
           <Input className="w-56" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void setSetting("user_name", name.trim())} />
         </CardRow>
       </Card>
-      <Card title={t("settings.account.aboutTitle")} action={saved ? <span className="text-[11.5px] text-faint">{t("common.saved")}</span> : null}>
+      <Card title={t("settings.account.aboutTitle")} action={saved ? <span className="text-micro text-faint">{t("common.saved")}</span> : null}>
         <div className="space-y-2 p-3">
           <Textarea value={about} onChange={(e) => onAbout(e.target.value)} rows={7} placeholder={t("settings.account.aboutPlaceholder")} />
-          <p className="text-[12px] text-muted">{t("settings.account.aboutHint")}</p>
+          <p className="text-note text-muted">{t("settings.account.aboutHint")}</p>
         </div>
       </Card>
     </>
@@ -247,7 +247,7 @@ export function UsageSection() {
   return (
     <>
       <PageTitle title={t("settings.usage.title")} hint={t("settings.usage.hint")} />
-      {rows && rows.length === 0 && <p className="text-[13px] text-muted">{t("settings.usage.empty")}</p>}
+      {rows && rows.length === 0 && <p className="text-ui text-muted">{t("settings.usage.empty")}</p>}
       {rows && rows.length > 0 && (
         <>
           <div className="mb-5 grid grid-cols-3 gap-3">
@@ -256,15 +256,15 @@ export function UsageSection() {
               [t("settings.usage.input"), total.i],
               [t("settings.usage.output"), total.o],
             ].map(([label, v]) => (
-              <div key={label as string} className="rounded-xl border border-line px-4 py-3">
-                <div className="text-[12px] text-muted">{label}</div>
-                <div className="mt-1 text-[22px] font-semibold tabular-nums tracking-tight">{compact(v as number)}</div>
+              <div key={label as string} className="rounded-xl border-[1.5px] border-edge px-4 py-3">
+                <div className="text-note text-muted">{label}</div>
+                <div className="mt-1 text-title display tabular-nums">{compact(v as number)}</div>
               </div>
             ))}
           </div>
-          <div className="overflow-hidden rounded-xl border border-line">
-            <table className="w-full text-[13px]">
-              <thead className="bg-sidebar text-left text-[12px] text-muted">
+          <div className="overflow-hidden rounded-xl border-[1.5px] border-edge">
+            <table className="w-full text-ui">
+              <thead className="bg-sidebar text-left text-note text-muted">
                 <tr>
                   <th className="px-4 py-2 font-medium">{t("settings.usage.agent")}</th>
                   <th className="px-4 py-2 text-right font-medium">{t("settings.usage.messages")}</th>
@@ -312,22 +312,22 @@ function CliLimitsCard() {
   return (
     <div className="mt-7">
       <div className="mb-3 flex items-center gap-2">
-        <h3 className="text-[14px] font-semibold">{t("settings.usage.limits")}</h3>
+        <h2 className="text-read font-bold">{t("settings.usage.limits")}</h2>
         <IconButton label={t("common.refresh")} onClick={load} className="size-7">
           <RefreshCw size={13} />
         </IconButton>
       </div>
-      <p className="mb-3 text-[12.5px] text-muted">{t("settings.usage.limitsHint")}</p>
+      <p className="mb-3 text-note text-muted">{t("settings.usage.limitsHint")}</p>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {rows.map((c) => (
-          <div key={c.cli} className="rounded-2xl border border-line p-4">
+          <div key={c.cli} className="rounded-2xl border-[1.5px] border-edge p-4">
             <div className="mb-3 flex items-center gap-2">
-              <span className="text-[14px] font-semibold">{c.name}</span>
-              {c.plan && <span className="rounded-full bg-hover px-2 py-0.5 text-[11px] font-medium uppercase text-muted">{c.plan}</span>}
-              {c.updated_at && <span className="ml-auto text-[11px] text-faint">{t("settings.usage.updated", { when: new Date(c.updated_at * 1000).toLocaleTimeString(i18n.language, { hour: "numeric", minute: "2-digit" }) })}</span>}
+              <span className="text-read font-semibold">{c.name}</span>
+              {c.plan && <span className="rounded-full bg-hover px-2 py-0.5 text-micro font-medium text-muted">{c.plan}</span>}
+              {c.updated_at && <span className="ml-auto text-micro text-faint">{t("settings.usage.updated", { when: new Date(c.updated_at * 1000).toLocaleTimeString(i18n.language, { hour: "numeric", minute: "2-digit" }) })}</span>}
             </div>
             {c.windows.length === 0 ? (
-              <p className="text-[12.5px] text-muted">{c.note}</p>
+              <p className="text-note text-muted">{c.note}</p>
             ) : (
               <div className="space-y-4">
                 {c.windows.map((w) => {
@@ -337,15 +337,15 @@ function CliLimitsCard() {
                   return (
                     <div key={w.label}>
                       <div className="mb-1.5 flex items-baseline justify-between">
-                        <span className="text-[12.5px] font-medium">{t(`settings.usage.window.${w.label}`, { defaultValue: w.label })}</span>
-                        <span className="text-[12px] tabular-nums text-muted">
-                          {left === null ? t("settings.usage.open") : <><span className="text-[15px] font-semibold text-ink">{left}%</span> {t("settings.usage.left")}</>}
+                        <span className="text-note font-medium">{t(`settings.usage.window.${w.label}`, { defaultValue: w.label })}</span>
+                        <span className="text-note tabular-nums text-muted">
+                          {left === null ? t("settings.usage.open") : <><span className="text-read font-semibold text-ink">{left}%</span> {t("settings.usage.left")}</>}
                         </span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-hover" role="progressbar" aria-valuenow={used ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={w.label}>
-                        <div className={cx("h-full rounded-full transition-[width] duration-500", tone)} style={{ width: `${used === null ? 8 : Math.max(2, Math.min(100, used))}%` }} />
+                        <div className={cx("h-full rounded-full", tone)} style={{ width: `${used === null ? 8 : Math.max(2, Math.min(100, used))}%` }} />
                       </div>
-                      {w.resets_at && <div className="mt-1 text-[11.5px] text-faint">{t("settings.usage.resets", { when: untilReset(w.resets_at, i18n.language) })}</div>}
+                      {w.resets_at && <div className="mt-1 text-micro text-faint">{t("settings.usage.resets", { when: untilReset(w.resets_at, i18n.language) })}</div>}
                     </div>
                   );
                 })}
@@ -392,16 +392,16 @@ export function InternetSection() {
       <Card title={t("settings.internet.tryIt")}>
         <div className="flex gap-2 p-3">
           <Input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} placeholder={t("settings.internet.tryPlaceholder")} />
-          <Button onClick={() => void search()} disabled={busy}>
+          <Button onClick={() => void search()} disabled={busy} aria-label={t("settings.internet.tryIt")}>
             <Search size={14} />
           </Button>
         </div>
-        {err && <p className="px-4 py-3 text-[12.5px] text-danger">{err}</p>}
+        {err && <p className="px-4 py-3 text-note text-danger">{err}</p>}
         {results?.map((r) => (
           <div key={r.url} className="px-4 py-2.5">
-            <div className="text-[13.5px] font-medium">{r.title}</div>
-            <div className="truncate text-[12px] text-accent">{r.url}</div>
-            <div className="mt-0.5 line-clamp-2 text-[12.5px] text-muted">{r.snippet}</div>
+            <div className="text-ui font-medium">{r.title}</div>
+            <div className="truncate text-note text-accent">{r.url}</div>
+            <div className="mt-0.5 line-clamp-2 text-note text-muted">{r.snippet}</div>
           </div>
         ))}
       </Card>
@@ -490,22 +490,22 @@ export function AboutSection() {
       <PageTitle title={t("settings.nav.about")} hint={t("settings.about.hint")} />
       <Card>
         <CardRow label={t("settings.about.version")}>
-          <span className="font-mono text-[12.5px] text-muted">{info?.version}</span>
+          <span className="font-mono text-note text-muted">{info?.version}</span>
         </CardRow>
         <UpdateRow />
         <CardRow label={t("settings.about.dataDir")}>
-          <span className="selectable max-w-[320px] truncate font-mono text-[12px] text-muted">{info?.data_dir}</span>
+          <span className="selectable max-w-[320px] truncate font-mono text-note text-muted">{info?.data_dir}</span>
         </CardRow>
         <CardRow label={t("settings.about.license")} hint={t("settings.about.licenseHint")}>
-          <span className="text-[12.5px] text-muted">Apache-2.0 + Commons Clause</span>
+          <span className="text-note text-muted">Apache-2.0 + Commons Clause</span>
         </CardRow>
       </Card>
       <Card title={t("settings.about.help")}>
         <div className="flex items-center gap-3 px-4 py-3.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-ink text-elevated">
             <LifeBuoy size={17} />
           </span>
-          <p className="min-w-0 flex-1 text-[13px] text-muted">{t("settings.about.helpHint")}</p>
+          <p className="min-w-0 flex-1 text-ui text-muted">{t("settings.about.helpHint")}</p>
           <Button size="sm" variant="primary" onClick={() => void openUrl("https://github.com/Lautaro005/opencue/issues/new")}>
             {t("settings.about.reportIssue")} <ArrowUpRight size={13} />
           </Button>

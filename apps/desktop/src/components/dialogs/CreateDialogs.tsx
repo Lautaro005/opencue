@@ -77,7 +77,7 @@ export function CreateAgentDialog() {
             <Textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder={t("dialogs.instructionsPlaceholder")} rows={4} />
           </Field>
           <div>
-            <div className="mb-1.5 text-[12.5px] font-medium text-muted">{t("dialogs.provider")}</div>
+            <div className="mb-1.5 text-note font-medium text-muted">{t("dialogs.provider")}</div>
             <ModelPicker providerId={providerId} model={model} onChange={(p, m) => (setProviderId(p), setModel(m))} />
           </div>
           <div className="flex justify-end gap-2 pt-1">
@@ -140,36 +140,36 @@ export function CreateGroupDialog() {
           <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("dialogs.groupNamePlaceholder")} />
         </Field>
         <div>
-          <div className="mb-1.5 text-[12.5px] font-medium text-muted">{t("dialogs.groupKind")}</div>
+          <div className="mb-1.5 text-note font-medium text-muted">{t("dialogs.groupKind")}</div>
           <div className="grid grid-cols-3 gap-1.5" role="radiogroup">
             {(["chat", "council", "coding"] as const).map((k) => (
               <button key={k} role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cx("rounded-xl border px-2.5 py-2 text-left", kind === k ? "border-accent bg-accent-soft" : "border-line hover:bg-hover")}>
-                <span className="block text-[13px] font-medium">{t(`dialogs.kind.${k}`)}</span>
-                <span className="block text-[11.5px] leading-snug text-muted">{t(`dialogs.kind.${k}Hint`)}</span>
+                <span className="block text-ui font-medium">{t(`dialogs.kind.${k}`)}</span>
+                <span className="block text-micro leading-snug text-muted">{t(`dialogs.kind.${k}Hint`)}</span>
               </button>
             ))}
           </div>
           {kind === "coding" && (
             <div className="mt-2 flex items-center gap-2">
-              <span className="selectable min-w-0 flex-1 truncate rounded-lg bg-hover px-3 py-1.5 font-mono text-[12px]">{repo ?? t("coding.noRepo")}</span>
+              <span className="selectable min-w-0 flex-1 truncate rounded-lg bg-hover px-3 py-1.5 font-mono text-note">{repo ?? t("coding.noRepo")}</span>
               <Button onClick={() => void pickFolder().then((d) => d && setRepo(d))}>{t("coding.choose")}</Button>
             </div>
           )}
         </div>
         <div>
-          <div className="mb-1.5 text-[12.5px] font-medium text-muted">{t("dialogs.pickMembers")}</div>
+          <div className="mb-1.5 text-note font-medium text-muted">{t("dialogs.pickMembers")}</div>
           {list.length === 0 ? (
-            <p className="text-[12.5px] text-faint">{t("sidebar.emptyHint")}</p>
+            <p className="text-note text-faint">{t("sidebar.emptyHint")}</p>
           ) : (
-            <div className="max-h-64 space-y-0.5 overflow-y-auto rounded-xl border border-line p-1">
+            <div className="max-h-64 space-y-0.5 overflow-y-auto rounded-xl border-[1.5px] border-edge p-1">
               {list.map((a) => {
                 const on = picked.includes(a.id);
                 return (
                   <button key={a.id} onClick={() => toggle(a.id)} className={cx("flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left", on ? "bg-accent-soft" : "hover:bg-hover")}>
                     <AvatarView avatar={a.avatar} name={a.name} size={28} />
-                    <span className="flex-1 text-[13.5px] font-medium">{a.name}</span>
-                    {picked[0] === a.id && <span className="text-[11px] text-accent">{t("group.owner")}</span>}
-                    <span className={cx("flex size-4.5 items-center justify-center rounded-md border", on ? "border-accent bg-accent text-white" : "border-line-strong")}>
+                    <span className="flex-1 text-ui font-medium">{a.name}</span>
+                    {picked[0] === a.id && <span className="text-micro text-accent">{t("group.owner")}</span>}
+                    <span className={cx("flex size-4.5 items-center justify-center rounded-md border", on ? "border-accent bg-accent text-elevated" : "border-line-strong")}>
                       {on && <Check size={12} strokeWidth={3} />}
                     </span>
                   </button>
@@ -239,12 +239,12 @@ export function CreateCodingDialog() {
         </Field>
         <Field label={t("coding.projectFolder")}>
           <div className="flex items-center gap-2">
-            <Input value={dir} onChange={(e) => setDir(e.target.value)} placeholder="/Users/you/projects/my-app" className="font-mono text-[12.5px]" />
+            <Input value={dir} onChange={(e) => setDir(e.target.value)} placeholder="/Users/you/projects/my-app" className="font-mono text-note" />
             <Button onClick={() => void browse()}>
               <FolderOpen size={14} /> {t("coding.choose")}
             </Button>
           </div>
-          <p className="mt-1.5 text-[12px] leading-snug text-muted">{t("coding.gitAuto")}</p>
+          <p className="mt-1.5 text-note leading-snug text-muted">{t("coding.gitAuto")}</p>
         </Field>
         <div className="flex justify-end gap-2 pt-1">
           <Button onClick={close}>{t("common.cancel")}</Button>
@@ -302,12 +302,12 @@ export function CliAgentsDialog() {
                 key={c.tool}
                 onClick={() => (installed ? void create(c) : useStore.getState().showToast(t("terminal.notInstalled", { name: c.label, how: info?.install || "—" })))}
                 disabled={busy !== null}
-                className={cx("flex w-full items-center gap-3 rounded-xl border border-line px-3.5 py-2.5 text-left transition-colors", installed ? "hover:border-accent hover:bg-hover" : "opacity-55")}
+                className={cx("flex w-full items-center gap-3 rounded-xl border-[1.5px] border-edge px-3.5 py-2.5 text-left transition-colors", installed ? "hover:border-accent hover:bg-hover" : "opacity-55")}
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#17171a] shadow-sm ring-1 ring-black/5 dark:bg-[#17171a] dark:text-white dark:ring-white/10">{busy === c.tool ? <Spinner size={15} /> : <TermIcon tool={c.tool} size={18} />}</span>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#17171a] ring-1 ring-black/5 dark:bg-[#17171a] dark:text-white dark:ring-white/10">{busy === c.tool ? <Spinner size={15} /> : <TermIcon tool={c.tool} size={18} />}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-medium">{c.label}</span>
-                  <span className="block truncate text-[12px] text-muted">{installed ? t("cli.ready") : t("cli.notInstalled", { how: info?.install || "—" })}</span>
+                  <span className="block text-read font-medium">{c.label}</span>
+                  <span className="block truncate text-note text-muted">{installed ? t("cli.ready") : t("cli.notInstalled", { how: info?.install || "—" })}</span>
                 </span>
               </button>
             );

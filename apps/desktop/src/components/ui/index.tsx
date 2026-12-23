@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { createContext, forwardRef, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, Search, X } from "lucide-react";
@@ -11,12 +11,12 @@ export function Button({ variant = "secondary", size = "md", className, ...props
     <button
       {...props}
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 rounded-[9px] font-medium transition-[background-color,border-color,filter,color] disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap",
-        size === "sm" ? "h-7 px-2.5 text-[12.5px]" : "h-8.5 px-3.5 text-[13px]",
-        variant === "primary" && "btn-primary text-white",
-        variant === "secondary" && "bg-elevated text-ink border border-line shadow-[var(--highlight)] hover:bg-hover hover:border-line-strong",
+        "press inline-flex items-center justify-center gap-1.5 rounded-full font-semibold disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap",
+        size === "sm" ? "h-8 px-3 text-note" : "h-9 px-4 text-ui",
+        variant === "primary" && "btn-primary",
+        variant === "secondary" && "bg-elevated text-ink border-[1.5px] border-edge shadow-[var(--highlight)] hover:bg-hover",
         variant === "ghost" && "text-muted hover:text-ink hover:bg-hover",
-        variant === "danger" && "text-danger hover:bg-danger-soft",
+        variant === "danger" && "text-danger border-[1.5px] border-danger hover:bg-danger-soft",
         className,
       )}
     />
@@ -30,8 +30,8 @@ export function IconButton({ label, className, children, active, ...props }: But
       aria-label={label}
       data-tip={label}
       className={cx(
-        "inline-flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-40 disabled:pointer-events-none",
-        active && "bg-hover text-ink",
+        "inline-flex size-8 items-center press justify-center rounded-full text-muted hover:bg-hover hover:text-ink disabled:opacity-40 disabled:pointer-events-none",
+        active && "!bg-ink !text-elevated",
         className,
       )}
     >
@@ -40,13 +40,18 @@ export function IconButton({ label, className, children, active, ...props }: But
   );
 }
 
+/** The label of the row a control sits in: controls without their own label take it as their name. */
+export const RowLabel = createContext<string | undefined>(undefined);
+
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...props }, ref) {
+  const row = useContext(RowLabel);
   return (
     <input
       ref={ref}
+      aria-label={row}
       {...props}
       className={cx(
-        "h-9 w-full rounded-[10px] border border-line bg-bg px-3 text-[13.5px] text-ink placeholder:text-faint outline-none transition-[border-color,box-shadow] focus:border-accent focus:ring-4 focus:ring-accent/10",
+        "h-9 w-full rounded-lg border-[1.5px] border-edge bg-elevated px-3 text-ui text-ink placeholder:text-faint outline-none",
         className,
       )}
     />
@@ -59,7 +64,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
       ref={ref}
       {...props}
       className={cx(
-        "w-full resize-none rounded-lg border border-line bg-bg px-3 py-2 text-[13.5px] leading-relaxed text-ink placeholder:text-faint outline-none transition-colors focus:border-accent",
+        "w-full resize-none rounded-lg border-[1.5px] border-edge bg-elevated px-3 py-2 text-ui leading-relaxed text-ink placeholder:text-faint outline-none",
         className,
       )}
     />
@@ -94,6 +99,7 @@ export function Select({
   align?: "left" | "right";
 }) {
   const { t } = useTranslation();
+  const row = useContext(RowLabel);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -184,6 +190,7 @@ export function Select({
         ref={button}
         type="button"
         disabled={disabled}
+        aria-label={row && `${row}: ${selected?.label ?? placeholder ?? ""}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -194,8 +201,8 @@ export function Select({
           }
         }}
         className={cx(
-          "flex h-9 w-full items-center rounded-lg border bg-bg pr-8 pl-2.5 text-left text-[13.5px] outline-none transition-colors hover:border-line-strong focus-visible:border-accent disabled:pointer-events-none disabled:opacity-50",
-          open ? "border-accent" : "border-line",
+          "flex h-9 w-full items-center rounded-lg bg-elevated pr-8 pl-2.5 text-left text-ui hover:bg-hover disabled:pointer-events-none disabled:opacity-50",
+          "border-[1.5px] border-edge",
         )}
       >
         <span className={cx("truncate", !selected && "text-faint")}>{selected?.label ?? placeholder ?? ""}</span>
@@ -210,7 +217,7 @@ export function Select({
             onKeyDown={onKeyDown}
             onMouseDown={(e) => e.target !== search.current && e.preventDefault()}
             style={{ position: "fixed", left: pos?.left ?? 0, top: pos?.top ?? 0, width: pos?.width, maxHeight: pos?.maxHeight, visibility: pos ? "visible" : "hidden" }}
-            className="animate-pop z-[80] flex flex-col overflow-hidden rounded-xl border border-line bg-elevated p-1 shadow-pop outline-none"
+            className="animate-pop z-[80] flex flex-col overflow-hidden rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop outline-none"
           >
             {showSearch && (
               <div className="relative mb-1 shrink-0">
@@ -223,12 +230,12 @@ export function Select({
                     setActive(0);
                   }}
                   placeholder={t("common.search")}
-                  className="h-8 w-full rounded-lg bg-hover pr-2 pl-8 text-[13px] text-ink outline-none placeholder:text-faint"
+                  className="h-8 w-full rounded-lg bg-hover pr-2 pl-8 text-ui text-ink outline-none placeholder:text-faint"
                 />
               </div>
             )}
             <div className="min-h-0 flex-1 overflow-y-auto">
-              {shown.length === 0 && <div className="px-2.5 py-2 text-[12.5px] text-faint">—</div>}
+              {shown.length === 0 && <div className="px-2.5 py-2 text-note text-faint">—</div>}
               {shown.map((o, i) => (
                 <button
                   key={o.value}
@@ -238,11 +245,11 @@ export function Select({
                   data-index={i}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(o)}
-                  className={cx("flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px]", i === active && "bg-hover")}
+                  className={cx("flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ui", i === active && "bg-hover")}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{o.label}</span>
-                    {o.hint && <span className="block truncate text-[11.5px] text-faint">{o.hint}</span>}
+                    {o.hint && <span className="block truncate text-micro text-faint">{o.hint}</span>}
                   </span>
                   {o.value === value && <Check size={14} className="shrink-0 text-accent" />}
                 </button>
@@ -256,16 +263,17 @@ export function Select({
 }
 
 export function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label?: string }) {
+  const row = useContext(RowLabel);
   return (
     <button
       role="switch"
       aria-checked={checked}
-      aria-label={label}
+      aria-label={label ?? row}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={cx("relative h-5 w-8.5 shrink-0 rounded-full transition-colors disabled:opacity-40", checked ? "bg-accent" : "bg-line-strong")}
+      className={cx("relative h-6 w-10.5 shrink-0 rounded-full border-[1.5px] border-edge transition-colors disabled:opacity-40", checked ? "bg-ink" : "bg-elevated")}
     >
-      <span className={cx("absolute top-0.5 left-0 size-4 rounded-full bg-white shadow transition-transform", checked ? "translate-x-4" : "translate-x-0.5")} />
+      <span className={cx("absolute top-[3px] left-0 size-[15px] rounded-full transition-transform duration-150", checked ? "translate-x-[21px] bg-elevated" : "translate-x-[3px] bg-ink")} />
     </button>
   );
 }
@@ -273,9 +281,9 @@ export function Toggle({ checked, onChange, disabled, label }: { checked: boolea
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="block text-[12.5px] font-medium text-muted">{label}</span>
+      <span className="block text-note font-semibold text-ink">{label}</span>
       {children}
-      {hint && <span className="block text-[12px] text-faint">{hint}</span>}
+      {hint && <span className="block text-note text-faint">{hint}</span>}
     </label>
   );
 }
@@ -284,11 +292,11 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
-        tone === "neutral" && "bg-hover text-muted",
-        tone === "accent" && "bg-accent-soft text-accent",
-        tone === "success" && "bg-hover text-success",
-        tone === "warning" && "bg-warning-soft text-warning",
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-micro font-medium",
+        tone === "neutral" && "bg-hover text-ink",
+        tone === "accent" && "bg-ink text-elevated",
+        tone === "success" && "bg-ink text-elevated",
+        tone === "warning" && "text-ink ring-[1.5px] ring-edge ring-inset",
         tone === "danger" && "bg-danger-soft text-danger",
       )}
     >
@@ -318,8 +326,8 @@ export function Modal({ open, onClose, children, className, label }: { open: boo
   }, [open, id]);
   if (!open) return null;
   return createPortal(
-    <div className="animate-fade fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] p-6 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-label={label} className={cx("animate-pop relative max-h-full overflow-hidden rounded-[20px] border border-line bg-panel shadow-pop", className)}>
+    <div className="animate-fade fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} role="dialog" aria-label={label} className={cx("animate-pop relative max-h-full overflow-hidden rounded-2xl border-[1.5px] border-edge bg-panel shadow-pop", className)}>
         {children}
       </div>
     </div>,
@@ -328,13 +336,14 @@ export function Modal({ open, onClose, children, className, label }: { open: boo
 }
 
 export function DialogHeader({ title, subtitle, onClose }: { title: string; subtitle?: string; onClose: () => void }) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-2">
       <div>
-        <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
+        <h2 className="text-lead display">{title}</h2>
+        {subtitle && <p className="mt-0.5 text-ui text-muted">{subtitle}</p>}
       </div>
-      <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-1">
+      <IconButton label={t("common.close")} onClick={onClose} className="-mr-2 -mt-1">
         <X size={17} />
       </IconButton>
     </div>

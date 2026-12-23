@@ -2,6 +2,25 @@
 
 All notable changes to OpenCue. The website version is at <https://lautaro005.github.io/opencue/changelog/>.
 
+## 0.6.0 — 2026-12-23
+
+### New
+
+- **A new look, built around the faces.** Every agent's face now shows its state (resting, working, needs you) in the
+  sidebar, the chat, the groups and the dashboard, and blue is used only for "needs you". New type, colours, icons and
+  logo, in light and dark, with the same features in the same places.
+- **Spaces joins the family.** Settings → Apps → WorkStudio finds [Spaces](https://github.com/Lautaro005/Spaces) (local
+  mini apps) on this computer, starts it and gives its tools to every agent with one switch: they can make a small app
+  from a template, run it, read its logs, test it and use it. Agents that have the tools are told how to work with them.
+  Deleting a space, giving it internet or running a Docker one is still approved by you, in Spaces. WorkStudio's single
+  connection includes it too; if you had already turned that connection on, turn it off and on again.
+- **A new website**, in English and Spanish, with the app's real screens.
+
+### Changed
+
+- The starting dashboard was redrawn with the agents' faces. Dashboards you customized are not touched.
+- The macOS builds run on GitHub's Intel machines, which start right away. The installer is still universal.
+
 ## 0.5.7 — 2026-12-07
 
 ### New

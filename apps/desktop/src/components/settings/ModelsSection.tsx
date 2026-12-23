@@ -53,7 +53,7 @@ function CloudModels() {
   if (catalog.length > 0 && ready.length === 0)
     return (
       <div className="surface rounded-2xl px-5 py-9 text-center">
-        <p className="text-[13px] text-muted">{t("settings.models.noneReady")}</p>
+        <p className="text-ui text-muted">{t("settings.models.noneReady")}</p>
         <Button className="mt-3" variant="primary" onClick={() => useStore.setState({ settingsTab: "providers" })}>
           {t("settings.models.goProviders")}
         </Button>
@@ -107,7 +107,7 @@ function ProviderModels({ provider, query }: { provider: ProviderConfig; query: 
       <div className="flex items-center gap-2 px-4 py-2.5">
         <button onClick={() => setOpen((v) => !v)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
           <ChevronDown size={15} className={cx("shrink-0 text-faint transition-transform", !open && "-rotate-90")} />
-          <span className="truncate text-[13.5px] font-medium">{provider.name}</span>
+          <span className="truncate text-ui font-medium">{provider.name}</span>
           {all.length > 0 && <Badge>{t("settings.models.visible", { shown, total: all.length })}</Badge>}
         </button>
         {all.length > 0 && (
@@ -127,18 +127,18 @@ function ProviderModels({ provider, query }: { provider: ProviderConfig; query: 
       {open && (
         <div className="border-t border-line">
           {entry?.loading && all.length === 0 && (
-            <div className="flex items-center gap-2 px-4 py-3 text-[12.5px] text-muted">
+            <div className="flex items-center gap-2 px-4 py-3 text-note text-muted">
               <Spinner size={13} /> {t("common.loading")}
             </div>
           )}
-          {entry?.error && <p className="selectable line-clamp-3 px-4 py-3 text-[12px] text-danger">{entry.error}</p>}
-          {!entry?.loading && !entry?.error && all.length === 0 && <p className="px-4 py-3 text-[12.5px] text-faint">{t("settings.models.noModels")}</p>}
+          {entry?.error && <p className="selectable line-clamp-3 px-4 py-3 text-note text-danger">{entry.error}</p>}
+          {!entry?.loading && !entry?.error && all.length === 0 && <p className="px-4 py-3 text-note text-faint">{t("settings.models.noModels")}</p>}
           <ul className="max-h-72 divide-y divide-line overflow-y-auto">
             {rows.map((m) => {
               const off = hidden.has(m);
               return (
                 <li key={m} className="flex items-center gap-2 px-4 py-1.5">
-                  <span className={cx("selectable min-w-0 flex-1 truncate font-mono text-[12.5px]", off && "text-faint line-through")}>{m}</span>
+                  <span className={cx("selectable min-w-0 flex-1 truncate font-mono text-note", off && "text-faint line-through")}>{m}</span>
                   {provider.default_model === m ? (
                     <Badge tone="accent">{t("settings.models.isDefault")}</Badge>
                   ) : (

@@ -73,9 +73,9 @@ export function ComputerPanel({ agent }: { agent: Agent }) {
       {none && !hasBrowser ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-8 text-center">
           <TerminalSquare size={30} className="text-faint" />
-          <p className="text-[13.5px] font-medium">{backend === "vmpal" ? t("computer.vmpalTitle", { name: agent.name }) : t("computer.noneTitle", { name: agent.name })}</p>
-          <p className="text-[12.5px] text-muted">{backend === "vmpal" ? t("computer.vmpalHint") : t("computer.noneHint")}</p>
-          <button onClick={() => setPanel("profile")} className="mt-1 rounded-lg btn-primary px-3 py-1.5 text-[13px] font-medium text-white">
+          <p className="text-ui font-medium">{backend === "vmpal" ? t("computer.vmpalTitle", { name: agent.name }) : t("computer.noneTitle", { name: agent.name })}</p>
+          <p className="text-note text-muted">{backend === "vmpal" ? t("computer.vmpalHint") : t("computer.noneHint")}</p>
+          <button onClick={() => setPanel("profile")} className="mt-1 rounded-full btn-primary px-3 py-1.5 text-ui font-medium">
             {t("computer.choose")}
           </button>
         </div>
@@ -86,7 +86,7 @@ export function ComputerPanel({ agent }: { agent: Agent }) {
               {tops.length > 1 && (
                 <div className="flex gap-1 px-4 pb-2">
                   {tops.map((k) => (
-                    <button key={k} onClick={() => setTop(k)} className={cx("rounded-lg px-2.5 py-1 text-[12.5px] font-medium", current === k ? "bg-active text-ink" : "text-muted hover:bg-hover")}>
+                    <button key={k} onClick={() => setTop(k)} className={cx("rounded-lg px-2.5 py-1 text-note font-medium", current === k ? "bg-active text-ink" : "text-muted hover:bg-hover")}>
                       {t(`computer.top.${k}`)}
                     </button>
                   ))}
@@ -138,7 +138,7 @@ function Desktop({ agent }: { agent: Agent }) {
 
   if (state.loading) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-[12.5px] text-muted">
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-note text-muted">
         <Spinner /> {t("computer.desktopStarting")}
       </div>
     );
@@ -149,14 +149,14 @@ function Desktop({ agent }: { agent: Agent }) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 px-8 text-center">
         <MonitorPlay size={30} className="text-faint" />
-        <p className="text-[13.5px] font-medium">{t("computer.desktopTitle")}</p>
-        <p className="text-[12.5px] text-muted">{needsSetting ? t("computer.desktopOff") : needsRestart ? t("computer.desktopRestartHint") : state.error}</p>
+        <p className="text-ui font-medium">{t("computer.desktopTitle")}</p>
+        <p className="text-note text-muted">{needsSetting ? t("computer.desktopOff") : needsRestart ? t("computer.desktopRestartHint") : state.error}</p>
         {needsSetting ? (
-          <button onClick={() => setPanel("profile")} className="mt-1 rounded-lg btn-primary px-3 py-1.5 text-[13px] font-medium text-white">
+          <button onClick={() => setPanel("profile")} className="mt-1 rounded-full btn-primary px-3 py-1.5 text-ui font-medium">
             {t("computer.configure")}
           </button>
         ) : (
-          <button onClick={() => void (needsRestart ? restart() : load())} className="mt-1 rounded-lg btn-primary px-3 py-1.5 text-[13px] font-medium text-white">
+          <button onClick={() => void (needsRestart ? restart() : load())} className="mt-1 rounded-full btn-primary px-3 py-1.5 text-ui font-medium">
             {needsRestart ? t("computer.restart") : t("computer.retry")}
           </button>
         )}
@@ -166,7 +166,7 @@ function Desktop({ agent }: { agent: Agent }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
       <div className="mb-2 flex items-center gap-1">
-        <span className="truncate font-mono text-[11.5px] text-muted">{state.url}</span>
+        <span className="truncate font-mono text-micro text-muted">{state.url}</span>
         <div className="ml-auto flex items-center">
           <IconButton label={t("computer.reload")} onClick={() => setFrameKey((k) => k + 1)} className="size-7">
             <RefreshCw size={13} />
@@ -179,7 +179,7 @@ function Desktop({ agent }: { agent: Agent }) {
           </IconButton>
         </div>
       </div>
-      <iframe key={frameKey} src={state.url} title={t("computer.desktop")} className="min-h-0 flex-1 rounded-xl border border-line bg-black" allow="clipboard-read; clipboard-write; fullscreen" />
+      <iframe key={frameKey} src={state.url} title={t("computer.desktop")} className="min-h-0 flex-1 rounded-xl border-[1.5px] border-edge bg-black" allow="clipboard-read; clipboard-write; fullscreen" />
     </div>
   );
 }
@@ -222,19 +222,19 @@ function Terminal({ agent }: { agent: Agent }) {
 
   return (
     <div className="mx-4 mb-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-[#16171a] text-[#e6e6e6]">
-      <pre className="selectable min-h-0 flex-1 overflow-auto px-3.5 py-3 font-mono text-[12px] leading-[1.55] whitespace-pre-wrap">
+      <pre className="selectable min-h-0 flex-1 overflow-auto px-3.5 py-3 font-mono text-note leading-[1.55] whitespace-pre-wrap">
         {log || <span className="text-[#8a8a8f]">{t("computer.emptyLog")}</span>}
         <div ref={endRef} />
       </pre>
       <div className="flex items-center gap-2 border-t border-white/10 px-3.5 py-2">
-        <span className="font-mono text-[12px] text-[#5ec2f2]">$</span>
+        <span className="font-mono text-note text-[#5ec2f2]">$</span>
         <input
           value={cmd}
           onChange={(e) => setCmd(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && void run()}
           placeholder={t("computer.prompt")}
           spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-[#e6e6e6] outline-none placeholder:text-[#6b6b70]"
+          className="min-w-0 flex-1 bg-transparent font-mono text-note text-[#e6e6e6] outline-none placeholder:text-[#6b6b70]"
         />
         {running && <Spinner size={12} />}
       </div>

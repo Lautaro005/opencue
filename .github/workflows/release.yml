@@ -22,7 +22,7 @@ jobs:
             os: windows-latest
             args: --bundles msi,nsis
           - name: macos-universal
-            os: macos-latest
+            os: macos-26-intel
             args: --target universal-apple-darwin --bundles app,dmg
     runs-on: ${{ matrix.os }}
     steps:
@@ -89,7 +89,7 @@ jobs:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             bin: opencue-cli.exe
-          - os: macos-latest
+          - os: macos-26-intel
             target: aarch64-apple-darwin
             bin: opencue-cli
     runs-on: ${{ matrix.os }}

@@ -62,15 +62,15 @@ export function PanelShell({
   const [pinned, setPinned] = useState(false);
 
   const head = (
-    <div className="flex h-13 shrink-0 items-center gap-2 px-4" data-tauri-drag-region>
+    <div className="flex h-14 shrink-0 items-center gap-2 px-4" data-tauri-drag-region>
       {icon}
       <div className="min-w-0 flex-1" data-tauri-drag-region>
-        <h2 className="truncate text-[14px] leading-tight font-semibold" data-tauri-drag-region>
+        <h2 className="truncate text-read leading-tight font-semibold" data-tauri-drag-region>
           {title}
         </h2>
-        {subtitle && <p className="truncate text-[11.5px] leading-tight text-muted">{subtitle}</p>}
+        {subtitle && <p className="truncate text-micro leading-tight text-muted">{subtitle}</p>}
       </div>
-      {badge && <span className="rounded-md bg-hover px-1.5 py-0.5 text-[11px] text-muted">{badge}</span>}
+      {badge && <span className="rounded-md bg-hover px-1.5 py-0.5 text-micro text-muted">{badge}</span>}
       <div className="flex items-center gap-0.5">
         {actions}
         {isFloating ? (
@@ -108,7 +108,7 @@ export function PanelShell({
 
   if (isFloating) return <div className="flex h-full w-full flex-col bg-panel">{head}{children}</div>;
   return (
-    <aside style={{ width }} className="animate-slide relative flex h-full shrink-0 flex-col border-l border-line bg-panel">
+    <aside style={{ width }} className="side-panel animate-slide flex h-full shrink-0 flex-col border-l border-line bg-panel">
       {handle}
       {head}
       {children}

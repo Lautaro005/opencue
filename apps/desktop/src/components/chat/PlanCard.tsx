@@ -172,23 +172,22 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
     <div className="plan-card animate-pop w-full max-w-[560px]" data-phase={phase} data-plan-card>
       {/* Header: the task, how long it has taken, and a progress line that fills as steps tick. */}
       <div className="flex items-center gap-3 px-4 pt-4">
-        <span className="relative flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-soft">
-          {lead ? <AvatarView avatar={lead.avatar} name={lead.name} size={28} /> : <span className="size-3 rounded-full bg-accent" />}
-          {(live || phase === "waiting") && <span className={cx("absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-[var(--plan-bg)]", phase === "waiting" ? "bg-warning" : "live-dot bg-accent")} />}
+        <span className="relative flex size-9 shrink-0 items-center justify-center ">
+          {lead ? <AvatarView avatar={lead.avatar} name={lead.name} size={36} mood={phase === "waiting" ? "waiting" : live ? "working" : undefined} /> : <span className="size-3 rounded-full bg-accent" />}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[14.5px] font-semibold tracking-[-0.01em]" title={title}>{title}</div>
-          <div key={status} className={cx("animate-fade truncate text-[12.5px]", phase === "waiting" ? "text-warning" : phase === "failed" ? "text-danger" : "text-muted")}>
-            {live ? <span className="shimmer-text">{status}</span> : status}
+          <div className="truncate text-read font-bold tracking-[-0.01em]" title={title}>{title}</div>
+          <div key={status} className={cx("animate-fade truncate text-note", phase === "waiting" ? "font-semibold text-ink" : phase === "failed" ? "text-danger" : "text-muted")}>
+            {status}
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="font-mono text-[12.5px] text-muted tabular-nums">{clock(elapsed)}</div>
-          {steps.length > 0 && <div className="text-[11px] text-faint tabular-nums">{t("plan.progress", { done, total: steps.length })}</div>}
+          <div className="font-mono text-note text-muted tabular-nums">{clock(elapsed)}</div>
+          {steps.length > 0 && <div className="text-micro text-faint tabular-nums">{t("plan.progress", { done, total: steps.length })}</div>}
         </div>
       </div>
       <div className="mx-4 mt-3 h-[5px] overflow-hidden rounded-full bg-hover" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length || 1} aria-valuenow={done}>
-        <div className={cx("plan-bar h-full rounded-full transition-[width] duration-700 ease-out", live && "is-live", phase === "planning" && "is-planning")} style={{ width: phase === "planning" ? "100%" : `${Math.max(pct, live ? 4 : 0)}%` }} />
+        <div className={cx("plan-bar h-full rounded-full transition-[width] duration-300", live && "is-live", phase === "planning" && "is-planning")} style={{ width: phase === "planning" ? "100%" : `${Math.max(pct, live ? 4 : 0)}%` }} />
       </div>
 
       {/* Who is on the run; the orchestrator is marked. */}
@@ -199,20 +198,19 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
               key={a.id}
               title={a.id === leadId ? t("plan.leadHint") : undefined}
               className={cx(
-                "inline-flex items-center gap-1.5 rounded-full border py-[3px] pr-2.5 pl-[3px] text-[12px] transition-colors",
-                state === "working" ? "border-accent/35 bg-accent-soft text-ink" : state === "waiting" ? "border-warning/50 bg-warning-soft" : "border-line bg-[var(--plan-bg)] text-muted",
+                "inline-flex items-center gap-1.5 rounded-full border py-[3px] pr-2.5 pl-[3px] text-note transition-colors",
+                state === "waiting" ? "border-brand bg-brand text-on-brand" : state === "working" ? "border-edge" : "border-line text-muted",
               )}
             >
-              <span className={cx("rounded-full", state === "working" && "agent-bob")}>
-                <AvatarView avatar={a.avatar} name={a.name} size={18} />
+              <span className="rounded-full">
+                <AvatarView avatar={a.avatar} name={a.name} size={22} mood={state === "idle" ? undefined : state} />
               </span>
               {a.name}
               {a.id === leadId && team.length > 1 && (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-ink/[0.06] px-1.5 text-[10px] font-semibold tracking-wide text-muted uppercase">
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-ink/[0.06] px-1.5 text-micro font-semibold text-muted">
                   <Crown size={9} /> {t("plan.lead")}
                 </span>
               )}
-              <span className={cx("size-1.5 rounded-full", state === "working" ? "live-dot bg-accent" : state === "waiting" ? "bg-warning" : "bg-faint/70")} />
             </span>
           ))}
         </div>
@@ -220,19 +218,19 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
 
       {/* The checklist, under the agents: it ticks itself as steps are done. */}
       {steps.length > 0 ? (
-        <ol className="mx-4 mt-3 space-y-px rounded-[14px] border border-line bg-[var(--plan-inset)] p-1.5" aria-label={t("plan.checklist")}>
+        <ol className="mx-4 mt-3 space-y-px rounded-xl bg-[var(--plan-inset)] p-1.5" aria-label={t("plan.checklist")}>
           {steps.map((st, i) => {
             const who = st.agent ? byName[st.agent.toLowerCase()] : undefined;
             const current = st.status === "doing" && live;
             return (
               <li
                 key={i}
-                style={{ animationDelay: `${i * 45}ms` }}
-                className={cx("animate-rise flex items-center gap-2.5 rounded-[10px] px-2 py-[7px] text-[13.5px] transition-colors", current && "step-current")}
+               
+                className={cx("animate-rise flex items-center gap-2.5 rounded-lg px-2 py-[7px] text-ui transition-colors", current && "step-current")}
               >
                 <span className="shrink-0">
                   {st.status === "done" ? (
-                    <span className="check-pop flex size-[18px] items-center justify-center rounded-[6px] bg-success text-white">
+                    <span className="check-pop flex size-[18px] items-center justify-center rounded-[6px] bg-success text-elevated">
                       <Check size={12} strokeWidth={3.5} />
                     </span>
                   ) : current ? (
@@ -243,12 +241,12 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
                 </span>
                 <span className={cx("min-w-0 flex-1 leading-snug transition-colors", st.status === "done" ? "text-muted line-through decoration-faint/70" : current ? "font-medium text-ink" : "text-ink/85")}>{st.step}</span>
                 {who ? (
-                  <span className="flex shrink-0 items-center gap-1 text-[11.5px] text-muted" title={who.name}>
+                  <span className="flex shrink-0 items-center gap-1 text-micro text-muted" title={who.name}>
                     <AvatarView avatar={who.avatar} name={who.name} size={16} />
                     <span className="max-w-[84px] truncate">{who.name}</span>
                   </span>
                 ) : st.agent ? (
-                  <span className="max-w-[90px] shrink-0 truncate text-[11.5px] text-muted">{st.agent}</span>
+                  <span className="max-w-[90px] shrink-0 truncate text-micro text-muted">{st.agent}</span>
                 ) : null}
               </li>
             );
@@ -256,7 +254,7 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
         </ol>
       ) : (
         phase === "planning" && (
-          <div className="mx-4 mt-3 space-y-2 rounded-[14px] border border-line bg-[var(--plan-inset)] p-3" aria-label={t("plan.planning")}>
+          <div className="mx-4 mt-3 space-y-2 rounded-xl bg-[var(--plan-inset)] p-3" aria-label={t("plan.planning")}>
             {[78, 62, 70].map((w, i) => (
               <div key={i} className="flex items-center gap-2.5">
                 <span className="skeleton size-[18px] rounded-[6px]" />
@@ -269,7 +267,7 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
 
       {/* What is happening right now. */}
       {lastNote && (
-        <p key={lastNote.m.id} className="animate-fade mx-4 mt-3 line-clamp-2 border-l-2 border-accent/50 pl-3 text-[13px] leading-snug text-muted">
+        <p key={lastNote.m.id} className="animate-fade mx-4 mt-3 line-clamp-2 border-l-2 border-line-strong pl-3 text-ui leading-snug text-muted">
           {team.length > 1 && lastNote.m.agent_id && agents[lastNote.m.agent_id] && <span className="font-medium text-ink">{agents[lastNote.m.agent_id].name}: </span>}
           {lastNote.text}
         </p>
@@ -281,14 +279,14 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
             const who = w.agent_id ? agents[w.agent_id] : undefined;
             const ap = approvals[w.id];
             return (
-              <li key={w.id} className="animate-rise flex items-center gap-2 rounded-xl border border-warning/40 bg-warning-soft px-2.5 py-1.5 text-[13px]">
-                {who && <AvatarView avatar={who.avatar} name={who.name} size={18} />}
+              <li key={w.id} className="animate-rise flex items-center gap-2 rounded-xl bg-brand px-3 py-2 text-ui text-on-brand">
+                {who && <AvatarView avatar={who.avatar} name={who.name} size={24} mood="waiting" />}
                 <span className="min-w-0 flex-1 truncate">
                   {who && team.length > 1 && <span className="font-medium">{who.name}: </span>}
                   {t("plan.waiting", { action: action(w) })}
                 </span>
-                <button onClick={() => void api.resolveApproval(ap.id, true)} className="rounded-full btn-primary px-3 py-1 text-[12.5px] font-medium text-white">{t("plan.approve")}</button>
-                <button onClick={() => void api.resolveApproval(ap.id, false)} className="rounded-full border border-line bg-[var(--plan-bg)] px-3 py-1 text-[12.5px] hover:bg-hover">{t("plan.deny")}</button>
+                <button onClick={() => void api.resolveApproval(ap.id, true)} className="press rounded-full bg-white px-3.5 py-1.5 text-note font-semibold text-[#111]">{t("plan.approve")}</button>
+                <button onClick={() => void api.resolveApproval(ap.id, false)} className="press rounded-full border-[1.5px] border-white px-3.5 py-1.5 text-note font-semibold hover:bg-white/15">{t("plan.deny")}</button>
               </li>
             );
           })}
@@ -297,8 +295,8 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
 
       {/* Open run: the timeline of tool calls, notes and events (answers are in the chat). */}
       {open && (
-        <div className="animate-rise mx-4 mt-3 max-h-80 overflow-y-auto rounded-[14px] border border-line bg-[var(--plan-inset)] px-3 py-2.5 text-[12.5px]">
-          <p className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-faint uppercase">{t("plan.activity")}</p>
+        <div className="animate-rise mx-4 mt-3 max-h-80 overflow-y-auto rounded-xl bg-[var(--plan-inset)] px-3 py-2.5 text-note">
+          <p className="mb-2 text-micro font-semibold text-faint">{t("plan.activity")}</p>
           {log.length === 0 && <p className="py-1 text-muted">{t("plan.noEvents")}</p>}
           <ul className="relative space-y-2 before:absolute before:top-1 before:bottom-1 before:left-[7.5px] before:w-px before:bg-line">
             {log.map((m) => {
@@ -320,7 +318,7 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
                       <span className={m.role === "event" ? "text-muted italic" : "text-ink/90"}>{m.role === "assistant" ? splitThink(m.content).text.trim().slice(0, 600) : m.content.slice(0, 300)}</span>
                     )}
                   </span>
-                  <span className="shrink-0 text-[11px] text-faint tabular-nums">{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+                  <span className="shrink-0 text-micro text-faint tabular-nums">{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
                 </li>
               );
             })}
@@ -329,21 +327,21 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
       )}
       <div className="flex items-center gap-2.5 px-4 pt-3 pb-3.5">
         {active ? (
-          <button onClick={() => void api.stopThread(threadId)} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-[var(--plan-bg)] px-3.5 py-1.5 text-[13px] transition-colors hover:bg-hover">
+          <button onClick={() => void api.stopThread(threadId)} className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-edge bg-[var(--plan-bg)] px-3.5 py-1.5 text-ui transition-colors hover:bg-hover">
             <Square size={10} fill="currentColor" /> {t("chat.stop")}
           </button>
         ) : failed ? (
-          <span className="inline-flex items-center gap-1.5 text-[13px] text-danger">
+          <span className="inline-flex items-center gap-1.5 text-ui text-danger">
             <CircleAlert size={14} /> {t("plan.failedHint")}
           </span>
         ) : phase === "done" ? (
-          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-success">
+          <span className="inline-flex items-center gap-1.5 text-note text-success">
             <Check size={14} strokeWidth={2.6} /> {t("plan.completedIn", { time: clock(elapsed) })}
           </span>
         ) : null}
-        <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="ml-auto inline-flex items-center gap-1 rounded-full px-2 py-1 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink">
+        <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="ml-auto inline-flex items-center gap-1 rounded-full px-2 py-1 text-ui text-muted transition-colors hover:bg-hover hover:text-ink">
           {t("plan.openRun")}
-          {log.length > 0 && <span className="rounded-full bg-hover px-1.5 text-[10.5px] tabular-nums">{log.length}</span>}
+          {log.length > 0 && <span className="rounded-full bg-hover px-1.5 text-micro tabular-nums">{log.length}</span>}
           <ChevronDown size={14} className={cx("transition-transform duration-200", open && "rotate-180")} />
         </button>
       </div>

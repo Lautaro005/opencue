@@ -29,13 +29,11 @@ export function StorageSection() {
   const [report, setReport] = useState<StorageReport | null>(null);
   const [busy, setBusy] = useState<"load" | "compact" | null>("load");
   // Bars grow from zero the first time the numbers arrive.
-  const [shown, setShown] = useState(false);
 
   const load = useCallback(async () => {
     setBusy("load");
     try {
       setReport(await api.storageReport());
-      requestAnimationFrame(() => setShown(true));
     } catch (e) {
       showToast(String(e));
     } finally {
@@ -67,13 +65,12 @@ export function StorageSection() {
       <PageTitle title={t("settings.storage.title")} hint={t("settings.storage.hint")} />
 
       <section className="surface relative mb-5 overflow-hidden rounded-2xl p-5">
-        <div className="pointer-events-none absolute -top-24 -right-16 size-56 rounded-full bg-accent/10 blur-3xl" />
         <div className="relative flex items-start gap-4">
           <div className="min-w-0 flex-1">
-            <p className="text-[11.5px] font-semibold tracking-[0.06em] text-muted uppercase">{t("settings.storage.used")}</p>
-            <p className="mt-1 text-[32px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{report ? formatBytes(total) : "—"}</p>
+            <p className="text-micro font-semibold text-muted">{t("settings.storage.used")}</p>
+            <p className="mt-1 text-hero leading-none font-semibold tracking-[-0.02em] tabular-nums">{report ? formatBytes(total) : "—"}</p>
             {report?.disk_total != null && report.disk_free != null && (
-              <p className="mt-2 text-[12.5px] text-muted">{t("settings.storage.ofDisk", { free: formatBytes(report.disk_free), total: formatBytes(report.disk_total) })}</p>
+              <p className="mt-2 text-note text-muted">{t("settings.storage.ofDisk", { free: formatBytes(report.disk_free), total: formatBytes(report.disk_total) })}</p>
             )}
           </div>
           <IconButton label={t("settings.storage.refresh")} onClick={() => void load()} disabled={busy !== null}>
@@ -87,27 +84,27 @@ export function StorageSection() {
             <span
               key={i.id}
               title={`${t(`settings.storage.kind.${i.id}.name`)} · ${formatBytes(i.bytes)}`}
-              className="h-full rounded-full transition-[width] duration-700 ease-out"
-              style={{ width: shown && total ? `max(4px, ${(i.bytes / total) * 100}%)` : 0, background: KIND[i.id].color }}
+              className="h-full rounded-full"
+              style={{ width: total ? `max(4px, ${(i.bytes / total) * 100}%)` : 0, background: KIND[i.id].color }}
             />
           ))}
         </div>
         {/* And how much of the disk that is. */}
         {diskUsed != null && report?.disk_total ? (
           <div className="relative mt-3 flex h-1.5 w-full overflow-hidden rounded-full bg-hover">
-            <span className="h-full bg-ink/25 transition-[width] duration-700 ease-out" style={{ width: shown ? `${((diskUsed - total) / report.disk_total) * 100}%` : 0 }} />
-            <span className="h-full bg-accent transition-[width] duration-700 ease-out" style={{ width: shown ? `max(3px, ${(total / report.disk_total) * 100}%)` : 0 }} />
+            <span className="h-full bg-ink/25" style={{ width: `${((diskUsed - total) / report.disk_total) * 100}%` }} />
+            <span className="h-full bg-accent" style={{ width: `max(3px, ${(total / report.disk_total) * 100}%)` }} />
           </div>
         ) : null}
       </section>
 
       <section className="surface mb-5 overflow-hidden rounded-2xl">
         {!report ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-muted">
+          <div className="flex items-center justify-center gap-2 py-10 text-ui text-muted">
             <Spinner size={14} /> {t("common.loading")}
           </div>
         ) : report.items.length === 0 ? (
-          <p className="py-10 text-center text-[13px] text-muted">{t("settings.storage.empty")}</p>
+          <p className="py-10 text-center text-ui text-muted">{t("settings.storage.empty")}</p>
         ) : (
           <ul className="divide-y divide-line">
             {report.items.map((i) => {
@@ -119,22 +116,22 @@ export function StorageSection() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-[13.5px] font-medium">{t(`settings.storage.kind.${i.id}.name`)}</span>
-                      <span className="text-[11.5px] text-faint tabular-nums">{t("settings.storage.files", { count: i.files })}</span>
+                      <span className="text-ui font-medium">{t(`settings.storage.kind.${i.id}.name`)}</span>
+                      <span className="text-micro text-faint tabular-nums">{t("settings.storage.files", { count: i.files })}</span>
                       {i.id === "models" && (
-                        <button onClick={() => openSettings("models", "local")} className="text-[11.5px] font-medium text-accent hover:underline">
+                        <button onClick={() => openSettings("models", "local")} className="text-micro font-medium text-ink underline underline-offset-3 decoration-line-strong hover:decoration-current">
                           {t("settings.storage.manage")}
                         </button>
                       )}
                     </div>
-                    <p className="truncate text-[12px] text-muted">{t(`settings.storage.kind.${i.id}.what`)}</p>
+                    <p className="truncate text-note text-muted">{t(`settings.storage.kind.${i.id}.what`)}</p>
                     <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-hover">
-                      <span className="block h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: shown ? `${pct}%` : 0, background: KIND[i.id].color }} />
+                      <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: KIND[i.id].color }} />
                     </div>
                   </div>
                   <div className="w-[88px] shrink-0 text-right">
-                    <div className="text-[13.5px] font-medium tabular-nums">{formatBytes(i.bytes)}</div>
-                    <div className="text-[11px] text-faint tabular-nums">{pct < 1 ? "<1" : Math.round(pct)}%</div>
+                    <div className="text-ui font-medium tabular-nums">{formatBytes(i.bytes)}</div>
+                    <div className="text-micro text-faint tabular-nums">{pct < 1 ? "<1" : Math.round(pct)}%</div>
                   </div>
                 </li>
               );
@@ -146,8 +143,8 @@ export function StorageSection() {
       <section className="surface divide-y divide-line overflow-hidden rounded-2xl">
         <div className="flex items-center gap-4 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <div className="text-[13.5px]">{t("settings.storage.compact")}</div>
-            <div className="mt-0.5 text-[12px] text-muted">{t("settings.storage.compactHint")}</div>
+            <div className="text-ui">{t("settings.storage.compact")}</div>
+            <div className="mt-0.5 text-note text-muted">{t("settings.storage.compactHint")}</div>
           </div>
           <Button size="sm" onClick={() => void compact()} disabled={busy !== null}>
             {busy === "compact" && <Spinner size={12} />} {t("settings.storage.compact")}
@@ -155,8 +152,8 @@ export function StorageSection() {
         </div>
         <div className="flex items-center gap-4 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <div className="text-[13.5px]">{t("settings.storage.folder")}</div>
-            <div className="selectable mt-0.5 truncate font-mono text-[11.5px] text-muted" title={report?.root}>{report?.root ?? "—"}</div>
+            <div className="text-ui">{t("settings.storage.folder")}</div>
+            <div className="selectable mt-0.5 truncate font-mono text-micro text-muted" title={report?.root}>{report?.root ?? "—"}</div>
           </div>
           <Button size="sm" onClick={() => void api.openDataDir().catch((e) => showToast(String(e)))}>
             <FolderOpen size={13} /> {t("settings.storage.openFolder")}

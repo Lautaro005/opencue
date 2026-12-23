@@ -1,7 +1,7 @@
 // Draws OpenCue avatars (a colored shape with a little face) into <span data-avatar="shape face color size">.
 // Same artwork as the desktop app (apps/desktop/src/components/AvatarView.tsx).
 (function () {
-  var INK = "#1d1d1f";
+  var INK = "#111111";
   function star(cx, cy, o, i) {
     var p = [];
     for (var k = 0; k < 10; k++) {
@@ -57,10 +57,4 @@
     el.style.display = "inline-block";
     el.style.lineHeight = "0";
   });
-  var nav = document.querySelector(".nav");
-  if (nav) {
-    var onScroll = function () { nav.classList.toggle("scrolled", window.scrollY > 4); };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-  }
 })();

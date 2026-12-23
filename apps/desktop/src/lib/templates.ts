@@ -99,7 +99,7 @@ export const GROUP_TEMPLATES: GroupTemplate[] = [
 
 const CATEGORY_COLORS: Record<TemplateCategory, string> = {
   meta: "#a78bfa",
-  engineering: "#2f86eb",
+  engineering: "#1f6bff",
   council: "#e0884a",
   research: "#34b27b",
   inbox: "#f5b82e",

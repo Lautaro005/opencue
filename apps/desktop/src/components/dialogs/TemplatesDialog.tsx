@@ -95,8 +95,8 @@ export function TemplatesDialog() {
     <Modal open={open} onClose={close} className="w-[720px]" label={t("templates.title")}>
       <DialogHeader title={t("templates.title")} subtitle={t("templates.hint")} onClose={close} />
       <div className="flex max-h-[calc(100vh-150px)] flex-col gap-4 overflow-y-auto px-6 pt-2 pb-5">
-        <div className="rounded-xl border border-line p-3">
-          <div className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-medium text-muted">
+        <div className="rounded-xl border-[1.5px] border-edge p-3">
+          <div className="mb-1.5 flex items-center gap-1.5 text-note font-medium text-muted">
             <Download size={13} /> {t("templates.importTitle")}
           </div>
           <div className="flex gap-2">
@@ -105,14 +105,14 @@ export function TemplatesDialog() {
               {importing ? <Spinner size={13} /> : t("templates.import")}
             </Button>
           </div>
-          <p className="mt-1.5 text-[11.5px] text-muted">{t("templates.importHint")}</p>
+          <p className="mt-1.5 text-micro text-muted">{t("templates.importHint")}</p>
           {found && (
-            <div className="mt-3 rounded-xl bg-hover p-3 text-[13px]">
+            <div className="mt-3 rounded-xl bg-hover p-3 text-ui">
               <div className="font-semibold">
                 {found.name} {found.creator && <span className="font-normal text-muted">· {found.creator}</span>}
               </div>
-              <p className="mt-0.5 line-clamp-3 text-[12.5px] text-muted">{found.description}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[11.5px]">
+              <p className="mt-0.5 line-clamp-3 text-note text-muted">{found.description}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5 text-micro">
                 {found.source === "marketplace" ? (
                   <>
                     <Chip>{t("templates.skills", { count: found.skills.length })}</Chip>
@@ -134,16 +134,16 @@ export function TemplatesDialog() {
         </div>
 
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="inline-flex items-center self-start rounded-full border-[1.5px] border-edge bg-elevated p-[3px]">
             {(["agents", "groups"] as const).map((k) => (
-              <button key={k} onClick={() => setTab(k)} className={cx("rounded-lg px-3 py-1 text-[13px] font-medium", tab === k ? "bg-active text-ink" : "text-muted hover:bg-hover")}>
+              <button key={k} onClick={() => setTab(k)} className={cx("press rounded-full px-3.5 py-1.5 text-note font-semibold", tab === k ? "bg-ink text-elevated" : "text-muted hover:bg-hover")}>
                 {t(`templates.${k}`)}
               </button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {(["all", ...CATEGORIES] as const).map((c) => (
-              <button key={c} onClick={() => setCategory(c)} className={cx("rounded-full border px-2.5 py-0.5 text-[12px]", category === c ? "border-accent bg-accent-soft text-ink" : "border-line text-muted hover:bg-hover")}>
+              <button key={c} onClick={() => setCategory(c)} className={cx("rounded-full border px-2.5 py-0.5 text-note", category === c ? "border-edge bg-ink font-semibold text-elevated" : "border-line text-muted hover:bg-hover")}>
                 {t(`templates.cat.${c}`)}
               </button>
             ))}
@@ -153,13 +153,13 @@ export function TemplatesDialog() {
         {tab === "agents" ? (
           <div className="grid grid-cols-2 gap-2.5">
             {agents.map((a) => (
-              <button key={a.key} onClick={() => void useAgent(a.key)} disabled={busy !== null} className="flex items-start gap-3 rounded-xl border border-line p-3 text-left transition-colors hover:bg-hover disabled:opacity-60">
+              <button key={a.key} onClick={() => void useAgent(a.key)} disabled={busy !== null} className="flex items-start gap-3 rounded-xl border-[1.5px] border-edge p-3 text-left transition-colors hover:bg-hover disabled:opacity-60">
                 <AvatarView avatar={avatarFor(a)} name={a.name} size={38} />
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 text-[13.5px] font-semibold">
+                  <span className="flex items-center gap-1.5 text-ui font-semibold">
                     {a.name} {busy === a.key && <Spinner size={12} />}
                   </span>
-                  <span className="line-clamp-2 block text-[12px] leading-snug text-muted">{a.summary}</span>
+                  <span className="line-clamp-2 block text-note leading-snug text-muted">{a.summary}</span>
                 </span>
               </button>
             ))}
@@ -169,21 +169,21 @@ export function TemplatesDialog() {
             {groups.map((g) => {
               const members = g.members.map((k) => AGENT_TEMPLATES.find((x) => x.key === k)!).filter(Boolean);
               return (
-                <button key={g.key} onClick={() => void useGroup(g.key)} disabled={busy !== null} className="flex items-start gap-3 rounded-xl border border-line p-3 text-left transition-colors hover:bg-hover disabled:opacity-60">
+                <button key={g.key} onClick={() => void useGroup(g.key)} disabled={busy !== null} className="flex items-start gap-3 rounded-xl border-[1.5px] border-edge p-3 text-left transition-colors hover:bg-hover disabled:opacity-60">
                   <GroupAvatar avatars={members.map(avatarFor)} size={38} />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 text-[13.5px] font-semibold">
+                    <span className="flex items-center gap-1.5 text-ui font-semibold">
                       {g.name} {busy === g.key && <Spinner size={12} />}
                     </span>
-                    <span className="line-clamp-1 block text-[12px] text-muted">{g.summary}</span>
-                    <span className="mt-0.5 line-clamp-2 block text-[11.5px] text-faint">{members.map((m) => m.name).join(" · ")}</span>
+                    <span className="line-clamp-1 block text-note text-muted">{g.summary}</span>
+                    <span className="mt-0.5 line-clamp-2 block text-micro text-faint">{members.map((m) => m.name).join(" · ")}</span>
                   </span>
                 </button>
               );
             })}
           </div>
         )}
-        <p className="flex items-center gap-1.5 text-[11.5px] text-faint">
+        <p className="flex items-center gap-1.5 text-micro text-faint">
           <LayoutTemplate size={12} /> {t("templates.credit")}
         </p>
       </div>
@@ -192,5 +192,5 @@ export function TemplatesDialog() {
 }
 
 function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full border border-line px-2 py-0.5 text-muted">{children}</span>;
+  return <span className="rounded-full border-[1.5px] border-edge px-2 py-0.5 text-muted">{children}</span>;
 }

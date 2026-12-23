@@ -1458,6 +1458,7 @@ impl Core {
                 s.push_str(&self.brain_prompt(agent, group).await);
             }
             s.push_str(&self.openblocks_prompt(agent).await);
+            s.push_str(&self.spaces_prompt(agent).await);
             if !vmpal_chosen(agent).is_empty() {
                 let machines = vmpal_chosen(agent)
                     .iter()

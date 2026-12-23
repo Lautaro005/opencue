@@ -66,6 +66,7 @@ export const es: Dict = {
     },
     settings: "Ajustes",
     working: "Trabajando…",
+    needsYou: "Espera tu respuesta",
     you: "Vos",
   },
   time: { now: "ahora", yesterday: "Ayer" },
@@ -188,6 +189,7 @@ export const es: Dict = {
     selectTitle: "Acá viven tus agentes",
     selectHint: "Elegí un agente a la izquierda o creá uno nuevo.",
     working: "{{name}} está trabajando…",
+    needsYou: "{{name}} espera tu respuesta",
     clear: "Borrar conversación",
     clearConfirm: "¿Borrar toda la conversación? La memoria y las instrucciones se conservan.",
     profile: "Perfil",
@@ -738,7 +740,7 @@ export const es: Dict = {
       running: "Corriendo",
       stopped: "Apagada",
       tools: "Darle sus herramientas a mis agentes",
-      toolsHub: "Una sola conexión con las herramientas de brain, Lumina, OpenBlocks y la búsqueda web, así nada aparece dos veces.",
+      toolsHub: "Una sola conexión con las herramientas de brain, Lumina, OpenBlocks, Spaces y la búsqueda web, así nada aparece dos veces.",
       viaWorkstudio: "Cubierta por la conexión de WorkStudio (apagá esa para conectar esta por separado).",
       tipWorkstudio: "Tip: AI WorkStudio te da todas con una sola conexión.",
       open: "Abrir",
@@ -749,7 +751,8 @@ export const es: Dict = {
       brain: { what: "Memoria: tus notas, tu perfil y lo que fuiste aprendiendo, con búsqueda y fact check.", tools: "Los agentes pueden leer y escribir tu vault, buscar en tus fuentes y verificar datos." },
       lumina: { what: "Reuniones: transcripción en vivo, notas y una base de conocimiento a la que le podés preguntar.", tools: "Los agentes pueden buscar en tus reuniones, notas y fuentes." },
       openblocks: { what: "Notas: un vault de Markdown que escribís como en Notion, con bases de datos, archivos y grafo.", tools: "Los agentes pueden buscar, leer, crear y editar tus páginas (cada cambio se deshace en OpenBlocks)." },
-      workstudio: { what: "El workspace que une brain, Lumina, OpenBlocks y OpenCue." },
+      spaces: { what: "Mini apps: herramientas chicas que hacés con IA, cada una aislada en su carpeta en esta compu.", tools: "Los agentes pueden crear, correr, probar y usar tus spaces. Borrar uno o darle internet espera tu OK en Spaces." },
+      workstudio: { what: "El workspace que une brain, Lumina, OpenBlocks, Spaces y OpenCue." },
       notebook: {
         title: "Carpetas de los agentes en brain",
         hint: "Cada agente, cada grupo y todos juntos tienen una carpeta en brain con su perfil, su memoria y lo que aprenden. Se actualiza sola mientras trabajan.",
@@ -979,7 +982,7 @@ export const es: Dict = {
     apps: {
       title: "Apps",
       hint: {
-        workstudio: "brain, Lumina, OpenBlocks y AI WorkStudio, encontradas en esta compu. Prendé las herramientas de una app y todos los agentes pueden usarlas; no se embebe ni se copia nada.",
+        workstudio: "brain, Lumina, OpenBlocks, Spaces y AI WorkStudio, encontradas en esta compu. Prendé las herramientas de una app y todos los agentes pueden usarlas; no se embebe ni se copia nada.",
         servers: "Dales herramientas a los agentes con servidores MCP: programas locales o URLs remotas.",
         catalog: "Apps populares que tus agentes pueden usar una vez que iniciás sesión.",
       },

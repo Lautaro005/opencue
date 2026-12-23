@@ -42,7 +42,7 @@ export function NotificationsSection() {
       </Card>
       <Card>
         <CardRow label={t("settings.notifications.where")} hint={t("settings.notifications.whereHint")}>
-          <div className="flex gap-1 rounded-lg bg-hover p-0.5" role="radiogroup" aria-label={t("settings.notifications.where")}>
+          <div className="inline-flex rounded-full border-[1.5px] border-edge bg-elevated p-[3px]" role="radiogroup" aria-label={t("settings.notifications.where")}>
             {(["system", "notch"] as const).map((k) => (
               <button
                 key={k}
@@ -50,7 +50,7 @@ export function NotificationsSection() {
                 aria-checked={channel === k}
                 disabled={!master}
                 onClick={() => void setSetting("notify_channel", k)}
-                className={`rounded-md px-3 py-1 text-[12.5px] font-medium transition-colors ${channel === k ? "bg-elevated shadow-sm" : "text-muted hover:text-ink"}`}
+                className={`h-7 rounded-full px-3.5 text-note font-semibold transition-colors disabled:opacity-45 ${channel === k ? "bg-ink text-elevated" : "text-muted hover:text-ink"}`}
               >
                 {t(k === "system" ? "settings.notifications.whereSystem" : "settings.notifications.whereNotch")}
               </button>
@@ -66,7 +66,7 @@ export function NotificationsSection() {
       <Button size="sm" onClick={() => void test()}>
         <Bell size={14} /> {t("settings.notifications.test")}
       </Button>
-      {note && <p className="selectable mt-2 text-[12px] text-muted">{note}</p>}
+      {note && <p className="selectable mt-2 text-note text-muted">{note}</p>}
     </>
   );
 }

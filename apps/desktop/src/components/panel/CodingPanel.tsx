@@ -47,12 +47,12 @@ export function CodingPanel({ group }: { group: Group }) {
   ];
 
   return (
-    <aside style={{ width }} className="animate-slide relative flex h-full shrink-0 flex-col border-l border-line bg-panel">
+    <aside style={{ width }} className="side-panel animate-slide flex h-full shrink-0 flex-col border-l border-line bg-panel">
       {handle}
-      <div className="flex h-13 shrink-0 items-center gap-2 px-4">
+      <div className="flex h-14 shrink-0 items-center gap-2 px-4">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[14px] leading-tight font-semibold">{group.name}</h2>
-          <p className="flex items-center gap-1.5 truncate text-[11.5px] leading-tight text-muted">
+          <h2 className="truncate text-read leading-tight font-semibold">{group.name}</h2>
+          <p className="flex items-center gap-1.5 truncate text-micro leading-tight text-muted">
             {status?.slug ?? (hasRepo ? group.config.repo_dir : t("coding.noRepo"))}
             {status?.branch && (
               <span className="inline-flex items-center gap-0.5 font-mono">
@@ -72,11 +72,11 @@ export function CodingPanel({ group }: { group: Group }) {
             role="tab"
             aria-selected={tab === x.id}
             onClick={() => setTab(x.id)}
-            className={cx("-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 text-[12.5px] font-medium", tab === x.id ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink")}
+            className={cx("-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 text-note font-medium", tab === x.id ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink")}
           >
             {x.icon}
             {x.label}
-            {x.badge && <span className="rounded-full bg-accent-soft px-1.5 text-[10.5px] text-accent">{x.badge}</span>}
+            {x.badge && <span className="rounded-full bg-accent-soft px-1.5 text-micro text-accent">{x.badge}</span>}
           </button>
         ))}
       </div>
@@ -110,8 +110,8 @@ function NeedsRepo({ group, onDone }: { group: Group; onDone: () => void }) {
   return (
     <div className="flex flex-col items-center gap-2 px-8 py-12 text-center">
       <FolderGit2 size={30} className="text-faint" />
-      <p className="text-[13.5px] font-medium">{t("coding.noRepoTitle")}</p>
-      <p className="text-[12.5px] text-muted">{t("coding.noRepoHint")}</p>
+      <p className="text-ui font-medium">{t("coding.noRepoTitle")}</p>
+      <p className="text-note text-muted">{t("coding.noRepoHint")}</p>
       <Button variant="primary" onClick={() => void pick()} disabled={busy} className="mt-1">
         {busy ? <Spinner size={13} /> : <FolderGit2 size={14} />} {t("coding.pickRepo")}
       </Button>
@@ -167,7 +167,7 @@ function Sessions({ group }: { group: Group }) {
         if (list.length === 0) return null;
         return (
           <section key={state} className="mb-3">
-            <h3 className="mb-1 flex items-center gap-2 px-2 text-[11px] font-semibold tracking-wide text-faint uppercase">
+            <h3 className="mb-1 flex items-center gap-2 px-2 text-micro font-semibold text-faint">
               <span className={cx("size-2 rounded-full", STATE_TONE[state], state === "working" && "animate-pulse")} />
               {t(`coding.state.${state}`)}
               <span className="font-medium text-faint">{list.length}</span>
@@ -179,13 +179,13 @@ function Sessions({ group }: { group: Group }) {
                     <AvatarView avatar={s.agent.avatar} name={s.agent.name} size={32} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
-                        <span className="truncate text-[13.5px] font-medium">{s.agent.name}</span>
+                        <span className="truncate text-ui font-medium">{s.agent.name}</span>
                         {s.isLead && <Badge tone="accent">{t("coding.lead")}</Badge>}
                         {state === "working" && <LoaderCircle size={12} className="animate-spin text-accent" />}
                       </span>
-                      <span className="line-clamp-2 block text-[12px] leading-snug text-muted">{s.last ? `${s.last.word}: ${s.last.rest}` : s.agent.model ?? ""}</span>
+                      <span className="line-clamp-2 block text-note leading-snug text-muted">{s.last ? `${s.last.word}: ${s.last.rest}` : s.agent.model ?? ""}</span>
                       {worktree(s) && (
-                        <span className="mt-0.5 inline-flex items-center gap-1 font-mono text-[10.5px] text-faint">
+                        <span className="mt-0.5 inline-flex items-center gap-1 font-mono text-micro text-faint">
                           <GitBranch size={10} /> {worktree(s)}
                         </span>
                       )}
@@ -208,28 +208,28 @@ function Sessions({ group }: { group: Group }) {
         );
       })}
       <div className="relative mt-1" ref={menu}>
-        <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-[13.5px] text-accent hover:bg-hover">
+        <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-ui text-accent hover:bg-hover">
           <span className="flex size-8 items-center justify-center rounded-full bg-accent-soft">{busy ? <Spinner size={14} /> : <UserPlus size={15} />}</span>
           {t("coding.addAgent")}
         </button>
         {open && (
-          <div className="animate-pop absolute top-full right-0 left-0 z-30 mt-1 max-h-80 overflow-y-auto rounded-xl border border-line bg-elevated p-1 shadow-pop">
-            <p className="px-2.5 pt-1.5 pb-1 text-[10.5px] font-semibold tracking-wide text-faint uppercase">{t("coding.cliAgents")}</p>
+          <div className="animate-pop absolute top-full right-0 left-0 z-30 mt-1 max-h-80 overflow-y-auto rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
+            <p className="px-2.5 pt-1.5 pb-1 text-micro font-semibold text-faint">{t("coding.cliAgents")}</p>
             {CODING_CLIS.map((c) => (
-              <button key={c.kind} onClick={() => void addCli(c)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-hover">
+              <button key={c.kind} onClick={() => void addCli(c)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ui hover:bg-hover">
                 <Plus size={13} className="text-muted" /> {c.label}
               </button>
             ))}
-            {candidates.length > 0 && <p className="mt-1 border-t border-line px-2.5 pt-2 pb-1 text-[10.5px] font-semibold tracking-wide text-faint uppercase">{t("coding.yourAgents")}</p>}
+            {candidates.length > 0 && <p className="mt-1 border-t border-line px-2.5 pt-2 pb-1 text-micro font-semibold text-faint">{t("coding.yourAgents")}</p>}
             {candidates.map((a) => (
-              <button key={a.id} onClick={() => void addExisting(a.id)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-hover">
+              <button key={a.id} onClick={() => void addExisting(a.id)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ui hover:bg-hover">
                 <AvatarView avatar={a.avatar} name={a.name} size={20} /> {a.name}
               </button>
             ))}
           </div>
         )}
       </div>
-      <p className="px-2 pt-3 text-[11.5px] leading-snug text-faint">{t("coding.protocolHint")}</p>
+      <p className="px-2 pt-3 text-micro leading-snug text-faint">{t("coding.protocolHint")}</p>
     </div>
   );
 }
@@ -287,22 +287,22 @@ function Activity({ group }: { group: Group }) {
   if (!hasRepo) return null;
   return (
     <section className="mb-3" aria-label={t("coding.activity")}>
-      <h3 className="mb-1 flex items-center gap-2 px-2 text-[11px] font-semibold tracking-wide text-faint uppercase">
+      <h3 className="mb-1 flex items-center gap-2 px-2 text-micro font-semibold text-faint">
         {busy ? <LoaderCircle size={11} className="animate-spin text-accent" /> : <FileText size={11} />}
         {t("coding.activity")}
       </h3>
       {withFiles.length === 0 ? (
-        <p className="px-2 py-1 text-[12px] text-muted">{busy ? t("coding.activityWaiting") : t("coding.activityNone")}</p>
+        <p className="px-2 py-1 text-note text-muted">{busy ? t("coding.activityWaiting") : t("coding.activityNone")}</p>
       ) : (
         withFiles.map((l) => (
-          <div key={l.dir} className="mb-2 rounded-xl border border-line px-2.5 py-2">
-            <div className="mb-1 flex items-center gap-1.5 text-[12px]">
+          <div key={l.dir} className="mb-2 rounded-xl border-[1.5px] border-edge px-2.5 py-2">
+            <div className="mb-1 flex items-center gap-1.5 text-note">
               <span className="flex -space-x-1">
                 {l.agent_ids.map((id) => agents[id] && <AvatarView key={id} avatar={agents[id].avatar} name={agents[id].name} size={16} />)}
               </span>
               <span className="min-w-0 flex-1 truncate font-medium">{l.agent_ids.map((id) => agents[id]?.name).filter(Boolean).join(", ")}</span>
               {l.branch && (
-                <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[10.5px] text-faint">
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-micro text-faint">
                   <GitBranch size={10} /> {l.branch}
                 </span>
               )}
@@ -310,16 +310,16 @@ function Activity({ group }: { group: Group }) {
             <ul>
               {l.files.slice(0, 12).map((f) => (
                 <li key={f.path} className={cx("flex items-center gap-2 rounded-md px-1 py-0.5 transition-colors duration-700", fresh.has(`${l.dir}|${f.path}`) && "bg-accent-soft")}>
-                  <span className={cx("w-3.5 text-center font-mono text-[10.5px] font-bold", f.status === "A" || f.status === "?" ? "text-success" : f.status === "D" ? "text-danger" : "text-warning")}>{f.status}</span>
-                  <span className="min-w-0 flex-1 truncate font-mono text-[11.5px]">{f.path}</span>
+                  <span className={cx("w-3.5 text-center font-mono text-micro font-bold", f.status === "A" || f.status === "?" ? "text-added" : f.status === "D" ? "text-danger" : "text-warning")}>{f.status}</span>
+                  <span className="min-w-0 flex-1 truncate font-mono text-micro">{f.path}</span>
                   {(f.additions > 0 || f.deletions > 0) && (
-                    <span className="shrink-0 font-mono text-[10.5px]">
-                      <span className="text-success">+{f.additions}</span> <span className="text-danger">−{f.deletions}</span>
+                    <span className="shrink-0 font-mono text-micro">
+                      <span className="text-added">+{f.additions}</span> <span className="text-danger">−{f.deletions}</span>
                     </span>
                   )}
                 </li>
               ))}
-              {l.files.length > 12 && <li className="px-1 pt-0.5 text-[11px] text-faint">{t("coding.moreFiles", { count: l.files.length - 12 })}</li>}
+              {l.files.length > 12 && <li className="px-1 pt-0.5 text-micro text-faint">{t("coding.moreFiles", { count: l.files.length - 12 })}</li>}
             </ul>
           </div>
         ))
@@ -346,12 +346,12 @@ function parsePatch(patch: string): Record<string, string[]> {
 /** A patch split per file and drawn with its added and removed lines. */
 function PatchView({ lines, empty }: { lines: string[]; empty: string }) {
   return (
-    <pre className="selectable mx-1 mb-1 max-h-72 overflow-auto rounded-lg bg-hover/60 py-1.5 font-mono text-[11px] leading-[1.5]">
+    <pre className="selectable mx-1 mb-1 max-h-72 overflow-auto rounded-lg bg-hover/60 py-1.5 font-mono text-micro leading-[1.5]">
       {lines.length === 0 ? (
         <span className="px-3 text-muted">{empty}</span>
       ) : (
         lines.map((l, i) => (
-          <span key={i} className={cx("block px-3 whitespace-pre", l.startsWith("+") && !l.startsWith("+++") && "bg-success/10 text-success", l.startsWith("-") && !l.startsWith("---") && "bg-danger/10 text-danger", l.startsWith("@@") && "text-accent")}>
+          <span key={i} className={cx("block px-3 whitespace-pre", l.startsWith("+") && !l.startsWith("+++") && "bg-added/10 text-added", l.startsWith("-") && !l.startsWith("---") && "bg-danger/10 text-danger", l.startsWith("@@") && "text-accent")}>
             {l || " "}
           </span>
         ))
@@ -385,26 +385,26 @@ function CommitsList({ group }: { group: Group }) {
   };
   return (
     <section className="mt-4" aria-label={t("coding.commits")}>
-      <h3 className="mb-1 px-2 text-[11px] font-semibold tracking-wide text-faint uppercase">{t("coding.commits")}</h3>
+      <h3 className="mb-1 px-2 text-micro font-semibold text-faint">{t("coding.commits")}</h3>
       <ul className="space-y-0.5">
         {commits.map((c) => (
           <li key={c.sha}>
             <button onClick={() => toggle(c.sha)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-hover">
-              <span className="font-mono text-[11px] text-accent">{c.sha.slice(0, 7)}</span>
-              <span className="min-w-0 flex-1 truncate text-[12.5px]">{c.subject}</span>
-              <span className={cx("shrink-0 rounded-full px-1.5 text-[10px]", c.pushed ? "bg-success/15 text-success" : "bg-warning-soft text-warning")}>{c.pushed ? t("coding.pushed") : t("coding.local")}</span>
+              <span className="font-mono text-micro text-accent">{c.sha.slice(0, 7)}</span>
+              <span className="min-w-0 flex-1 truncate text-note">{c.subject}</span>
+              <span className={cx("shrink-0 rounded-full px-1.5 text-micro", c.pushed ? "bg-ink text-elevated" : "bg-warning-soft text-warning")}>{c.pushed ? t("coding.pushed") : t("coding.local")}</span>
               <ChevronDown size={13} className={cx("text-faint transition-transform", open === c.sha && "rotate-180")} />
             </button>
             {open === c.sha && (
               <div className="mb-1 ml-2">
-                <p className="px-2 pb-1 text-[11px] text-faint">{c.author} · {c.when}</p>
-                {c.files.length === 0 && <p className="px-2 py-1 text-[11.5px] text-muted">{t("coding.noFilesInCommit")}</p>}
+                <p className="px-2 pb-1 text-micro text-faint">{c.author} · {c.when}</p>
+                {c.files.length === 0 && <p className="px-2 py-1 text-micro text-muted">{t("coding.noFilesInCommit")}</p>}
                 {c.files.map((f) => (
                   <div key={f.path}>
                     <button onClick={() => setFile(file === f.path ? null : f.path)} className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-hover">
-                      <span className="min-w-0 flex-1 truncate font-mono text-[11.5px]">{f.path}</span>
-                      <span className="font-mono text-[10.5px] text-success">+{f.additions}</span>
-                      <span className="font-mono text-[10.5px] text-danger">−{f.deletions}</span>
+                      <span className="min-w-0 flex-1 truncate font-mono text-micro">{f.path}</span>
+                      <span className="font-mono text-micro text-added">+{f.additions}</span>
+                      <span className="font-mono text-micro text-danger">−{f.deletions}</span>
                     </button>
                     {file === f.path && <PatchView lines={patches[c.sha]?.[f.path] ?? []} empty={t("coding.noDiff")} />}
                   </div>
@@ -437,14 +437,14 @@ function ChangesTab({ group, status, onChanged }: { group: Group; status: RepoSt
   }, [load]);
   const patch = useMemo(() => parsePatch(changes?.patch ?? ""), [changes?.patch]);
 
-  if (error) return <p className="px-5 py-8 text-center text-[12.5px] text-danger">{error}</p>;
+  if (error) return <p className="px-5 py-8 text-center text-note text-danger">{error}</p>;
   if (!changes) return <div className="flex justify-center py-10"><Spinner /></div>;
   return (
     <div className="px-3 py-3">
       <div className="mb-2 flex items-center gap-2 px-2">
-        <span className="text-[13px] font-medium">{t("coding.filesChanged", { count: changes.files.length })}</span>
-        <span className="font-mono text-[12px] text-success">+{changes.files.reduce((n, f) => n + f.additions, 0)}</span>
-        <span className="font-mono text-[12px] text-danger">−{changes.files.reduce((n, f) => n + f.deletions, 0)}</span>
+        <span className="text-ui font-medium">{t("coding.filesChanged", { count: changes.files.length })}</span>
+        <span className="font-mono text-note text-added">+{changes.files.reduce((n, f) => n + f.additions, 0)}</span>
+        <span className="font-mono text-note text-danger">−{changes.files.reduce((n, f) => n + f.deletions, 0)}</span>
         <div className="ml-auto flex items-center">
           <IconButton label={t("computer.reload")} onClick={load} className="size-7">
             <RefreshCw size={13} />
@@ -455,22 +455,22 @@ function ChangesTab({ group, status, onChanged }: { group: Group; status: RepoSt
         </div>
       </div>
       {changes.files.length === 0 ? (
-        <p className="px-2 py-8 text-center text-[12.5px] text-muted">{t("coding.clean")}</p>
+        <p className="px-2 py-8 text-center text-note text-muted">{t("coding.clean")}</p>
       ) : (
         <ul className="space-y-0.5">
           {changes.files.map((f) => (
             <li key={f.path}>
               <button onClick={() => setOpen(open === f.path ? null : f.path)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-hover">
-                <span className={cx("w-4 text-center font-mono text-[11px] font-bold", f.status === "A" || f.status === "?" ? "text-success" : f.status === "D" ? "text-danger" : "text-warning")}>{f.status}</span>
-                <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{f.path}</span>
-                <span className="font-mono text-[11px] text-success">+{f.additions}</span>
-                <span className="font-mono text-[11px] text-danger">−{f.deletions}</span>
+                <span className={cx("w-4 text-center font-mono text-micro font-bold", f.status === "A" || f.status === "?" ? "text-added" : f.status === "D" ? "text-danger" : "text-warning")}>{f.status}</span>
+                <span className="min-w-0 flex-1 truncate font-mono text-note">{f.path}</span>
+                <span className="font-mono text-micro text-added">+{f.additions}</span>
+                <span className="font-mono text-micro text-danger">−{f.deletions}</span>
                 <ChevronDown size={13} className={cx("text-faint transition-transform", open === f.path && "rotate-180")} />
               </button>
               {open === f.path && (
-                <pre className="selectable mx-1 mb-1 max-h-72 overflow-auto rounded-lg bg-hover/60 py-1.5 font-mono text-[11px] leading-[1.5]">
+                <pre className="selectable mx-1 mb-1 max-h-72 overflow-auto rounded-lg bg-hover/60 py-1.5 font-mono text-micro leading-[1.5]">
                   {(patch[f.path] ?? []).length === 0 ? <span className="px-3 text-muted">{f.status === "?" ? t("coding.untracked") : t("coding.noDiff")}</span> : (patch[f.path] ?? []).map((l, i) => (
-                    <span key={i} className={cx("block px-3 whitespace-pre", l.startsWith("+") && !l.startsWith("+++") && "bg-success/10 text-success", l.startsWith("-") && !l.startsWith("---") && "bg-danger/10 text-danger", l.startsWith("@@") && "text-accent")}>
+                    <span key={i} className={cx("block px-3 whitespace-pre", l.startsWith("+") && !l.startsWith("+++") && "bg-added/10 text-added", l.startsWith("-") && !l.startsWith("---") && "bg-danger/10 text-danger", l.startsWith("@@") && "text-accent")}>
                       {l || " "}
                     </span>
                   ))}
@@ -480,7 +480,7 @@ function ChangesTab({ group, status, onChanged }: { group: Group; status: RepoSt
           ))}
         </ul>
       )}
-      {changes.truncated && <p className="px-2 pt-2 text-[11.5px] text-faint">{t("coding.truncated")}</p>}
+      {changes.truncated && <p className="px-2 pt-2 text-micro text-faint">{t("coding.truncated")}</p>}
       <CommitsList group={group} />
       {pr && <CreatePrDialog group={group} status={status} onClose={() => setPr(false)} onCreated={onChanged} />}
     </div>
@@ -513,18 +513,18 @@ function CreatePrDialog({ group, status, onClose, onCreated }: { group: Group; s
     <Modal open onClose={onClose} className="w-[480px]" label={t("coding.createPr")}>
       <DialogHeader title={t("coding.createPr")} subtitle={t("coding.createPrHint", { branch: status?.branch ?? "", base: status?.default_branch ?? "main" })} onClose={onClose} />
       <div className="space-y-3.5 px-6 pt-2 pb-5">
-        {status && status.changed_files > 0 && <p className="rounded-lg bg-warning-soft px-3 py-2 text-[12.5px]">{t("coding.uncommitted", { count: status.changed_files })}</p>}
+        {status && status.changed_files > 0 && <p className="rounded-lg bg-warning-soft px-3 py-2 text-note">{t("coding.uncommitted", { count: status.changed_files })}</p>}
         <Field label={t("coding.prTitle")}>
           <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
         </Field>
         <Field label={t("coding.prBody")}>
           <Textarea rows={5} value={body} onChange={(e) => setBody(e.target.value)} />
         </Field>
-        <label className="flex items-center justify-between text-[13px]">
+        <label className="flex items-center justify-between text-ui">
           {t("coding.draft")}
           <Toggle checked={draft} onChange={setDraft} label={t("coding.draft")} />
         </label>
-        {error && <p className="selectable text-[12px] whitespace-pre-wrap text-danger">{error}</p>}
+        {error && <p className="selectable text-note whitespace-pre-wrap text-danger">{error}</p>}
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button variant="primary" disabled={!title.trim() || busy} onClick={() => void submit()}>
@@ -552,23 +552,23 @@ function PullFiles({ group, number }: { group: Group; number: number }) {
   }, [show, data, group.id, number]);
   return (
     <div className="mt-2">
-      <button onClick={() => setShow((v) => !v)} className="inline-flex items-center gap-1 text-[12px] font-medium text-accent hover:underline">
+      <button onClick={() => setShow((v) => !v)} className="inline-flex items-center gap-1 text-note font-medium text-ink underline underline-offset-3 decoration-line-strong hover:decoration-current">
         <ChevronDown size={12} className={cx("transition-transform", show && "rotate-180")} /> {t("coding.prFiles")}
       </button>
       {show && (
         <div className="mt-1">
           {error ? (
-            <p className="selectable text-[12px] whitespace-pre-wrap text-danger">{error}</p>
+            <p className="selectable text-note whitespace-pre-wrap text-danger">{error}</p>
           ) : !data ? (
             <Spinner size={13} />
           ) : (
             data.files.map((f) => (
               <div key={f.path}>
                 <button onClick={() => setFile(file === f.path ? null : f.path)} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left hover:bg-hover">
-                  <span className={cx("w-3.5 text-center font-mono text-[10.5px] font-bold", f.status === "A" ? "text-success" : f.status === "D" ? "text-danger" : "text-warning")}>{f.status}</span>
-                  <span className="min-w-0 flex-1 truncate font-mono text-[11.5px]">{f.path}</span>
-                  <span className="font-mono text-[10.5px] text-success">+{f.additions}</span>
-                  <span className="font-mono text-[10.5px] text-danger">−{f.deletions}</span>
+                  <span className={cx("w-3.5 text-center font-mono text-micro font-bold", f.status === "A" ? "text-added" : f.status === "D" ? "text-danger" : "text-warning")}>{f.status}</span>
+                  <span className="min-w-0 flex-1 truncate font-mono text-micro">{f.path}</span>
+                  <span className="font-mono text-micro text-added">+{f.additions}</span>
+                  <span className="font-mono text-micro text-danger">−{f.deletions}</span>
                 </button>
                 {file === f.path && <PatchView lines={patch[f.path] ?? []} empty={t("coding.noDiff")} />}
               </div>
@@ -582,10 +582,10 @@ function PullFiles({ group, number }: { group: Group; number: number }) {
 
 function CheckDots({ p }: { p: Pull }) {
   const { t } = useTranslation();
-  if (p.checks.total === 0) return <span className="text-[11.5px] text-faint">{t("coding.noChecks")}</span>;
-  const tone = p.checks.failed ? "text-danger" : p.checks.pending ? "text-warning" : "text-success";
+  if (p.checks.total === 0) return <span className="text-micro text-faint">{t("coding.noChecks")}</span>;
+  const tone = p.checks.failed ? "text-danger" : p.checks.pending ? "text-warning" : "text-added";
   return (
-    <span className={cx("inline-flex items-center gap-1 text-[11.5px]", tone)} title={p.checks.failing.join(", ")}>
+    <span className={cx("inline-flex items-center gap-1 text-micro", tone)} title={p.checks.failing.join(", ")}>
       {p.checks.failed ? <CircleAlert size={12} /> : p.checks.pending ? <LoaderCircle size={12} className="animate-spin" /> : <Check size={12} strokeWidth={3} />}
       {p.checks.failed ? t("coding.checksFailed", { failed: p.checks.failed, total: p.checks.total }) : p.checks.pending ? t("coding.checksPending", { done: p.checks.passed, total: p.checks.total }) : t("coding.checksPassed", { total: p.checks.total })}
     </span>
@@ -629,8 +629,8 @@ function PullsTab({ group, status }: { group: Group; status: RepoStatus | null }
     return (
       <div className="flex flex-col items-center gap-2 px-8 py-12 text-center">
         <GitPullRequest size={30} className="text-faint" />
-        <p className="text-[13.5px] font-medium">{t("coding.ghMissing")}</p>
-        <p className="text-[12.5px] text-muted">{t("coding.ghMissingHint")}</p>
+        <p className="text-ui font-medium">{t("coding.ghMissing")}</p>
+        <p className="text-note text-muted">{t("coding.ghMissingHint")}</p>
         <Button variant="primary" onClick={() => void openUrl("https://cli.github.com")} className="mt-1">
           <ArrowUpRight size={14} /> {t("coding.ghInstall")}
         </Button>
@@ -641,9 +641,9 @@ function PullsTab({ group, status }: { group: Group; status: RepoStatus | null }
     return (
       <div className="flex flex-col items-center gap-2 px-8 py-12 text-center">
         <GitPullRequest size={30} className="text-faint" />
-        <p className="text-[13.5px] font-medium">{t("coding.ghSignIn")}</p>
-        <p className="text-[12.5px] text-muted">{t("coding.ghSignInHint")}</p>
-        <code className="mt-1 rounded-md bg-hover px-2 py-1 font-mono text-[12px]">gh auth login</code>
+        <p className="text-ui font-medium">{t("coding.ghSignIn")}</p>
+        <p className="text-note text-muted">{t("coding.ghSignInHint")}</p>
+        <code className="mt-1 rounded-md bg-hover px-2 py-1 font-mono text-note">gh auth login</code>
       </div>
     );
   }
@@ -651,7 +651,7 @@ function PullsTab({ group, status }: { group: Group; status: RepoStatus | null }
     <div className="px-3 py-3">
       <div className="mb-2 flex items-center gap-1 px-1">
         {(["open", "merged", "closed"] as const).map((f) => (
-          <button key={f} onClick={() => setFilter(f)} className={cx("rounded-lg px-2.5 py-1 text-[12.5px] font-medium", filter === f ? "bg-active text-ink" : "text-muted hover:bg-hover")}>
+          <button key={f} onClick={() => setFilter(f)} className={cx("rounded-lg px-2.5 py-1 text-note font-medium", filter === f ? "bg-active text-ink" : "text-muted hover:bg-hover")}>
             {t(`coding.pr.${f}`)}
           </button>
         ))}
@@ -660,20 +660,20 @@ function PullsTab({ group, status }: { group: Group; status: RepoStatus | null }
         </IconButton>
       </div>
       {error ? (
-        <p className="selectable px-3 py-6 text-center text-[12.5px] whitespace-pre-wrap text-danger">{error}</p>
+        <p className="selectable px-3 py-6 text-center text-note whitespace-pre-wrap text-danger">{error}</p>
       ) : !pulls ? (
         <div className="flex justify-center py-10"><Spinner /></div>
       ) : pulls.length === 0 ? (
-        <p className="px-2 py-8 text-center text-[12.5px] text-muted">{t("coding.noPulls")}</p>
+        <p className="px-2 py-8 text-center text-note text-muted">{t("coding.noPulls")}</p>
       ) : (
         <ul className="space-y-2">
           {pulls.map((p) => (
-            <li key={p.number} className="rounded-xl border border-line p-3">
+            <li key={p.number} className="rounded-xl border-[1.5px] border-edge p-3">
               <div className="flex items-start gap-2">
-                <span className={cx("mt-0.5 shrink-0", filter === "merged" ? "text-accent" : p.draft ? "text-faint" : "text-success")}>{p.draft ? <GitPullRequestDraft size={15} /> : <GitPullRequest size={15} />}</span>
+                <span className={cx("mt-0.5 shrink-0", filter === "merged" ? "text-accent" : p.draft ? "text-faint" : "text-added")}>{p.draft ? <GitPullRequestDraft size={15} /> : <GitPullRequest size={15} />}</span>
                 <button onClick={() => void openUrl(p.url)} className="min-w-0 flex-1 text-left">
-                  <span className="line-clamp-2 text-[13.5px] leading-snug font-medium hover:underline">{p.title}</span>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] text-muted">
+                  <span className="line-clamp-2 text-ui leading-snug font-medium hover:underline">{p.title}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-micro text-muted">
                     <span>#{p.number}</span>
                     <span className="font-mono">{p.branch} → {p.base}</span>
                     <span>{shortTime(p.updated_at)}</span>
@@ -688,7 +688,7 @@ function PullsTab({ group, status }: { group: Group; status: RepoStatus | null }
                 {p.draft && <Badge>{t("coding.draft")}</Badge>}
                 {p.mergeable === "CONFLICTING" && <Badge tone="danger">{t("coding.conflicts")}</Badge>}
                 {p.auto_merge && <Badge tone="accent">{t("coding.autoMerge")}</Badge>}
-                <span className="ml-auto font-mono text-[11px]"><span className="text-success">+{p.additions}</span> <span className="text-danger">−{p.deletions}</span></span>
+                <span className="ml-auto font-mono text-micro"><span className="text-added">+{p.additions}</span> <span className="text-danger">−{p.deletions}</span></span>
               </div>
               <PullFiles group={group} number={p.number} />
               {filter === "open" && (
@@ -757,34 +757,34 @@ function RepoTab({ group, status, onChanged }: { group: Group; status: RepoStatu
           onChange={(e) => setName(e.target.value)}
           onBlur={() => name.trim() && name !== group.name && void api.updateGroup(group.id, name).then(refresh)}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-          className="w-full rounded-lg border border-line bg-bg px-3 py-1.5 text-[13.5px] outline-none focus:border-accent"
+          className="w-full rounded-lg border-[1.5px] border-edge bg-bg px-3 py-1.5 text-ui outline-none"
         />
       </Field>
       <Field label={t("coding.repoFolder")}>
         <div className="flex items-center gap-2">
-          <span className="selectable min-w-0 flex-1 truncate rounded-lg bg-hover px-3 py-1.5 font-mono text-[12px]">{group.config.repo_dir ?? t("coding.noRepo")}</span>
+          <span className="selectable min-w-0 flex-1 truncate rounded-lg bg-hover px-3 py-1.5 font-mono text-note">{group.config.repo_dir ?? t("coding.noRepo")}</span>
           <Button onClick={() => void pick()}>{t("coding.choose")}</Button>
         </div>
       </Field>
       {status && (
-        <div className="grid grid-cols-2 gap-2 text-[12.5px]">
+        <div className="grid grid-cols-2 gap-2 text-note">
           <Stat label={t("coding.branch")} value={status.branch ?? "—"} mono />
           <Stat label={t("coding.default")} value={status.default_branch ?? "—"} mono />
           <Stat label={t("coding.sync")} value={`↑${status.ahead} ↓${status.behind}`} mono />
           <Stat label="GitHub" value={status.gh_user ? `@${status.gh_user}` : status.gh_installed ? t("coding.notSignedIn") : t("coding.ghMissingShort")} />
         </div>
       )}
-      <label className="flex items-center justify-between gap-4 text-[13px]">
+      <label className="flex items-center justify-between gap-4 text-ui">
         <span>
           {t("coding.worktrees")}
-          <span className="block text-[11.5px] text-muted">{t("coding.worktreesHint")}</span>
+          <span className="block text-micro text-muted">{t("coding.worktreesHint")}</span>
         </span>
         <Toggle checked={worktrees} onChange={(v) => group.config.repo_dir && void link(group.config.repo_dir, v)} label={t("coding.worktrees")} />
       </label>
       {status && status.worktrees.length > 1 && (
-        <ul className="space-y-1 rounded-xl border border-line p-2">
+        <ul className="space-y-1 rounded-xl border-[1.5px] border-edge p-2">
           {status.worktrees.map((w) => (
-            <li key={w.path} className="flex items-center gap-2 px-1.5 py-1 text-[11.5px]">
+            <li key={w.path} className="flex items-center gap-2 px-1.5 py-1 text-micro">
               <GitBranch size={12} className="shrink-0 text-muted" />
               <span className="font-mono">{w.branch || "(detached)"}</span>
               <span className="min-w-0 flex-1 truncate text-right font-mono text-faint">{w.path}</span>
@@ -795,11 +795,11 @@ function RepoTab({ group, status, onChanged }: { group: Group; status: RepoStatu
       <Field label={t("group.autoTurns")}>
         <div className="flex items-center gap-3">
           <Input type="number" min={0} max={50} defaultValue={group.max_auto_turns} key={group.id} onBlur={(e) => void api.updateGroup(group.id, undefined, Number(e.target.value)).then(refresh)} className="w-20" />
-          <p className="text-[11.5px] text-muted">{t("group.autoTurnsHint")}</p>
+          <p className="text-micro text-muted">{t("group.autoTurnsHint")}</p>
         </div>
       </Field>
       <div>
-        <h3 className="mb-1.5 text-[12.5px] font-medium text-muted">{t("group.files")}</h3>
+        <h3 className="mb-1.5 text-note font-medium text-muted">{t("group.files")}</h3>
         <SharedFiles threadId={group.id} />
       </div>
       <Button
@@ -821,8 +821,8 @@ function RepoTab({ group, status, onChanged }: { group: Group; status: RepoStatu
 function Stat({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="rounded-lg bg-hover/60 px-3 py-2">
-      <div className="text-[11px] text-faint">{label}</div>
-      <div className={cx("truncate text-[13px]", mono && "font-mono")}>{value}</div>
+      <div className="text-micro text-faint">{label}</div>
+      <div className={cx("truncate text-ui", mono && "font-mono")}>{value}</div>
     </div>
   );
 }

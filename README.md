@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://lautaro005.github.io/opencue/"><img src="assets/banner.svg" width="100%" alt="OpenCue's agents: a drop, a star, a square, a blue bubble, a heart, a robot and a flower, each with a little face"></a>
+  <a href="https://lautaro005.github.io/opencue/"><img src="assets/banner.svg" width="100%" alt="Five OpenCue agents in different colours peeking up, each with its own eyes"></a>
 </p>
 
 <h1 align="center">OpenCue</h1>
@@ -11,10 +11,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lautaro005/opencue/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Lautaro005/opencue?color=2f86eb&label=release"></a>
+  <a href="https://github.com/Lautaro005/opencue/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Lautaro005/opencue?color=1f6bff&label=release"></a>
   <a href="https://github.com/Lautaro005/opencue/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Lautaro005/opencue/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Platforms" src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-1d1d1f">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0%20%2B%20Commons%20Clause-8b5cf6"></a>
+  <img alt="Platforms" src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-111111">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0%20%2B%20Commons%20Clause-111111"></a>
 </p>
 
 <p align="center">
@@ -235,6 +235,8 @@ Changes to `site/` deploy the website.
   and page checks for the dashboard agent, undo for the dashboard and 28 days of activity.
 - [x] **0.5.7**: llama.cpp as a local provider (found at WorkStudio's address or ports 9931/8080), the agents' brain
   folders in `agents/` like brain 0.03.4 asks, safer vault reads and writes, and release tags made by a workflow.
+- [x] **0.6.0**: a new look for the app and the website where each agent's face shows what it is doing (blue only when it
+  needs you), and Spaces in the family: every agent can make, run and use your local mini apps.
 - [ ] Still open: notarized macOS and code-signed Windows installers (need an Apple Developer ID and a Windows certificate).
 
 ## Use cases

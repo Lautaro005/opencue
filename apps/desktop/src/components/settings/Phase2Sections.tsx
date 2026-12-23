@@ -53,13 +53,13 @@ export function SkillsSection() {
         }
       >
         {skills.length === 0 ? (
-          <p className="px-4 py-5 text-center text-[12.5px] text-faint">{t("settings.skills.empty")}</p>
+          <p className="px-4 py-5 text-center text-note text-faint">{t("settings.skills.empty")}</p>
         ) : (
           skills.map((k) => (
             <button key={k.name} onClick={() => void api.getSkill(k.name).then((s) => s && setEditing(s))} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-hover">
               <div className="min-w-0 flex-1">
-                <div className="text-[13.5px] font-medium">{k.name}</div>
-                <div className="line-clamp-2 text-[12px] text-muted">{k.description}</div>
+                <div className="text-ui font-medium">{k.name}</div>
+                <div className="line-clamp-2 text-note text-muted">{k.description}</div>
               </div>
             </button>
           ))
@@ -88,9 +88,9 @@ function SkillEditor({ skill, onClose }: { skill: Skill; onClose: () => void }) 
           <Input value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
         <Field label={t("settings.skills.body")}>
-          <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={12} className="font-mono text-[12.5px]" />
+          <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={12} className="font-mono text-note" />
         </Field>
-        {error && <p className="text-[12px] text-danger">{error}</p>}
+        {error && <p className="text-note text-danger">{error}</p>}
         <div className="flex gap-2">
           {!isNew && (
             <Button
@@ -145,14 +145,14 @@ export function ComputersSection() {
   return (
     <>
       <PageTitle title={t("settings.computers.title")} hint={t("settings.computers.hint")} />
-      <div className="mb-4 flex flex-wrap gap-1 rounded-xl border border-line p-1" role="tablist" aria-label={t("settings.computers.title")}>
+      <div className="mb-5 inline-flex flex-wrap rounded-full border-[1.5px] border-edge bg-elevated p-[3px]" role="tablist" aria-label={t("settings.computers.title")}>
         {(["sandbox", "space", "vmpal", "more"] as const).map((k) => (
           <button
             key={k}
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={`flex-1 rounded-lg px-3 py-1.5 text-[13px] font-medium whitespace-nowrap ${tab === k ? "bg-accent text-white" : "text-muted hover:bg-hover"}`}
+            className={`press rounded-full px-3.5 py-1.5 text-note font-semibold whitespace-nowrap ${tab === k ? "bg-accent text-elevated" : "text-muted hover:bg-hover"}`}
           >
             {t(`settings.computers.tab.${k}`)}
           </button>
@@ -162,13 +162,13 @@ export function ComputersSection() {
         <>
       <Card title={t("settings.computers.docker")}>
         <CardRow label={t("settings.computers.runtime")} hint={t("settings.computers.runtimeHint")}>
-          <span className="inline-flex rounded-lg border border-line p-0.5" role="group" aria-label={t("settings.computers.runtime")}>
+          <span className="inline-flex rounded-full border-[1.5px] border-edge p-0.5" role="group" aria-label={t("settings.computers.runtime")}>
             {(["docker", "podman"] as const).map((r) => (
               <button
                 key={r}
                 aria-pressed={s.runtime === r}
                 onClick={() => void save({ ...s, runtime: r })}
-                className={`rounded-md px-3 py-1 text-[12.5px] font-medium ${s.runtime === r ? "bg-accent text-white" : "text-muted hover:bg-hover"}`}
+                className={`press rounded-full px-3 py-1 text-note font-semibold ${s.runtime === r ? "bg-accent text-elevated" : "text-muted hover:bg-hover"}`}
               >
                 {r === "docker" ? "Docker" : "Podman"}
               </button>
@@ -199,7 +199,7 @@ export function ComputersSection() {
         <CardRow label={t("settings.computers.desktop")} hint={t("settings.computers.desktopHint")}>
           <Toggle checked={s.docker_desktop} onChange={(v) => void save({ ...s, docker_desktop: v })} />
         </CardRow>
-        {s.runtime === "podman" && <p className="px-4 pb-3.5 text-[11.5px] text-muted">{t("settings.computers.podmanDesktop")}</p>}
+        {s.runtime === "podman" && <p className="px-4 pb-3.5 text-micro text-muted">{t("settings.computers.podmanDesktop")}</p>}
         {s.docker_desktop && s.runtime !== "podman" && (
           <div className="grid grid-cols-[1fr_96px] gap-2 px-4 pb-3.5">
             <Field label={t("settings.computers.desktopImage")}>
@@ -208,7 +208,7 @@ export function ComputersSection() {
             <Field label={t("settings.computers.desktopPort")}>
               <Input value={s.desktop_port} onChange={(e) => setS({ ...s, desktop_port: Number(e.target.value) || 0 })} onBlur={() => void save(s)} />
             </Field>
-            <p className="col-span-2 text-[11.5px] text-muted">{t("settings.computers.desktopNote")}</p>
+            <p className="col-span-2 text-micro text-muted">{t("settings.computers.desktopNote")}</p>
           </div>
         )}
       </Card>
@@ -221,21 +221,21 @@ export function ComputersSection() {
         title="Perplexity SPACE"
         action={
           <span className="flex items-center gap-3">
-            <button onClick={() => void openUrl(SPACE_REPO)} className="flex items-center gap-1 text-[12px] text-muted hover:text-accent" aria-label={t("computer.spaceRepo")} data-tip={t("computer.spaceRepo")}>
+            <button onClick={() => void openUrl(SPACE_REPO)} className="flex items-center gap-1 text-note text-muted hover:text-ink" aria-label={t("computer.spaceRepo")} data-tip={t("computer.spaceRepo")}>
               <GithubIcon size={13} /> GitHub
             </button>
-            <button onClick={() => void openUrl("https://space.docs.perplexity.ai/")} className="flex items-center gap-1 text-[12px] text-muted hover:text-accent">
+            <button onClick={() => void openUrl("https://space.docs.perplexity.ai/")} className="flex items-center gap-1 text-note text-muted hover:text-ink">
               {t("settings.computers.spaceDocs")} <ExternalLink size={12} />
             </button>
           </span>
         }
       >
-        <div className="flex items-start gap-3 px-4 pt-3.5 pb-3 text-[12.5px] text-muted">
+        <div className="flex items-start gap-3 px-4 pt-3.5 pb-3 text-note text-muted">
           <Server size={16} className="mt-0.5 shrink-0" />
           <span>{s.os === "linux" ? t("settings.computers.spaceHint") : t("settings.computers.spaceRemote")}</span>
         </div>
         <SpaceSetup onChanged={() => void api.computerSettings().then(setS)} />
-        <p className="px-4 pt-3 text-[10.5px] font-semibold tracking-wide text-faint uppercase">{t("settings.computers.connection")}</p>
+        <p className="px-4 pt-3 text-micro font-semibold text-faint">{t("settings.computers.connection")}</p>
         <div className="grid grid-cols-2 gap-2 px-4 py-3">
           <Field label={t("settings.computers.spaceUrl")}>
             <Input value={s.space_url} placeholder="http://localhost:8080/v1" onChange={(e) => setS({ ...s, space_url: e.target.value })} onBlur={() => void save(s)} />
@@ -263,7 +263,7 @@ export function ComputersSection() {
             </Button>
           </div>
         </div>
-        {test && <p className={`px-4 pb-3 text-[12px] ${test.ok ? "text-success" : "text-danger"}`}>{test.text}</p>}
+        {test && <p className={`px-4 pb-3 text-note ${test.ok ? "text-success" : "text-danger"}`}>{test.text}</p>}
       </Card>
         </>
       )}
@@ -271,7 +271,7 @@ export function ComputersSection() {
       {tab === "more" && (
         <>
       <Card title={t("settings.computers.host")}>
-        <div className="flex items-start gap-3 px-4 py-3.5 text-[12.5px] text-muted">
+        <div className="flex items-start gap-3 px-4 py-3.5 text-note text-muted">
           <Terminal size={16} className="mt-0.5 shrink-0" />
           <span>{t("settings.computers.hostHint")}</span>
         </div>
@@ -283,7 +283,7 @@ export function ComputersSection() {
       </Card>
         </>
       )}
-      <p className="mt-2 flex items-center gap-1.5 text-[12px] text-faint">
+      <p className="mt-2 flex items-center gap-1.5 text-note text-faint">
         <Box size={13} /> {t("settings.computers.perAgent")}
       </p>
     </>
@@ -352,7 +352,7 @@ function DockerSetupCard({ s, save }: { s: ComputerSettings; save: (next: Comput
       done: !!setup?.installed,
       title: podman ? t("settings.computers.stepInstallPodman") : t("settings.computers.stepInstall"),
       body: !setup?.installed && (
-        <button onClick={() => void openUrl(podman ? "https://podman.io/docs/installation" : "https://docs.docker.com/get-docker/")} className="text-[12.5px] text-accent hover:underline">
+        <button onClick={() => void openUrl(podman ? "https://podman.io/docs/installation" : "https://docs.docker.com/get-docker/")} className="text-note text-ink underline underline-offset-3 decoration-line-strong hover:decoration-current">
           {podman ? "podman.io/docs/installation" : "docs.docker.com/get-docker"}
         </button>
       ),
@@ -362,7 +362,7 @@ function DockerSetupCard({ s, save }: { s: ComputerSettings; save: (next: Comput
       title: podman ? t(s.os === "linux" ? "settings.computers.stepStartPodmanLinux" : "settings.computers.stepStartPodman") : t("settings.computers.stepStart"),
       body: !setup?.running && (
         <div className="space-y-2">
-        <div className="flex w-fit items-center gap-3 rounded-lg bg-hover px-3 py-2 font-mono text-[12.5px]">
+        <div className="flex w-fit items-center gap-3 rounded-lg bg-hover px-3 py-2 font-mono text-note">
           {startCmd}
           {canRunStart && (
             <button aria-label={t("settings.computers.runCommand")} data-tip={t("settings.computers.runCommand")} disabled={starting} onClick={() => void runStart()} className="text-success hover:brightness-110 disabled:opacity-50">
@@ -381,7 +381,7 @@ function DockerSetupCard({ s, save }: { s: ComputerSettings; save: (next: Comput
             {copied ? <Check size={14} /> : <Copy size={14} />}
           </button>
         </div>
-        {log && starting && <pre className="selectable max-h-32 overflow-auto whitespace-pre-wrap rounded-lg bg-hover px-2.5 py-2 font-mono text-[11.5px] text-muted">{log}</pre>}
+        {log && starting && <pre className="selectable max-h-32 overflow-auto whitespace-pre-wrap rounded-lg bg-hover px-2.5 py-2 font-mono text-micro text-muted">{log}</pre>}
         </div>
       ),
     },
@@ -394,9 +394,9 @@ function DockerSetupCard({ s, save }: { s: ComputerSettings; save: (next: Comput
             {busy === "pull" ? t("settings.computers.downloading") : t("settings.computers.download")}
           </Button>
           {log && (
-            <details className="text-[12px] text-muted">
+            <details className="text-note text-muted">
               <summary className="cursor-pointer">{t("settings.computers.showProgress")}</summary>
-              <pre className="selectable mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-hover px-2.5 py-2 font-mono text-[11.5px]">{log}</pre>
+              <pre className="selectable mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-hover px-2.5 py-2 font-mono text-micro">{log}</pre>
             </details>
           )}
         </div>
@@ -418,23 +418,23 @@ function DockerSetupCard({ s, save }: { s: ComputerSettings; save: (next: Comput
   return (
     <>
       <Card title={t("settings.computers.isolation")}>
-        <div className="px-4 pt-3.5 text-[12.5px] text-muted">{t("settings.computers.isolationHint")}</div>
+        <div className="px-4 pt-3.5 text-note text-muted">{t("settings.computers.isolationHint")}</div>
         <div className="grid grid-cols-2 gap-1 px-4 py-3">
           {([false, true] as const).map((shared) => (
             <button
               key={String(shared)}
               onClick={() => void save({ ...s, shared_vm: shared })}
-              className={`rounded-lg border px-3 py-2 text-[13px] font-medium ${s.shared_vm === shared ? "border-accent bg-hover text-ink" : "border-line text-muted hover:bg-hover"}`}
+              className={`rounded-lg border px-3 py-2 text-ui font-medium ${s.shared_vm === shared ? "border-accent bg-hover text-ink" : "border-line text-muted hover:bg-hover"}`}
             >
               {shared ? t("settings.computers.shared") : t("settings.computers.perAgentOption")}
             </button>
           ))}
         </div>
-        <p className="px-4 pb-3 text-[11.5px] text-muted">{s.shared_vm ? t("settings.computers.sharedNote") : t("settings.computers.perAgentNote")}</p>
+        <p className="px-4 pb-3 text-micro text-muted">{s.shared_vm ? t("settings.computers.sharedNote") : t("settings.computers.perAgentNote")}</p>
         <CardRow label={t("settings.computers.idle")} hint={t("settings.computers.idleHint")}>
           <span className="flex items-center gap-2">
             <Input className="w-20 text-right" value={s.idle_minutes} onChange={(e) => void save({ ...s, idle_minutes: Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0) })} />
-            <span className="text-[12.5px] text-muted">{t("settings.computers.minutes")}</span>
+            <span className="text-note text-muted">{t("settings.computers.minutes")}</span>
           </span>
         </CardRow>
       </Card>
@@ -446,15 +446,15 @@ function DockerSetupCard({ s, save }: { s: ComputerSettings; save: (next: Comput
           </button>
         }
       >
-        <p className="px-4 pt-3.5 text-[12.5px] text-muted">{t("settings.computers.setupHint")}</p>
+        <p className="px-4 pt-3.5 text-note text-muted">{t("settings.computers.setupHint")}</p>
         <ol className="space-y-3.5 px-4 py-3.5">
           {steps.map((st, i) => (
             <li key={i} className="flex items-start gap-3">
-              <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] ${st.done ? "bg-success text-white" : "border border-line text-muted"}`}>
+              <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-note ${st.done ? "bg-success text-elevated" : "border-[1.5px] border-edge text-muted"}`}>
                 {st.done ? <Check size={13} /> : i + 1}
               </span>
               <div className="min-w-0 space-y-2">
-                <span className={`block text-[13.5px] ${st.done ? "text-muted line-through" : "font-medium"}`}>{st.title}</span>
+                <span className={`block text-ui ${st.done ? "text-muted line-through" : "font-medium"}`}>{st.title}</span>
                 {st.body}
               </div>
             </li>
@@ -512,7 +512,7 @@ function VmPalCard() {
   return (
     <Card title="VMPal">
       <div className="space-y-3 px-4 py-3.5">
-        <div className="flex items-start gap-3 text-[12.5px] text-muted">
+        <div className="flex items-start gap-3 text-note text-muted">
           <MonitorCog size={16} className="mt-0.5 shrink-0" />
           <span>{t("settings.vmpal.hint")}</span>
         </div>
@@ -525,7 +525,7 @@ function VmPalCard() {
           rows={8}
           spellCheck={false}
           placeholder={VMPAL_EXAMPLE}
-          className="font-mono text-[12px] leading-relaxed"
+          className="font-mono text-note leading-relaxed"
         />
         <div className="flex items-center gap-2">
           <Button variant="primary" size="sm" onClick={() => void save()} disabled={text.trim() === (info?.toml ?? "")}>
@@ -536,19 +536,19 @@ function VmPalCard() {
               {t("settings.vmpal.example")}
             </Button>
           )}
-          {saved && <span className="text-[12px] text-success">{t("common.saved")}</span>}
+          {saved && <span className="text-note text-success">{t("common.saved")}</span>}
         </div>
-        {error && <p className="selectable text-[12px] text-danger">{error}</p>}
+        {error && <p className="selectable text-note text-danger">{error}</p>}
         {info && info.machines.length > 0 && (
-          <ul className="divide-y divide-line rounded-xl border border-line">
+          <ul className="divide-y divide-line rounded-xl border-[1.5px] border-edge">
             {info.machines.map((m) => {
               const st = tests[m.name];
               return (
                 <li key={m.name} className="flex items-center gap-3 px-3 py-2">
                   <MonitorCog size={15} className="shrink-0 text-muted" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium">{m.name}</span>
-                    <span className={`block truncate text-[11.5px] ${st?.ok === false ? "text-danger" : st?.ok ? "text-success" : "text-faint"}`}>{st?.text ?? m.args.join(" ")}</span>
+                    <span className="block truncate text-ui font-medium">{m.name}</span>
+                    <span className={`block truncate text-micro ${st?.ok === false ? "text-danger" : st?.ok ? "text-success" : "text-faint"}`}>{st?.text ?? m.args.join(" ")}</span>
                   </span>
                   <Button size="sm" onClick={() => void test(m.name)} disabled={st?.busy}>
                     {st?.busy ? t("settings.vmpal.starting") : t("settings.computers.test")}
@@ -558,7 +558,7 @@ function VmPalCard() {
             })}
           </ul>
         )}
-        <p className="text-[11.5px] text-faint">{t("settings.vmpal.perAgent")}</p>
+        <p className="text-micro text-faint">{t("settings.vmpal.perAgent")}</p>
       </div>
     </Card>
   );
@@ -600,7 +600,7 @@ export function VoiceSection() {
       <Card
         title={t("settings.voice.engines")}
         action={
-          <button onClick={() => useStore.getState().openSettings("models", "local")} className="flex items-center gap-1 text-[12px] text-muted hover:text-accent">
+          <button onClick={() => useStore.getState().openSettings("models", "local")} className="flex items-center gap-1 text-note text-muted hover:text-ink">
             {t("settings.voice.localModels")}
           </button>
         }
@@ -619,12 +619,12 @@ export function VoiceSection() {
             />
           </CardRow>
         ))}
-        <div className="px-4 py-2.5 text-[12px] text-muted">{s.configured ? t("settings.voice.ready") : t("settings.voice.notReady")}</div>
+        <div className="px-4 py-2.5 text-note text-muted">{s.configured ? t("settings.voice.ready") : t("settings.voice.notReady")}</div>
       </Card>
       <Card
         title="ElevenLabs"
         action={
-          <button onClick={() => void openUrl("https://elevenlabs.io/app/settings/api-keys")} className="flex items-center gap-1 text-[12px] text-muted hover:text-accent">
+          <button onClick={() => void openUrl("https://elevenlabs.io/app/settings/api-keys")} className="flex items-center gap-1 text-note text-muted hover:text-ink">
             {t("settings.voice.getKey")} <ExternalLink size={12} />
           </button>
         }
@@ -650,8 +650,8 @@ export function VoiceSection() {
           <Toggle checked={s.auto_speak} onChange={(v) => void save({ ...s, auto_speak: v })} label={t("settings.voice.autoSpeak")} />
         </CardRow>
       </Card>
-      {error && <p className="text-[12px] text-danger">{error}</p>}
-      <p className="text-[12px] text-faint">{t("settings.voice.privacy")}</p>
+      {error && <p className="text-note text-danger">{error}</p>}
+      <p className="text-note text-faint">{t("settings.voice.privacy")}</p>
     </>
   );
 }

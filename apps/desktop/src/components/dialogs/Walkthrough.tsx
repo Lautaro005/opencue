@@ -124,9 +124,9 @@ export function Walkthrough() {
           {step === "welcome" && (
             <div className="flex flex-col items-center pt-6 text-center">
               <Logo size={64} />
-              <h2 className="mt-5 text-[22px] font-semibold tracking-tight">{t("walkthrough.welcomeTitle")}</h2>
-              <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-muted">{t("walkthrough.welcomeBody")}</p>
-              <ul className="mt-5 space-y-1.5 text-left text-[13px] text-muted">
+              <h2 className="mt-5 text-title display">{t("walkthrough.welcomeTitle")}</h2>
+              <p className="mt-2 max-w-sm text-read leading-relaxed text-muted">{t("walkthrough.welcomeBody")}</p>
+              <ul className="mt-5 space-y-1.5 text-left text-ui text-muted">
                 {(["you", "provider", "model", "agent"] as const).map((s) => (
                   <li key={s} className="flex items-center gap-2">
                     <Check size={14} className="text-accent" strokeWidth={3} /> {t(`walkthrough.steps.${s}`)}
@@ -165,15 +165,15 @@ export function Walkthrough() {
                         <ProviderLogo kind={info.kind} size={16} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[12.5px] font-medium">{info.label}</span>
-                        <span className="block truncate text-[11px] text-muted">{info.note}</span>
+                        <span className="block truncate text-note font-medium">{info.label}</span>
+                        <span className="block truncate text-micro text-muted">{info.note}</span>
                       </span>
                       {ok ? <Badge tone="success">✓</Badge> : <Plus size={14} className="shrink-0 text-faint" />}
                     </button>
                   );
                 })}
               </div>
-              <p className="text-[12px] text-muted">{ready.length > 0 ? t("walkthrough.providerReady", { n: ready.length }) : t("walkthrough.providerNone")}</p>
+              <p className="text-note text-muted">{ready.length > 0 ? t("walkthrough.providerReady", { n: ready.length }) : t("walkthrough.providerNone")}</p>
             </div>
           )}
 
@@ -181,11 +181,11 @@ export function Walkthrough() {
             <div className="space-y-4">
               <Header title={t("walkthrough.modelTitle")} body={t("walkthrough.modelBody")} />
               {ready.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-[13px] text-muted">{t("walkthrough.modelNone")}</p>
+                <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-ui text-muted">{t("walkthrough.modelNone")}</p>
               ) : (
                 <ModelPicker providerId={providerId} model={model} onChange={(p, m) => (setProviderId(p), setModel(m))} defaultLabel={false} />
               )}
-              <p className="text-[12px] text-muted">{t("walkthrough.modelHint")}</p>
+              <p className="text-note text-muted">{t("walkthrough.modelHint")}</p>
             </div>
           )}
 
@@ -211,17 +211,17 @@ export function Walkthrough() {
           {step === "done" && (
             <div className="space-y-4">
               <div className="flex flex-col items-center pt-3 text-center">
-                <span className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent">
+                <span className="flex size-12 items-center justify-center rounded-full bg-ink text-elevated">
                   <Sparkles size={22} />
                 </span>
-                <h2 className="mt-3 text-[20px] font-semibold tracking-tight">{name.trim() ? t("walkthrough.doneTitle", { name: name.trim() }) : t("walkthrough.doneTitleAnon")}</h2>
-                <p className="mt-1 text-[13.5px] text-muted">{t("walkthrough.doneBody")}</p>
+                <h2 className="mt-3 text-title display">{name.trim() ? t("walkthrough.doneTitle", { name: name.trim() }) : t("walkthrough.doneTitleAnon")}</h2>
+                <p className="mt-1 text-ui text-muted">{t("walkthrough.doneBody")}</p>
               </div>
               <ul className="space-y-2">
                 {(["slash", "mention", "settings", "memory"] as const).map((k) => (
-                  <li key={k} className="rounded-xl border border-line px-3.5 py-2.5 text-[13px]">
+                  <li key={k} className="rounded-xl border-[1.5px] border-edge px-3.5 py-2.5 text-ui">
                     <span className="font-medium">{t(`walkthrough.tips.${k}.title`)}</span>
-                    <span className="block text-[12px] text-muted">{t(`walkthrough.tips.${k}.body`)}</span>
+                    <span className="block text-note text-muted">{t(`walkthrough.tips.${k}.body`)}</span>
                   </li>
                 ))}
               </ul>
@@ -274,8 +274,8 @@ export function Walkthrough() {
 function Header({ title, body }: { title: string; body: string }) {
   return (
     <div>
-      <h2 className="text-[19px] font-semibold tracking-tight">{title}</h2>
-      <p className="mt-1 text-[13.5px] leading-relaxed text-muted">{body}</p>
+      <h2 className="text-title display">{title}</h2>
+      <p className="mt-1 text-ui leading-relaxed text-muted">{body}</p>
     </div>
   );
 }

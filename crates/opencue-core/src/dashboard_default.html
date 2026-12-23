@@ -13,8 +13,10 @@
   To open an agent's chat: parent.postMessage({ type: "opencue:open", agent_id: "..." }, "*").
 
   The data (data = e.data.data):
-    now, theme ("light" | "dark"), user_name
-    agents:      { total, running, list: [{ id, name, model, busy, avatar: { color, shape, face } }] }
+    now, theme ("light" | "dark"), lang ("en" | "es"), user_name
+    agents:      { total, running, list: [{ id, name, model, busy, needs_you, svg,
+                   avatar: { color, shape, face } }] }
+                 svg is the agent's face as an <svg> string: reading while it works, brows up when it needs you
     running:     [{ thread_id, name, kind: "agent" | "group" }]          chats being answered right now
     automations: { total, enabled, upcoming: [...], list: [{ id, name, agent_id, agent_name, enabled,
                    trigger ("schedule" | "email" | "webhook" | "group_message"), cron, next_run_at, last_run_at, last_status }] }
@@ -25,109 +27,184 @@
     activity:    [{ day, sent, replies, tokens }]                         the last 28 days, oldest first
     apps:        [{ id, name, kind: "mcp" | "catalog" }]                  apps connected to the agents
     custom:      { key: { title, source, value, updated_at } }           what the agent saved from those apps
+  OpenCue also sends its letter once, as { type: "opencue:font", family, data } (see the end of the script).
   There is no network access: keep scripts and styles inline.
 -->
 <style>
-  :root { --bg:#f7f7f8; --card:#fff; --ink:#1c1d21; --muted:#6b6e76; --line:#e4e5e9; --accent:#4f6bed; --ok:#2da44e; --warn:#d4a017; color-scheme: light; }
-  :root[data-theme="dark"] { --bg:#161618; --card:#1f2024; --ink:#ececee; --muted:#9a9ca5; --line:#2e3036; --accent:#7d93ff; --ok:#3fb950; --warn:#e3b341; color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:28px 32px 40px; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
-  h1 { font-size:22px; margin:0 0 4px; letter-spacing:-.01em; }
-  .sub { color:var(--muted); margin:0 0 22px; }
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
-  .stat b { display:block; font-size:28px; letter-spacing:-.02em; line-height:1.1; }
-  .stat span { color:var(--muted); font-size:12.5px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
-  .card h2 { font-size:13px; margin:0 0 10px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
-  .row { display:flex; align-items:center; gap:10px; padding:7px 6px; margin:0 -6px; border-radius:9px; min-width:0; }
-  .row.click { cursor:pointer; } .row.click:hover { background:var(--bg); }
-  .dot { width:26px; height:26px; border-radius:50%; flex:none; display:inline-block; }
-  .grow { flex:1; min-width:0; } .grow > * { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .muted { color:var(--muted); font-size:12.5px; }
-  .pill { font-size:11.5px; padding:2px 8px; border-radius:999px; background:var(--bg); color:var(--muted); flex:none; }
-  .pill.live { background:color-mix(in srgb,var(--ok) 16%,transparent); color:var(--ok); }
-  .bar { height:6px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:5px; } .bar i { display:block; height:100%; background:var(--accent); }
-  .empty { color:var(--muted); padding:10px 0; font-size:13px; }
-  .heat { display:grid; grid-template-columns:repeat(14,1fr); gap:4px; margin:4px 0 8px; }
-  .heat i { aspect-ratio:1; border-radius:4px; background:var(--accent); display:block; }
-  @media (prefers-reduced-motion: reduce) { .pulse { animation:none; } }
-  .pulse { animation:p 1.4s ease-in-out infinite; } @keyframes p { 50% { opacity:.35; } }
+  :root { --bg:#ececea; --bar:#f7f7f5; --card:#fff; --ink:#111; --muted:#5a5a58; --line:#cfcfcc; --edge:#111; --brand:#1f6bff; color-scheme: light; }
+  :root[data-theme="dark"] { --bg:#131312; --bar:#191918; --card:#1c1c1b; --ink:#f2f2ef; --muted:#a3a39f; --line:#343432; --edge:#5c5c58; color-scheme: dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:36px 40px 48px; background:var(--bg); color:var(--ink); font:15px/1.45 "Archivo",system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased; }
+  .page { max-width:1120px; margin:0 auto; }
+  h1, h2, .num { font-stretch:112%; font-weight:800; letter-spacing:-.03em; line-height:1.02; margin:0; }
+  h1 { font-size:clamp(34px,4.6vw,52px); text-wrap:balance; }
+  .sub { color:var(--muted); font-size:17px; margin:10px 0 0; }
+
+  /* The cast: everyone stands behind the desk. Who works stands up; who needs you comes forward in blue. */
+  .cast { position:relative; display:flex; align-items:flex-end; gap:6px; margin-top:34px; padding:0 22px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
+  .actor { flex:1 0 84px; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; display:grid; justify-items:center; }
+  .actor .face { width:96px; height:88px; overflow:hidden; }
+  .actor .face svg { width:96px; height:96px; display:block; overflow:visible; transform:translateY(18px); transition:transform .2s cubic-bezier(.23,1,.32,1); }
+  .actor.up .face svg { transform:translateY(4px); }
+  @media (hover:hover) { .actor:hover .face svg { transform:translateY(4px); } }
+  .desk { position:relative; background:var(--card); border:1.5px solid var(--edge); border-radius:22px; padding:0 22px; }
+  .names { display:flex; gap:6px; padding:12px 0 14px; overflow-x:auto; scrollbar-width:none; }
+  .names > span { flex:1 0 84px; min-width:0; text-align:center; font-size:13px; line-height:1.3; }
+  .names b { display:block; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .names i { font-style:normal; color:var(--muted); } .names .on i { color:var(--ink); }
+  .names .ask i { background:var(--brand); color:#fff; border-radius:99px; padding:2px 8px; white-space:nowrap; font-weight:600; }
+  .facts { display:flex; flex-wrap:wrap; border-top:1px solid var(--line); margin:0 -22px; }
+  .fact { flex:1 1 130px; padding:16px 22px 18px; display:flex; align-items:baseline; gap:8px; color:var(--muted); font-size:14px; }
+  .num { font-size:28px; color:var(--ink); }
+
+  .grid { display:grid; grid-template-columns:repeat(12,1fr); gap:14px; margin-top:14px; }
+  .card { background:var(--card); border:1.5px solid var(--edge); border-radius:22px; padding:20px 22px; min-width:0; }
+  .card h2 { font-size:20px; margin-bottom:12px; }
+  .w5 { grid-column:span 5; } .w7 { grid-column:span 7; } .w12 { grid-column:span 12; }
+  .row { display:flex; align-items:center; gap:12px; padding:9px 10px; margin:0 -10px; border-radius:14px; min-width:0; width:calc(100% + 20px); border:0; background:none; color:inherit; font:inherit; text-align:left; }
+  .row.click { cursor:pointer; } @media (hover:hover) { .row.click:hover { background:var(--bg); } }
+  button:focus-visible { outline:2.5px solid var(--brand); outline-offset:2px; }
+  .mini { width:34px; height:34px; flex:none; } .mini svg { width:34px; height:34px; display:block; overflow:visible; }
+  .grow { flex:1; min-width:0; } .grow > * { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .grow b { font-weight:650; }
+  .muted { color:var(--muted); font-size:13px; }
+  .state { flex:none; display:inline-flex; align-items:center; gap:6px; font-size:13px; }
+  .state::before { content:""; width:9px; height:9px; border-radius:50%; border:2px solid currentColor; box-sizing:border-box; } .state.live::before { background:currentColor; }
+  .bar { height:6px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:7px; } .bar i { display:block; height:100%; background:var(--ink); border-radius:99px; }
+  .empty { color:var(--muted); padding:4px 0; }
+  .heat { display:grid; grid-template-columns:repeat(14,1fr); gap:5px; margin:4px 0 12px; }
+  .heat i { aspect-ratio:1; border-radius:5px; background:var(--ink); display:block; }
+  .eyes-read { animation:read 2.4s cubic-bezier(.77,0,.175,1) infinite; } @keyframes read { 0%,12%,100% { transform:translateX(-4px); } 45%,60% { transform:translateX(4px); } }
+  @media (max-width:760px) { body { padding:24px 18px 36px; } .w5,.w7 { grid-column:span 12; } .cast,.names { justify-content:flex-start; } }
+  @media (prefers-reduced-motion:reduce) { .eyes-read { animation:none; } .actor .face svg { transition:none; } }
 </style>
 </head>
 <body>
-  <h1 id="hello">Dashboard</h1>
+<div class="page">
+  <h1 id="hello"></h1>
   <p class="sub" id="sub"></p>
-  <div class="stats" id="stats"></div>
-  <div class="grid">
-    <section class="card"><h2>Running now</h2><div id="running"></div></section>
-    <section class="card"><h2>Tasks in progress</h2><div id="tasks"></div></section>
-    <section class="card"><h2>Automations</h2><div id="automations"></div></section>
-    <section class="card"><h2>Recent chats</h2><div id="recent"></div></section>
-    <section class="card"><h2>Usage</h2><div id="usage"></div></section>
-    <section class="card"><h2>Last 28 days</h2><div id="activity" class="heat"></div><p class="muted" id="activity-sum"></p></section>
-    <section class="card" id="custom-card" hidden><h2>From your apps</h2><div id="custom"></div></section>
+  <div class="cast" id="cast"></div>
+  <div class="desk">
+    <div class="names" id="names"></div>
+    <div class="facts" id="stats"></div>
   </div>
+  <div class="grid">
+    <section class="card w12" id="running-card" hidden><h2 data-t="running">Running now</h2><div id="running"></div></section>
+    <section class="card w7"><h2 data-t="recent">Recent chats</h2><div id="recent"></div></section>
+    <section class="card w5"><h2 data-t="tasks">Tasks in progress</h2><div id="tasks"></div></section>
+    <section class="card w5"><h2 data-t="automations">Automations</h2><div id="automations"></div></section>
+    <section class="card w7"><h2 data-t="usage">Usage</h2><div id="usage"></div></section>
+    <section class="card w12"><h2 data-t="activity">Last 28 days</h2><div id="activity" class="heat"></div><p class="muted" id="activity-sum"></p></section>
+    <section class="card w12" id="custom-card" hidden><h2 data-t="custom">From your apps</h2><div id="custom"></div></section>
+  </div>
+</div>
 <script>
+  // Every text of the page, in the app's two languages. data.lang picks one.
+  const TEXT = {
+    en: {
+      running: "Running now", tasks: "Tasks in progress", automations: "Automations", recent: "Recent chats", usage: "Usage", activity: "Last 28 days", custom: "From your apps",
+      morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening",
+      busy: (r, t) => `${r} of ${t} agents working right now`, quiet: (t) => `All quiet. ${t} agents ready.`,
+      agents: "Agents", activeAutomations: "Active automations", openTasks: "Open tasks", messages: "Messages",
+      now: "just now", more: (v) => `and ${v} more`, min: (v) => `${v} min ago`, hour: (v) => `${v} h ago`, day: (v) => `${v} d ago`,
+      schedule: "schedule", email: "new email", webhook: "webhook", group_message: "group message", next: "next", group: "Group chat", working: "working", ready: "ready", needsYou: "needs you", needs: (v) => `${v} ${v === 1 ? "is" : "are"} waiting for your answer.`, on: "on", off: "off", tokens: "tokens",
+      noRunning: "No agent is working right now.", noTasks: "No plans in progress. Ask for one with /plan.", noAutomations: "No automations yet. Ask an agent with /create-automation.", noRecent: "No conversations yet.", noUsage: "No usage yet.",
+      dayMessages: (v) => `${v} messages`, total: (m, k) => `${m} messages, ${k} tokens`, noActivity: "Nothing yet: talk to an agent and it shows here.",
+    },
+    es: {
+      running: "Trabajando ahora", tasks: "Tareas en curso", automations: "Automatizaciones", recent: "Chats recientes", usage: "Uso", activity: "Últimos 28 días", custom: "De tus apps",
+      morning: "Buen día", afternoon: "Buenas tardes", evening: "Buenas noches",
+      busy: (r, t) => `${r} de ${t} agentes trabajando ahora`, quiet: (t) => `Todo tranquilo. ${t} agentes listos.`,
+      agents: "Agentes", activeAutomations: "Automatizaciones activas", openTasks: "Tareas abiertas", messages: "Mensajes",
+      now: "recién", more: (v) => `y ${v} más`, min: (v) => `hace ${v} min`, hour: (v) => `hace ${v} h`, day: (v) => `hace ${v} d`,
+      schedule: "horario", email: "correo nuevo", webhook: "webhook", group_message: "mensaje en un grupo", next: "próxima", group: "Chat grupal", working: "trabajando", ready: "libre", needsYou: "te necesita", needs: (v) => `${v} ${v === 1 ? "espera" : "esperan"} tu respuesta.`, on: "activa", off: "apagada", tokens: "tokens",
+      noRunning: "Ningún agente está trabajando ahora.", noTasks: "No hay planes en curso. Pedí uno con /plan.", noAutomations: "Todavía no hay automatizaciones. Pedile una a un agente con /create-automation.", noRecent: "Todavía no hay conversaciones.", noUsage: "Todavía no hay uso.",
+      dayMessages: (v) => `${v} mensajes`, total: (m, k) => `${m} mensajes, ${k} tokens`, noActivity: "Todavía nada: hablá con un agente y aparece acá.",
+    },
+  };
+  let T = TEXT.en, lang = "en";
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const open = (id) => parent.postMessage({ type: "opencue:open", agent_id: id }, "*");
-  const ago = (iso) => { if (!iso) return ""; const s = (Date.now() - new Date(iso)) / 1000; if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + " min ago"; if (s < 86400) return Math.floor(s / 3600) + " h ago"; return Math.floor(s / 86400) + " d ago"; };
-  const when = (iso) => { if (!iso) return ""; const d = new Date(iso); const today = new Date().toDateString() === d.toDateString(); return (today ? "" : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) + " ") + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+  const ago = (iso) => { if (!iso) return ""; const s = (Date.now() - new Date(iso)) / 1000; if (s < 60) return T.now; if (s < 3600) return T.min(Math.floor(s / 60)); if (s < 86400) return T.hour(Math.floor(s / 3600)); return T.day(Math.floor(s / 86400)); };
+  const when = (iso) => { if (!iso) return ""; const d = new Date(iso); const today = new Date().toDateString() === d.toDateString(); return (today ? "" : d.toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" }) + " ") + d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }); };
   const n = (v) => (v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? (v / 1e3).toFixed(1) + "k" : String(v));
   const fill = (id, nodes, empty) => { const box = $(id); box.replaceChildren(); if (!nodes.length) box.append(el("div", "empty", empty)); else nodes.forEach((x) => box.append(x)); };
-  const trig = (a) => ({ schedule: a.cron || "schedule", email: "new email", webhook: "webhook", group_message: "group message" }[a.trigger] || a.trigger);
+  // An agent's face, or a plain circle in its color when there is none.
+  // The parser never runs scripts: it only turns the drawing the app sends into nodes.
+  const face = (cls, a) => {
+    const n = el("span", cls);
+    const color = String((a && a.avatar && a.avatar.color) || "").match(/^#[0-9a-f]{3,8}$/i);
+    const drawing = (a && a.svg) || `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="${color ? color[0] : "currentColor"}"/></svg>`;
+    const svg = new DOMParser().parseFromString(drawing, "text/html").querySelector("svg");
+    if (svg) n.append(svg);
+    return n;
+  };
+  const rowOf = (click) => { const n = el(click ? "button" : "div", "row" + (click ? " click" : "")); if (click) n.onclick = click; return n; };
+  const trig = (a) => ({ schedule: a.cron || T.schedule, email: T.email, webhook: T.webhook, group_message: T.group_message }[a.trigger] || a.trigger);
 
   function render(d) {
+    lang = TEXT[d.lang] ? d.lang : "en";
+    T = TEXT[lang];
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-t]").forEach((h) => (h.textContent = T[h.dataset.t]));
     document.documentElement.dataset.theme = d.theme === "dark" ? "dark" : "light";
     const hour = new Date().getHours();
-    $("hello").textContent = (hour < 12 ? "Good morning" : hour < 19 ? "Good afternoon" : "Good evening") + (d.user_name ? ", " + d.user_name : "");
-    $("sub").textContent = d.agents.running ? d.agents.running + " of " + d.agents.total + " agents working right now" : "All quiet. " + d.agents.total + " agents ready.";
+    $("hello").textContent = (hour < 12 ? T.morning : hour < 19 ? T.afternoon : T.evening) + (d.user_name ? ", " + d.user_name : "");
+    const asking = d.agents.list.filter((x) => x.needs_you).length;
+    $("sub").textContent = asking ? T.needs(asking) : d.agents.running ? T.busy(d.agents.running, d.agents.total) : T.quiet(d.agents.total);
+
+    // Who needs you first, then who is working, then the rest.
+    const cast = [...d.agents.list].sort((a, b) => (b.needs_you ? 2 : b.busy ? 1 : 0) - (a.needs_you ? 2 : a.busy ? 1 : 0)).slice(0, 8);
+    $("cast").replaceChildren(...cast.map((a) => { const b = el("button", "actor" + (a.busy || a.needs_you ? " up" : "")); b.setAttribute("aria-label", a.name + ", " + (a.needs_you ? T.needsYou : a.busy ? T.working : T.ready)); b.append(face("face", a)); b.onclick = () => open(a.id); return b; }));
+    $("names").replaceChildren(...cast.map((a) => { const s = el("span", a.needs_you ? "ask" : a.busy ? "on" : ""); s.append(el("b", "", a.name), el("i", "", a.needs_you ? T.needsYou : a.busy ? T.working : T.ready)); return s; }));
+
     const open_tasks = d.tasks.reduce((s, t) => s + (t.total - t.done), 0);
     $("stats").replaceChildren(...[
-      [d.agents.running, "Running now"], [d.agents.total, "Agents"], [d.automations.enabled, "Active automations"], [open_tasks, "Open tasks"], [d.usage.messages, "Messages"],
-    ].map(([v, l]) => { const s = el("div", "stat"); s.append(el("b", "", String(v)), el("span", "", l)); return s; }));
+      [d.agents.total, T.agents], [d.automations.enabled, T.activeAutomations], [open_tasks, T.openTasks], [d.usage.messages, T.messages],
+    ].map(([v, l]) => { const s = el("div", "fact"); s.append(el("span", "num", String(v)), el("span", "", l)); return s; }));
 
-    fill("running", d.running.map((r) => { const row = el("div", "row" + (r.kind === "agent" ? " click" : "")); const a = d.agents.list.find((x) => x.id === r.thread_id);
-      const dot = el("span", "dot pulse"); dot.style.background = a ? a.avatar.color : "var(--accent)"; const g = el("span", "grow"); g.append(el("b", "", r.name), el("span", "muted", r.kind === "group" ? "Group chat" : (a && a.model) || ""));
-      row.append(dot, g, el("span", "pill live", "working")); if (r.kind === "agent") row.onclick = () => open(r.thread_id); return row; }), "No agent is working right now.");
+    $("running-card").hidden = !d.running.length;
+    fill("running", d.running.map((r) => { const a = d.agents.list.find((x) => x.id === r.thread_id); const row = rowOf(() => open(r.thread_id)); const g = el("span", "grow");
+      g.append(el("b", "", r.name), el("span", "muted", r.kind === "group" ? T.group : (a && a.model) || "")); row.append(face("mini", a), g, el("span", "state live", T.working)); return row; }), T.noRunning);
 
-    fill("tasks", d.tasks.map((t) => { const row = el("div", "row click"); const g = el("span", "grow"); const doing = t.items.find((i) => i.status === "doing") || t.items.find((i) => i.status === "todo");
+    fill("tasks", d.tasks.map((t) => { const row = rowOf(() => open(t.agent_id)); const g = el("span", "grow"); const doing = t.items.find((i) => i.status === "doing") || t.items.find((i) => i.status === "todo");
       const bar = el("div", "bar"); const fillBar = el("i"); fillBar.style.width = (t.total ? (100 * t.done) / t.total : 0) + "%"; bar.append(fillBar);
-      g.append(el("b", "", t.agent_name), el("span", "muted", doing ? doing.text : ""), bar); row.append(g, el("span", "pill", t.done + "/" + t.total)); row.onclick = () => open(t.agent_id); return row; }), "No plans in progress.");
+      g.append(el("b", "", t.agent_name), el("span", "muted", doing ? doing.text : ""), bar); row.append(face("mini", d.agents.list.find((x) => x.id === t.agent_id)), g, el("span", "muted", t.done + "/" + t.total)); return row; }), T.noTasks);
 
-    fill("automations", d.automations.list.slice(0, 8).map((a) => { const row = el("div", "row click"); const g = el("span", "grow"); g.append(el("b", "", a.name), el("span", "muted", a.agent_name + " · " + trig(a) + (a.next_run_at ? " · next " + when(a.next_run_at) : "")));
-      row.append(g, el("span", "pill" + (a.enabled ? " live" : ""), a.enabled ? "on" : "off")); row.onclick = () => open(a.agent_id); return row; }), "No automations yet. Ask an agent with /create-automation.");
+    fill("automations", d.automations.list.slice(0, 8).map((a) => { const row = rowOf(() => open(a.agent_id)); const g = el("span", "grow"); g.append(el("b", "", a.name), el("span", "muted", a.agent_name + " · " + trig(a) + (a.next_run_at ? " · " + T.next + " " + when(a.next_run_at) : "")));
+      row.append(g, el("span", "state" + (a.enabled ? " live" : ""), a.enabled ? T.on : T.off)); return row; }), T.noAutomations);
 
-    fill("recent", d.recent.map((r) => { const row = el("div", "row click"); const a = d.agents.list.find((x) => x.id === r.thread_id); const dot = el("span", "dot"); dot.style.background = a ? a.avatar.color : "var(--line)";
-      const g = el("span", "grow"); g.append(el("b", "", r.name), el("span", "muted", r.last_message || "")); row.append(dot, g, el("span", "muted", ago(r.last_at))); row.onclick = () => open(r.thread_id); return row; }), "No conversations yet.");
+    fill("recent", d.recent.map((r) => { const row = rowOf(() => open(r.thread_id)); const a = d.agents.list.find((x) => x.id === r.thread_id);
+      const g = el("span", "grow"); g.append(el("b", "", r.name), el("span", "muted", r.last_message || "")); row.append(face("mini", a), g, el("span", "muted", ago(r.last_at))); return row; }), T.noRecent);
 
     const max = Math.max(1, ...d.usage.by_agent.map((u) => u.tokens));
-    const usage = d.usage.by_agent.slice(0, 6).map((u) => { const row = el("div", "row"); const g = el("span", "grow"); const bar = el("div", "bar"); const f = el("i"); f.style.width = (100 * u.tokens) / max + "%"; bar.append(f);
-      g.append(el("b", "", u.name), bar); row.append(g, el("span", "muted", n(u.tokens) + " tokens")); return row; });
-    fill("usage", usage, "No usage yet.");
+    const usage = d.usage.by_agent.slice(0, 6).map((u) => { const row = rowOf(); const g = el("span", "grow"); const bar = el("div", "bar"); const f = el("i"); f.style.width = (100 * u.tokens) / max + "%"; bar.append(f);
+      g.append(el("b", "", u.name), bar); row.append(g, el("span", "muted", n(u.tokens) + " " + T.tokens)); return row; });
+    fill("usage", usage, T.noUsage);
 
-    // One square per day; the more messages, the stronger the color.
+    // One square per day; the more messages, the darker the square.
     const days = d.activity || [];
     const top = Math.max(1, ...days.map((x) => x.sent + x.replies));
-    $("activity").replaceChildren(...days.map((x) => { const sq = el("i"); const v = x.sent + x.replies; sq.style.opacity = v ? 0.2 + (0.8 * v) / top : 0.08; sq.title = x.day + " · " + v + " messages"; return sq; }));
+    $("activity").replaceChildren(...days.map((x) => { const sq = el("i"); const v = x.sent + x.replies; sq.style.opacity = v ? 0.2 + (0.8 * v) / top : 0.08; sq.title = x.day + " · " + T.dayMessages(v); return sq; }));
     const total = days.reduce((s, x) => s + x.sent + x.replies, 0);
-    $("activity-sum").textContent = total ? total + " messages, " + n(days.reduce((s, x) => s + x.tokens, 0)) + " tokens" : "Nothing yet: talk to an agent and it shows here.";
+    $("activity-sum").textContent = total ? T.total(total, n(days.reduce((s, x) => s + x.tokens, 0))) : T.noActivity;
 
     // Data the agent brought from connected apps: numbers as they are, lists as rows, the rest as text.
     const custom = Object.entries(d.custom || {});
     $("custom-card").hidden = custom.length === 0;
     const text = (v) => (v === null || v === undefined ? "" : typeof v === "object" ? (v.title || v.name || v.text || JSON.stringify(v)) : String(v));
     fill("custom", custom.flatMap(([key, c]) => {
-      const head = el("div", "row"); const g = el("span", "grow"); g.append(el("b", "", c.title || key), el("span", "muted", (c.source ? c.source + " · " : "") + ago(c.updated_at)));
+      const head = rowOf(); const g = el("span", "grow"); g.append(el("b", "", c.title || key), el("span", "muted", (c.source ? c.source + " · " : "") + ago(c.updated_at)));
       head.append(g); const out = [head];
       if (Array.isArray(c.value)) c.value.slice(0, 5).forEach((item) => out.push(el("div", "muted", "• " + text(item))));
-      else head.append(el("span", "pill", text(c.value).slice(0, 40)));
+      else head.append(el("span", "num", text(c.value).slice(0, 40)));
       return out;
     }), "");
   }
-  window.addEventListener("message", (e) => { if (e.data && e.data.type === "opencue:data") render(e.data.data); });
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "opencue:data") render(e.data.data);
+    if (e.data && e.data.type === "opencue:font") new FontFace(e.data.family, e.data.data, { weight: "100 900", stretch: "62% 125%" }).load().then((f) => document.fonts.add(f)).catch(() => {});
+  });
   parent.postMessage({ type: "opencue:ready" }, "*");
 </script>
 </body>

@@ -37,6 +37,7 @@
     tabs.forEach(function (t) {
       var on = t.getAttribute("data-os") === which;
       t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
     });
     document.querySelectorAll("[data-panel]").forEach(function (p) {
       p.hidden = p.getAttribute("data-panel") !== which;
@@ -47,17 +48,51 @@
   });
   select(os || "mac");
 
+  // Arrow keys move between the tabs, as in any tab list.
+  tabs.forEach(function (t, i) {
+    t.addEventListener("keydown", function (e) {
+      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      var next = tabs[(i + d + tabs.length) % tabs.length];
+      select(next.getAttribute("data-os"));
+      next.focus();
+    });
+  });
+
   // Hero button + one-liner
   var label = document.getElementById("download-label");
   var heroCmd = document.getElementById("hero-cmd");
-  var note = document.getElementById("download-note");
-  if (os && label) label.textContent = "Download for " + NAMES[os];
   if (os && heroCmd) heroCmd.textContent = CMD[os];
-  if (os && note) {
-    note.innerHTML = os === "windows"
-      ? "Paste in <b>PowerShell</b>, then run <code>opencue</code> · <a href=\"#install\">other systems</a>"
-      : "Paste in a <b>terminal</b>, then run <code>opencue</code> · <a href=\"#install\">other systems</a>";
+
+  // What this script writes follows the language of the page (site.js).
+  var release = null;
+  function words() {
+    var es = window.ocLang && window.ocLang() === "es";
+    if (os && label) label.textContent = (es ? "Descargar para " : "Download for ") + NAMES[os];
+    var line = document.getElementById("release-line");
+    if (line && release) {
+      line.innerHTML = (es ? "Última versión: " : "Latest: ") + "<a href=\"" + release.html_url + "\">OpenCue " + release.tag_name + "</a> · <a href=\"changelog/\">" + (es ? "qué trae" : "what's new") + "</a> · <a href=\"docs/#install\">" + (es ? "todas las opciones" : "all install options") + "</a>";
+    }
+    var note = document.getElementById("download-note");
+    if (note) {
+      var where = os === "windows" ? "<b>PowerShell</b>" : es ? "la <b>terminal</b>" : "a <b>terminal</b>";
+      note.innerHTML = es
+        ? "Pegalo en " + where + " y después corré <code>opencue</code>. <a href=\"#install\">Otros sistemas</a>"
+        : "Paste it in " + where + ", then run <code>opencue</code>. <a href=\"#install\">Other systems</a>";
+    }
+    link();
   }
+  // Installer links; the texts around them are replaced when the language changes.
+  var urls = {};
+  function link() {
+    document.querySelectorAll("[data-asset]").forEach(function (a) {
+      var u = urls[a.getAttribute("data-asset")];
+      if (u) a.href = u;
+    });
+  }
+  document.addEventListener("oc:lang", words);
+  words();
 
   // Copy buttons
   document.querySelectorAll("[data-copy]").forEach(function (b) {
@@ -65,10 +100,10 @@
       var el = document.querySelector(b.getAttribute("data-copy"));
       if (!el) return;
       var done = function () {
-        var old = b.textContent;
-        b.textContent = "Copied";
+        var es = window.ocLang && window.ocLang() === "es";
+        b.textContent = es ? "Copiado" : "Copied";
         b.classList.add("ok");
-        setTimeout(function () { b.textContent = old; b.classList.remove("ok"); }, 1600);
+        setTimeout(function () { b.textContent = es ? "Copiar" : "Copy"; b.classList.remove("ok"); }, 1600);
       };
       if (navigator.clipboard) navigator.clipboard.writeText(el.textContent.trim()).then(done, function () {});
     });
@@ -79,21 +114,14 @@
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (rel) {
       if (!rel || !rel.assets) return;
-      var urls = {};
       Object.keys(PATTERNS).forEach(function (k) {
         var a = rel.assets.find(function (x) { return PATTERNS[k].test(x.name); });
         if (a) urls[k] = a.browser_download_url;
       });
-      document.querySelectorAll("[data-asset]").forEach(function (a) {
-        var u = urls[a.getAttribute("data-asset")];
-        if (u) a.href = u;
-      });
       var btn = document.getElementById("download-btn");
       if (os && btn && urls[PRIMARY[os]]) btn.href = urls[PRIMARY[os]];
-      var line = document.getElementById("release-line");
-      if (line && rel.tag_name) {
-        line.innerHTML = "Latest: <a href=\"" + rel.html_url + "\">OpenCue " + rel.tag_name + "</a> · <a href=\"changelog/\">what's new</a> · <a href=\"docs/#install\">all install options</a>";
-      }
+      if (rel.tag_name) release = rel;
+      words();
     })
     .catch(function () {});
 })();

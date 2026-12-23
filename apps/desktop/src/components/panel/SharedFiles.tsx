@@ -20,7 +20,7 @@ export function SharedFiles({ threadId }: { threadId: string }) {
 
   if (!files) return null;
   if (!files.length) {
-    return <div className="rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-[12.5px] text-muted">{t("files.empty")}</div>;
+    return <div className="rounded-xl border-[1.5px] border-dashed border-line-strong px-4 py-5 text-center text-note text-muted">{t("files.empty")}</div>;
   }
   return (
     <div className="-mx-2 space-y-0.5">
@@ -36,12 +36,12 @@ export function SharedFiles({ threadId }: { threadId: string }) {
           }}
           className="group/file flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-hover"
         >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-ink text-elevated">
             {f.attachment.artifact ? <ArtifactIcon kind={f.attachment.artifact.kind} size={16} /> : <FileIcon a={f.attachment} size={16} />}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px]">{f.attachment.artifact ? `${f.attachment.artifact.title} · v${f.attachment.artifact.version}` : f.attachment.name}</span>
-            <span className="block truncate text-[11.5px] text-muted">
+            <span className="block truncate text-ui">{f.attachment.artifact ? `${f.attachment.artifact.title} · v${f.attachment.artifact.version}` : f.attachment.name}</span>
+            <span className="block truncate text-micro text-muted">
               {formatBytes(f.attachment.size)} · {f.agent_id ? agents[f.agent_id]?.name ?? "" : t("files.you")} · {shortTime(f.created_at)}
             </span>
           </span>

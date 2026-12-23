@@ -16,9 +16,9 @@ const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)
 
 /** The terminal's own colors: always dark, a little different from the chat so it reads as a terminal. */
 const THEME = {
-  background: "#0e1014",
+  background: "#131312",
   foreground: "#dcdfe4",
-  cursor: "#f2a65a",
+  cursor: "#f2f2ef",
   selectionBackground: "#2c3a52",
   black: "#1c1f26",
   red: "#ff6b6b",
@@ -128,16 +128,16 @@ export function TerminalView({ info }: { info: TermInfo }) {
   };
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-[#0e1014]" aria-label={info.label}>
-      <header className="flex h-13 shrink-0 items-center gap-3 border-b border-white/10 bg-[#14171d] px-4 text-[#dcdfe4]" data-tauri-drag-region>
+    <main className="flex min-w-0 flex-1 flex-col bg-[#131312]" aria-label={info.label}>
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 bg-[#191918] px-4 text-[#dcdfe4]" data-tauri-drag-region>
         <span className="flex size-7 items-center justify-center rounded-lg bg-white text-[#17171a]">
           <TermIcon tool={info.tool} size={15} />
         </span>
         <span className="min-w-0 flex-1" data-tauri-drag-region>
-          <span className="block truncate text-[14px] leading-tight font-semibold">{info.label}</span>
-          <span className="block truncate font-mono text-[11px] leading-tight text-[#8a909c]">{info.cwd}</span>
+          <span className="block truncate text-read leading-tight font-semibold">{info.label}</span>
+          <span className="block truncate font-mono text-micro leading-tight text-[#a3a39f]">{info.cwd}</span>
         </span>
-        <span className={info.alive && exit === null ? "text-[11.5px] text-[#6bd48a]" : "text-[11.5px] text-[#8a909c]"}>{info.alive && exit === null ? t("terminal.running") : t("terminal.ended")}</span>
+        <span className={info.alive && exit === null ? "text-micro text-[#f2f2ef]" : "text-micro text-[#a3a39f]"}>{info.alive && exit === null ? t("terminal.running") : t("terminal.ended")}</span>
         <IconButton label={t("terminal.restart")} onClick={() => void restart()} className="text-[#dcdfe4] hover:bg-white/10">
           <RotateCcw size={15} />
         </IconButton>
@@ -160,9 +160,9 @@ export function TerminalView({ info }: { info: TermInfo }) {
       </header>
       <div ref={host} className="min-h-0 flex-1 px-3 py-2" onClick={() => term.current?.focus()} />
       {exit !== null && (
-        <div className="flex items-center gap-3 border-t border-white/10 bg-[#14171d] px-4 py-2 text-[12.5px] text-[#aab0bb]">
+        <div className="flex items-center gap-3 border-t border-white/10 bg-[#191918] px-4 py-2 text-note text-[#aab0bb]">
           {t("terminal.endedHint")}
-          <button onClick={() => void restart()} className="rounded-lg bg-[#f2a65a] px-3 py-1 font-medium text-[#1b1206] hover:brightness-110">
+          <button onClick={() => void restart()} className="rounded-lg bg-[#f2f2ef] px-3 py-1 font-medium text-[#131312]">
             {t("terminal.start")}
           </button>
         </div>

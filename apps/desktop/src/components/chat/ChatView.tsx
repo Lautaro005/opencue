@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { AudioLines, Monitor, Phone, SquareUser, Users } from "lucide-react";
 import { useStore } from "../../lib/store";
 import { api, openUrl } from "../../lib/api";
-import { AvatarView, GroupAvatar } from "../AvatarView";
-import { IconButton, Typing, useClickOutside } from "../ui";
+import { AvatarView, GroupAvatar, PeekingCast, type Mood } from "../AvatarView";
+import { IconButton, useClickOutside } from "../ui";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
 import { DmView } from "./DmView";
@@ -23,6 +23,8 @@ export function ChatView() {
   const send = useStore((s) => s.send);
   const working = useStore((s) => (selected ? s.working[selected] ?? NO_WORKERS : NO_WORKERS));
   const messageCount = useStore((s) => (selected ? s.messages[selected]?.length ?? 0 : 0));
+  const questions = useStore((s) => s.questions);
+  const approvals = useStore((s) => s.approvals);
   const dm = useStore((s) => s.dm);
   const startCall = useStore((s) => s.startCall);
   const calling = useStore((s) => s.call?.threadId === s.selected);
@@ -45,6 +47,15 @@ export function ChatView() {
 
   if (dm && dm.a === selected && agent) return <DmView />;
 
+  // Who looks over the message box, and what each one is up to.
+  const waiting = new Set(
+    [...Object.values(questions), ...Object.values(approvals)].filter((q) => q.thread_id === selected || (!!group && q.thread_id === q.agent_id && working.includes(q.agent_id))).map((q) => q.agent_id));
+  const cast = (agent ? [agent] : members!).map((a) => {
+    const mood: Mood | undefined = waiting.has(a.id) ? "waiting" : working.includes(a.id) ? "working" : undefined;
+    return { id: a.id, name: a.name, avatar: a.avatar, mood };
+  });
+  const needing = cast.filter((c) => c.mood === "waiting").map((c) => c.name);
+
   const name = agent?.name ?? group!.name;
   const busy = !!thread?.busy;
   const workerNames = working.map((id) => agents[id]?.name).filter(Boolean);
@@ -52,13 +63,13 @@ export function ChatView() {
 
   return (
     <main className="flex min-w-0 flex-1 flex-col bg-bg">
-      <header className="flex h-13 shrink-0 items-center gap-3 border-b border-line px-4" data-tauri-drag-region>
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4" data-tauri-drag-region>
         <button onClick={() => setPanel(panel ? null : group ? "group" : "profile")} className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 pr-2 pl-1 hover:bg-hover">
           {group ? <GroupAvatar avatars={thread?.avatars ?? []} size={30} /> : <AvatarView avatar={agent!.avatar} name={name} size={30} />}
           <span className="min-w-0 text-left">
-            <span className="block truncate text-[14px] font-semibold leading-tight">{name}</span>
-            <span className="flex items-center gap-1.5 truncate text-[11.5px] leading-tight text-muted">
-              {busy && <Typing />}
+            <span role="heading" aria-level={1} className="block truncate text-lead display">{name}</span>
+            <span className="flex items-center gap-1.5 truncate text-micro leading-tight text-muted">
+              {busy && <span className="state-dot" data-on="true" />}
               {subtitle}
             </span>
           </span>
@@ -88,14 +99,20 @@ export function ChatView() {
 
       {messageCount === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
-          {group ? <GroupAvatar avatars={thread?.avatars ?? []} size={64} /> : <AvatarView avatar={agent!.avatar} name={name} size={64} />}
-          <h2 className="mt-2 text-[18px] font-semibold tracking-tight">{t("chat.emptyTitle", { name })}</h2>
-          <p className="max-w-sm text-[13.5px] text-muted">{group ? t("chat.groupEmptyHint") : t("chat.emptyHint", { name })}</p>
+          {group ? <GroupAvatar avatars={thread?.avatars ?? []} size={112} /> : <AvatarView avatar={agent!.avatar} name={name} size={128} />}
+          <h2 className="mt-3 text-hero display">{t("chat.emptyTitle", { name })}</h2>
+          <p className="max-w-sm text-read text-muted">{group ? t("chat.groupEmptyHint") : t("chat.emptyHint", { name })}</p>
         </div>
       ) : (
         <MessageList threadId={selected} isGroup={!!group} />
       )}
 
+      <div className="mx-auto flex w-full max-w-[860px] shrink-0 items-end gap-2 px-8" data-cast>
+        <PeekingCast cast={messageCount === 0 ? [] : cast} />
+        <span role="status" className="min-w-0 truncate pb-1.5 text-note text-muted">
+          {messageCount === 0 ? "" : needing.length ? <span className="font-semibold text-ink">{t("chat.needsYou", { name: needing.join(", ") })}</span> : busy && workerNames.length ? t("chat.working", { name: workerNames.join(", ") }) : ""}
+        </span>
+      </div>
       <Composer threadId={selected} name={name} members={members} mentionable={others} busy={busy} onSend={(text, files) => void send(selected, text, files)} onStop={() => void api.stopThread(selected)} />
     </main>
   );
@@ -118,13 +135,13 @@ function CallButton({ voiceReady, calling, onCall }: { voiceReady: boolean; call
         <Phone size={18} />
       </IconButton>
       {menu && (
-        <div className="animate-pop absolute top-9 right-0 z-30 w-60 rounded-xl border border-line bg-elevated p-1 shadow-pop">
+        <div className="animate-pop absolute top-9 right-0 z-30 w-60 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
           <button
             onClick={() => {
               setMenu(null);
               onCall();
             }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-hover"
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-ui hover:bg-hover"
           >
             <Phone size={15} className="text-muted" /> {t("call.normal")}
           </button>
@@ -133,12 +150,12 @@ function CallButton({ voiceReady, calling, onCall }: { voiceReady: boolean; call
               void openUrl(menu);
               setMenu(null);
             }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-hover"
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-ui hover:bg-hover"
           >
             <AudioLines size={15} className="text-muted" />
             <span>
               {t("call.persona")}
-              <span className="block text-[11.5px] text-muted">{t("call.personaHint")}</span>
+              <span className="block text-micro text-muted">{t("call.personaHint")}</span>
             </span>
           </button>
         </div>

@@ -3,30 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Docs — OpenCue</title>
+  <title>Docs · OpenCue</title>
   <meta name="description" content="How to install OpenCue on macOS, Linux and Windows and set up agents, providers, memory, files, groups, apps, email, automations, computers, voice and updates.">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
-  <header class="nav">
+  <a class="skip" href="#main" data-es="Ir al contenido">Skip to content</a>
+  <header class="nav plain">
     <div class="wrap">
-      <a class="brand" href="../"><span data-avatar="bubble googly #2f86eb 26"></span>OpenCue</a>
-      <nav class="nav-links">
-        <a href="./" aria-current="page">Docs</a>
-        <a href="../changelog/" class="hide-sm">Changelog</a>
-        <a href="../privacy/" class="hide-sm">Privacy</a>
-        <a class="icon-link" href="https://github.com/Lautaro005/opencue" aria-label="OpenCue on GitHub">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        </a>
+      <a class="brand" href="../"><img src="../assets/logo.svg" alt="" width="34" height="34">OpenCue</a>
+      <nav class="nav-links" aria-label="Main" data-es-label="Principal">
+        <a href="../#install" data-es="Descargas">Downloads</a>
+        <a href="../changelog/" data-es="Novedades">Changelog</a>
+        <a href="./" aria-current="page" data-es="Docs">Docs</a>
+        <a href="../privacy/" data-es="Privacidad">Privacy</a>
+        <a href="https://github.com/Lautaro005/opencue">GitHub</a>
+        <button class="lang" type="button" data-lang></button>
+        <a class="get" href="../#install" data-es="Instalar">Install</a>
       </nav>
+      <details class="menu">
+        <summary data-es="Menú">Menu</summary>
+        <nav aria-label="Menu" data-es-label="Menú">
+          <a href="../#install" data-es="Descargas">Downloads</a>
+          <a href="../changelog/" data-es="Novedades">Changelog</a>
+          <a href="./" aria-current="page" data-es="Docs">Docs</a>
+          <a href="../privacy/" data-es="Privacidad">Privacy</a>
+          <a href="https://github.com/Lautaro005/opencue">GitHub</a>
+          <button class="lang" type="button" data-lang></button>
+        </nav>
+      </details>
     </div>
   </header>
 
-  <main class="wrap page">
+  <main class="wrap page" id="main">
     <div class="page-head">
-      <h1>Documentation</h1>
+      <h1 data-es="Documentación">Documentation</h1>
       <p>Everything you need to set up OpenCue and your agents.</p>
+      <p class="only-es" hidden>Esta página está en inglés por ahora.</p>
     </div>
     <div class="docs">
       <nav class="toc" aria-label="On this page">
@@ -229,7 +243,7 @@
 }</code></pre>
         <p>In an agent's <strong>Apps</strong> page choose all servers or only some.</p>
         <h3>WorkStudio</h3>
-        <p><strong>Settings → Apps → WorkStudio</strong> finds brain (memory), Lumina (meetings), <a href="https://github.com/Lautaro005/openblocks">OpenBlocks</a> (notes) and AI WorkStudio on this computer, starts them and gives their tools to every agent with one switch. With brain's tools on, <em>Folders for the agents in brain</em> keeps a folder per agent, per group and one shared (see <a href="#memory">Instructions &amp; memory</a>). With OpenBlocks installed, every reply has a <em>Save to OpenBlocks</em> button that keeps it as a page in <code>OpenCue/&lt;agent&gt;</code>, and agents with its tools search and write your notes as pages.</p>
+        <p><strong>Settings → Apps → WorkStudio</strong> finds brain (memory), Lumina (meetings), <a href="https://github.com/Lautaro005/openblocks">OpenBlocks</a> (notes), <a href="https://github.com/Lautaro005/Spaces">Spaces</a> (mini apps) and AI WorkStudio on this computer, starts them and gives their tools to every agent with one switch. With brain's tools on, <em>Folders for the agents in brain</em> keeps a folder per agent, per group and one shared (see <a href="#memory">Instructions &amp; memory</a>). With OpenBlocks installed, every reply has a <em>Save to OpenBlocks</em> button that keeps it as a page in <code>OpenCue/&lt;agent&gt;</code>, and agents with its tools search and write your notes as pages. With Spaces' tools, agents make, run, test and use small local apps; deleting one, giving it internet or running a Docker one waits for your answer in the Spaces app.</p>
         <h3>Catalog</h3>
         <p><strong>Settings → Apps → Catalog</strong> has cards for Composio (first), Gmail, Google Drive, Notion, Trello, GitHub, Supabase, Vercel and Outlook. The border shows the state: <strong>red</strong> not connected, <strong>yellow</strong> connect again (the sign-in expired or failed), <strong>green</strong> connected.</p>
         <ol>
@@ -408,19 +422,20 @@ npm run tauri build   # installers for your system</code></pre>
     </div>
   </main>
 
-  <footer>
+  <footer class="foot">
     <div class="wrap">
       <span>© 2026 OpenCue · Apache-2.0 + Commons Clause</span>
-      <nav>
-        <a href="./">Docs</a>
-        <a href="../changelog/">Changelog</a>
-        <a href="../privacy/">Privacy</a>
+      <nav aria-label="Footer" data-es-label="Pie">
+        <a href="../docs/">Docs</a>
+        <a href="../changelog/" data-es="Novedades">Changelog</a>
+        <a href="../privacy/" data-es="Privacidad">Privacy</a>
         <a href="../llms.txt">llms.txt</a>
-        <a href="https://github.com/Lautaro005/opencue/security/policy">Security</a>
+        <a href="https://github.com/Lautaro005/opencue/security/policy" data-es="Seguridad">Security</a>
         <a href="https://github.com/Lautaro005/opencue">GitHub</a>
       </nav>
     </div>
   </footer>
   <script src="../assets/avatars.js"></script>
+  <script src="../assets/site.js"></script>
 </body>
 </html>

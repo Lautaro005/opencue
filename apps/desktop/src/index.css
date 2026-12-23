@@ -1,70 +1,75 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/jetbrains-mono";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The family's paper and ink, plus OpenCue's blue. The blue is always a fill, never text or a thin
+   line, and marks one thing per screen: what needs you. Everything else is ink on paper. */
 :root {
-  --bg: #ffffff;
-  --sidebar: #f6f7f9;
-  --panel: #ffffff;
+  --bg: #ececea;
+  --sidebar: #f7f7f5;
+  --panel: #f7f7f5;
   --elevated: #ffffff;
-  --hover: #eff0f3;
-  --active: #e6e8ec;
-  --border: #e8e9ee;
-  --border-strong: #d7d9e0;
-  --text: #121317;
-  --muted: #666a75;
-  --faint: #a0a3ad;
-  --accent: #1a6dff;
-  --accent-hover: #0a5ef0;
-  --accent-soft: #eaf1ff;
-  --accent-grad: linear-gradient(140deg, #3f8cff 0%, #1a6dff 55%, #0a55e6 100%);
-  --bubble-me: #1a6dff;
+  --hover: #e6e6e3;
+  --active: #dcdcd8;
+  --border: #cfcfcc;
+  --border-strong: #8c8c88;
+  --edge: #111111;
+  --text: #111111;
+  --muted: #5a5a58;
+  --faint: #5a5a58;
+  --brand: #1f6bff;
+  --on-brand: #ffffff;
+  --accent: #111111;
+  --accent-hover: #2c2c2a;
+  --accent-soft: #e6e6e3;
+  --bubble-me: #111111;
   --bubble-me-text: #ffffff;
-  --bubble-agent: #f1f2f5;
-  --bubble-agent-text: #121317;
-  --event: #f7f8fa;
-  --danger: #e5484d;
-  --danger-soft: #fdeded;
-  --success: #2f9e6a;
-  --warning: #e8960c;
-  --warning-soft: #fff5e3;
-  --shadow: 0 1px 2px rgb(16 18 27 / 0.05), 0 12px 32px -8px rgb(16 18 27 / 0.16);
-  --shadow-card: 0 1px 2px rgb(16 18 27 / 0.04), 0 2px 8px -2px rgb(16 18 27 / 0.06);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
-  --overlay: rgb(14 16 22 / 0.34);
+  --bubble-agent: #ffffff;
+  --bubble-agent-text: #111111;
+  --event: #f7f7f5;
+  --danger: #c4281c;
+  --danger-soft: #fbeae8;
+  --success: #111111;
+  --added: #14703f; /* lines added in a diff, nothing else */
+  --warning: #111111;
+  --warning-soft: #ffffff;
+  --shadow: 0 18px 44px -18px rgb(17 17 17 / 0.38);
+  --overlay: rgb(17 17 17 / 0.45);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #121316;
-  --sidebar: #17181c;
-  --panel: #16171b;
-  --elevated: #1e1f24;
-  --hover: #24252b;
-  --active: #2c2d34;
-  --border: #26272e;
-  --border-strong: #363842;
-  --text: #f3f4f6;
-  --muted: #9fa2ad;
-  --faint: #686b76;
-  --accent: #4b8dff;
-  --accent-hover: #69a0ff;
-  --accent-soft: #19253d;
-  --accent-grad: linear-gradient(140deg, #5a9bff 0%, #2f78ff 55%, #1d5ff0 100%);
-  --bubble-me: #2f78ff;
-  --bubble-me-text: #ffffff;
-  --bubble-agent: #23242a;
-  --bubble-agent-text: #f3f4f6;
-  --event: #1b1c20;
-  --danger: #ff6369;
-  --danger-soft: #3a1f22;
-  --success: #3dd68c;
-  --warning: #ffb224;
-  --warning-soft: #33280f;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 16px 40px -10px rgb(0 0 0 / 0.65);
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px -4px rgb(0 0 0 / 0.35);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --overlay: rgb(0 0 0 / 0.58);
+  --bg: #131312;
+  --sidebar: #191918;
+  --panel: #191918;
+  --elevated: #1c1c1b;
+  --hover: #2a2a28;
+  --active: #343432;
+  --border: #343432;
+  --border-strong: #7a7a75;
+  --edge: #5c5c58;
+  --text: #f2f2ef;
+  --muted: #a3a39f;
+  --faint: #a3a39f;
+  --accent: #f2f2ef;
+  --accent-hover: #ffffff;
+  --accent-soft: #2a2a28;
+  --bubble-me: #f2f2ef;
+  --bubble-me-text: #131312;
+  --bubble-agent: #1c1c1b;
+  --bubble-agent-text: #f2f2ef;
+  --event: #191918;
+  --danger: #ff7a6e;
+  --danger-soft: #35201e;
+  --success: #f2f2ef;
+  --added: #5fd394;
+  --warning: #f2f2ef;
+  --warning-soft: #1c1c1b;
+  --shadow: 0 18px 44px -14px rgb(0 0 0 / 0.75);
+  --overlay: rgb(0 0 0 / 0.62);
   color-scheme: dark;
 }
 
@@ -76,6 +81,9 @@
   --color-hover: var(--hover);
   --color-active: var(--active);
   --color-line: var(--border);
+  --color-edge: var(--edge);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
   --color-line-strong: var(--border-strong);
   --color-ink: var(--text);
   --color-muted: var(--muted);
@@ -91,12 +99,26 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
+  --color-added: var(--added);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --shadow-pop: var(--shadow);
-  --shadow-card: var(--shadow-card);
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Ubuntu, Cantarell, "Noto Sans", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", Consolas, "Ubuntu Mono", monospace;
+  --font-sans: "Archivo Variable", "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Noto Sans", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", "SF Mono", "Cascadia Code", Consolas, monospace;
+  /* One scale for the whole app. */
+  --text-micro: 12px;
+  --text-note: 13px;
+  --text-ui: 14px;
+  --text-read: 15px;
+  --text-lead: 17px;
+  --text-title: 21px;
+  --text-hero: 30px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 22px;
+  --radius-3xl: 28px;
 }
 
 @layer base {
@@ -112,6 +134,7 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 14px;
+  font-stretch: 100%;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -131,8 +154,16 @@ button {
 }
 
 *:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline: 2.5px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Titles speak in OpenCue's voice: the family's letter, a little wide. */
+.display {
+  font-stretch: 112%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
 }
 
 ::-webkit-scrollbar {
@@ -179,7 +210,9 @@ button {
 .prose-chat h1,
 .prose-chat h2,
 .prose-chat h3 {
-  font-weight: 600;
+  font-weight: 750;
+  font-stretch: 108%;
+  letter-spacing: -0.015em;
   margin: 0.8em 0 0.35em;
   font-size: 1.05em;
 }
@@ -193,8 +226,9 @@ button {
   padding: 0.05em 0.6em;
   margin: 0 0.1em;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: inherit;
   font-size: 0.88em;
   font-weight: 500;
   line-height: 1.55;
@@ -203,11 +237,11 @@ button {
   transition: background-color 0.12s, color 0.12s;
 }
 .prose-chat a.link-pill:hover {
-  background: var(--accent);
-  color: #fff;
+  background: var(--text);
+  color: var(--elevated);
 }
 .prose-chat a {
-  color: var(--accent);
+  color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -260,7 +294,7 @@ button {
   }
 }
 .animate-pop {
-  animation: pop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: pop-in 160ms var(--ease);
 }
 
 @keyframes fade-in {
@@ -269,7 +303,7 @@ button {
   }
 }
 .animate-fade {
-  animation: fade-in 220ms ease-out;
+  animation: fade-in 160ms ease-out;
 }
 
 /* Rows that arrive one after another (checklist steps, cards): up and in. */
@@ -280,7 +314,7 @@ button {
   }
 }
 .animate-rise {
-  animation: rise-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: rise-in 200ms var(--ease) both;
 }
 
 @keyframes slide-in {
@@ -294,7 +328,7 @@ button {
   }
 }
 .animate-slide {
-  animation: slide-in 160ms ease-out;
+  animation: slide-in 200ms var(--ease);
 }
 
 @keyframes blink {
@@ -318,114 +352,106 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .typing-dot,
   .animate-pop,
   .animate-slide,
   .animate-fade,
   .animate-rise,
-  .typing-dot {
+  .animate-pulse {
     animation: none;
   }
 }
 
-/* Surfaces: a hairline border, a soft shadow and a light top edge, the same on every card. */
+/* Surfaces: white paper with an ink edge. Only menus and windows cast a shadow. */
 .surface {
   background: var(--elevated);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-card), var(--highlight);
+  border: 1.5px solid var(--edge);
 }
 .surface-hover {
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  transition: background-color 0.15s;
 }
-.surface-hover:hover {
-  border-color: var(--border-strong);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 10px 24px -10px rgb(16 18 27 / 0.22), var(--highlight);
+@media (hover: hover) {
+  .surface-hover:hover {
+    background: var(--sidebar);
+  }
 }
 
-/* Primary actions and your own messages wear the brand gradient. */
+/* The main action is ink. What you said is ink too. */
 .btn-primary,
 .bubble-me {
-  background: var(--accent-grad);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(10 60 200 / 0.25);
+  background: var(--text);
+  color: var(--elevated);
 }
-.btn-primary:hover {
-  filter: brightness(1.06);
+.btn-primary {
+  transition: transform 0.14s var(--ease), background-color 0.14s;
+}
+@media (hover: hover) {
+  .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+}
+.btn-primary:active,
+.press:active {
+  transform: scale(0.97);
+}
+.press {
+  transition: transform 0.14s var(--ease), background-color 0.14s, color 0.14s;
+}
+.bubble-me {
+  border-radius: 22px 22px 6px 22px;
+}
+.bubble-agent {
+  background: var(--bubble-agent);
+  color: var(--bubble-agent-text);
+  border: 1.5px solid var(--edge);
+  border-radius: 6px 22px 22px 22px;
 }
 
-/* The message box floats a little above the chat. */
+/* A side panel sits next to the chat, and over it when there is no room for both. */
+.side-panel {
+  position: relative;
+}
+@media (max-width: 1080px) {
+  .side-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 40;
+    max-width: calc(100% - 64px);
+    box-shadow: var(--shadow);
+  }
+}
+
+/* The message box is the desk the agents peek over. */
 .composer-box {
   background: var(--elevated);
-  box-shadow: 0 1px 2px rgb(16 18 27 / 0.04), 0 8px 28px -12px rgb(16 18 27 / 0.18), var(--highlight);
-}
-.composer-box:focus-within {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent), 0 8px 28px -12px rgb(16 18 27 / 0.22), var(--highlight);
 }
 
 /* ---------- The /plan card ---------- */
 .plan-card {
   --plan-bg: var(--elevated);
-  --plan-inset: color-mix(in srgb, var(--sidebar) 70%, var(--elevated));
-  --plan-ring: var(--border);
+  --plan-inset: var(--sidebar);
   position: relative;
   border-radius: 22px;
-  border: 1px solid var(--plan-ring);
-  background:
-    radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 60%),
-    var(--plan-bg);
-  box-shadow: var(--shadow-card), var(--highlight);
+  border: 1.5px solid var(--edge);
+  background: var(--plan-bg);
   overflow: hidden;
-  transition: border-color 0.3s, box-shadow 0.3s;
-}
-/* While it runs, a light sweeps round its border. */
-.plan-card[data-phase="planning"],
-.plan-card[data-phase="working"] {
-  border-color: transparent;
-  background:
-    radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%) padding-box,
-    linear-gradient(var(--plan-bg), var(--plan-bg)) padding-box,
-    conic-gradient(from var(--ask-angle), var(--border), color-mix(in srgb, var(--accent) 70%, transparent) 12%, var(--border) 30%, var(--border) 100%) border-box;
-  animation: ask-spin 3.6s linear infinite;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 6%, transparent), var(--shadow-card);
-}
-.plan-card[data-phase="waiting"] {
-  border-color: color-mix(in srgb, var(--warning) 55%, transparent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--warning) 10%, transparent), var(--shadow-card);
-}
-.plan-card[data-phase="done"] {
-  border-color: color-mix(in srgb, var(--success) 28%, var(--border));
 }
 .plan-card[data-phase="failed"] {
-  border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
+  border-color: var(--danger);
 }
 .plan-bar {
-  background: var(--accent-grad);
-}
-.plan-card[data-phase="done"] .plan-bar {
-  background: var(--success);
-}
-.plan-bar.is-live {
-  background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.45) 50%, transparent 80%), var(--accent-grad);
-  background-size: 200% 100%, 100% 100%;
-  animation: bar-shine 1.6s linear infinite;
+  background: var(--text);
 }
 .plan-bar.is-planning {
   opacity: 0.35;
 }
-@keyframes bar-shine {
-  from {
-    background-position: 150% 0, 0 0;
-  }
-  to {
-    background-position: -50% 0, 0 0;
-  }
-}
-/* The step being worked on. */
 .step-current {
   background: var(--plan-bg);
-  box-shadow: var(--shadow-card);
 }
 .step-ring {
-  border: 1.5px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  border-top-color: var(--accent);
+  border: 2px solid var(--border);
+  border-top-color: var(--text);
   border-radius: 999px !important;
   animation: spin 0.8s linear infinite;
 }
@@ -435,223 +461,98 @@ button {
   }
 }
 .check-pop {
-  animation: check-pop 320ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: check-pop 200ms var(--ease);
 }
 @keyframes check-pop {
-  0% {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-  100% {
-    transform: none;
-    opacity: 1;
-  }
-}
-.live-dot {
-  animation: live-dot 1.4s ease-in-out infinite;
-}
-@keyframes live-dot {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
-  }
-  60% {
-    box-shadow: 0 0 0 5px transparent;
-  }
-}
-.agent-bob {
-  display: inline-flex;
-  animation: notch-hop 1.3s ease-in-out infinite;
-}
-.shimmer-text {
-  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 35%, var(--text) 50%, var(--muted) 65%, var(--muted) 100%);
-  background-size: 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: text-shine 2.4s linear infinite;
-}
-@keyframes text-shine {
   from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -150% 0;
+    transform: scale(0.8);
+    opacity: 0;
   }
 }
 .skeleton {
   display: block;
-  background: linear-gradient(90deg, var(--hover) 0%, color-mix(in srgb, var(--hover) 40%, var(--elevated)) 50%, var(--hover) 100%);
-  background-size: 200% 100%;
+  background: var(--hover);
   animation: skeleton 1.4s ease-in-out infinite;
 }
 @keyframes skeleton {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .plan-card,
-  .plan-bar.is-live,
-  .step-ring,
-  .check-pop,
-  .live-dot,
-  .agent-bob,
-  .shimmer-text,
-  .skeleton {
-    animation: none;
-  }
-  .plan-card[data-phase="planning"],
-  .plan-card[data-phase="working"] {
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-    background: var(--plan-bg);
-  }
-  .shimmer-text {
-    color: var(--muted);
+  50% {
+    opacity: 0.45;
   }
 }
 
-/* A card the agent is waiting on: a yellow border that keeps moving. */
-@property --ask-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
+/* ---------- Faces ---------- */
+/* An agent at work reads: its eyes go from side to side. One that needs you looks straight at you
+   and lifts its brows. Nothing else in the app moves on its own. */
+.eyes-read {
+  animation: eyes-read 2.4s cubic-bezier(0.77, 0, 0.175, 1) infinite;
 }
-@keyframes ask-spin {
-  to {
-    --ask-angle: 360deg;
+@keyframes eyes-read {
+  0%,
+  12% {
+    transform: translateX(-4px);
+  }
+  45%,
+  60% {
+    transform: translateX(4px);
+  }
+  100% {
+    transform: translateX(-4px);
   }
 }
+.peek {
+  transition: transform 0.22s var(--ease);
+}
+@starting-style {
+  .peek {
+    transform: translateY(70%);
+  }
+}
+
+/* An agent is waiting on you: the one blue thing on the screen. */
 .ask-card {
-  border: 2px solid transparent;
-  border-radius: 16px;
-  background:
-    linear-gradient(var(--warning-soft), var(--warning-soft)) padding-box,
-    conic-gradient(from var(--ask-angle), var(--warning), color-mix(in srgb, var(--warning) 12%, transparent) 28%, var(--warning) 52%, color-mix(in srgb, var(--warning) 12%, transparent) 78%, var(--warning)) border-box;
-  animation: ask-spin 3.2s linear infinite;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--warning) 10%, transparent);
+  background: var(--brand);
+  color: var(--on-brand);
+  border-radius: 6px 22px 22px 22px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .ask-card {
-    animation: none;
-    border-color: var(--warning);
-    background: var(--warning-soft);
-  }
+.ask-card *:focus-visible {
+  outline-color: #fff;
 }
 
-/* A live agent-to-agent conversation: the same moving border, in green. */
-.live-card {
-  border: 2px solid transparent;
-  border-radius: 16px;
-  background:
-    linear-gradient(var(--bg), var(--bg)) padding-box,
-    conic-gradient(from var(--ask-angle), var(--success), color-mix(in srgb, var(--success) 14%, transparent) 30%, var(--success) 55%, color-mix(in srgb, var(--success) 14%, transparent) 80%, var(--success)) border-box;
-  animation: ask-spin 3.6s linear infinite;
-}
-.live-card[data-busy="false"] {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .live-card {
-    animation: none;
-    background: var(--bg);
-    border-color: var(--success);
-  }
-}
-
-/* An exchange with another agent: the same card, bordered in that agent's own color. */
-.agent-card {
-  border: 2px solid transparent;
-  border-radius: 16px;
-  background:
-    linear-gradient(var(--bg), var(--bg)) padding-box,
-    conic-gradient(from var(--ask-angle), var(--agent-color), color-mix(in srgb, var(--agent-color) 14%, transparent) 30%, var(--agent-color) 55%, color-mix(in srgb, var(--agent-color) 14%, transparent) 80%, var(--agent-color)) border-box;
-  animation: ask-spin 3.6s linear infinite;
-}
-.agent-card[data-busy="false"] {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .agent-card {
-    animation: none;
-    background: var(--bg);
-    border-color: var(--agent-color);
-  }
-}
-
-/* Apps connected through Composio: small tags with a blue moving border. */
-.composio-tag {
-  --ring: #2f86eb;
-  border: 1.5px solid transparent;
-  border-radius: 999px;
-  background:
-    linear-gradient(var(--elevated), var(--elevated)) padding-box,
-    conic-gradient(from var(--ask-angle), var(--ring), color-mix(in srgb, var(--ring) 14%, transparent) 30%, var(--ring) 55%, color-mix(in srgb, var(--ring) 14%, transparent) 80%, var(--ring)) border-box;
-  animation: ask-spin 4s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .composio-tag {
-    animation: none;
-    background: var(--elevated);
-    border-color: var(--ring);
-  }
-}
-
-/* Catalog cards: a border that keeps moving, red / yellow / green by connection state. */
+/* A conversation between agents, an exchange, an artifact, an app: the same card. */
+.live-card,
+.agent-card,
+.art-card,
 .app-card {
-  --ring: var(--danger);
-  border: 2px solid transparent;
-  border-radius: 14px;
-  background:
-    linear-gradient(var(--elevated), var(--elevated)) padding-box,
-    conic-gradient(from var(--ask-angle), var(--ring), color-mix(in srgb, var(--ring) 14%, transparent) 30%, var(--ring) 55%, color-mix(in srgb, var(--ring) 14%, transparent) 80%, var(--ring)) border-box;
-  animation: ask-spin 4s linear infinite;
+  background: var(--elevated);
+  border: 1.5px solid var(--edge);
+  border-radius: 16px;
 }
 .app-card[data-state="reconnect"] {
-  --ring: var(--warning);
+  border-style: dashed;
 }
-.app-card[data-state="connected"] {
-  --ring: var(--success);
+.composio-tag {
+  background: var(--elevated);
+  border: 1.5px solid var(--edge);
+  border-radius: 999px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .app-card {
-    animation: none;
-    background: var(--elevated);
-    border-color: var(--ring);
-  }
+
+/* The state of anything that runs: a full circle when it is on, an empty one when it is not. */
+.state-dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+}
+.state-dot[data-on="true"] {
+  background: currentColor;
 }
 
 /* A message the search jumped to. */
-@keyframes flash-bg { from { background: color-mix(in srgb, var(--warning) 28%, transparent); } to { background: transparent; } }
+@keyframes flash-bg { from { background: color-mix(in srgb, var(--brand) 30%, transparent); } to { background: transparent; } }
 [data-mid].flash + * { animation: flash-bg 1.8s ease-out; border-radius: 12px; }
 
-/* An artifact being written: the card has the accent color's moving border until it is done. */
-.art-card {
-  border: 2px solid transparent;
-  border-radius: 16px;
-  background:
-    linear-gradient(var(--bg), var(--bg)) padding-box,
-    conic-gradient(from var(--ask-angle), var(--accent), color-mix(in srgb, var(--accent) 14%, transparent) 30%, var(--accent) 55%, color-mix(in srgb, var(--accent) 14%, transparent) 80%, var(--accent)) border-box;
-  animation: ask-spin 2.8s linear infinite;
-}
-.art-card[data-busy="false"] {
-  animation: none;
-  background: var(--bg);
-  border-color: var(--border);
-}
-.art-card[data-busy="false"]:hover {
-  border-color: var(--border-strong);
-}
-@media (prefers-reduced-motion: reduce) {
-  .art-card[data-busy="true"] {
-    animation: none;
-    background: var(--bg);
-    border-color: var(--accent);
-  }
-}
 @keyframes bar-slide {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(260%); }
@@ -676,28 +577,15 @@ button {
   .bar-indeterminate::after { animation: none; width: 100%; opacity: 0.5; }
 }
 
-/* The notch: it drops out of the top edge, and the faces in it hop one after another. */
+/* The notch: it drops out of the top edge. */
 .notch-in {
-  animation: notch-in 280ms cubic-bezier(0.2, 0.9, 0.25, 1.1);
+  animation: notch-in 280ms var(--ease);
   transform-origin: top center;
 }
 @keyframes notch-in {
   from {
     transform: translateY(-40%) scale(0.86, 0.6);
     opacity: 0;
-  }
-}
-.notch-hop {
-  animation: notch-hop 1.15s ease-in-out infinite;
-}
-@keyframes notch-hop {
-  0%,
-  60%,
-  100% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translateY(-3px);
   }
 }
 .notch-dot {
@@ -714,8 +602,23 @@ button {
 }
 @media (prefers-reduced-motion: reduce) {
   .notch-in,
-  .notch-hop,
   .notch-dot {
     animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-ring,
+  .check-pop,
+  .skeleton,
+  .eyes-read {
+    animation: none;
+  }
+  .btn-primary:active,
+  .press:active {
+    transform: none;
+  }
+  .peek {
+    transition: none;
   }
 }

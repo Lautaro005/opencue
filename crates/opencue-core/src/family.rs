@@ -1,12 +1,13 @@
-//! The rest of the family: brain (memory), Lumina (meetings), OpenBlocks (notes) and AI WorkStudio
-//! (the workspace that ties them together). OpenCue does not embed them: it finds them on this computer, starts them,
+//! The rest of the family: brain (memory), Lumina (meetings), OpenBlocks (notes), Spaces (mini apps) and
+//! AI WorkStudio (the workspace that ties them together). OpenCue does not embed them: it finds them on this computer, starts them,
 //! and hands their MCP servers to its agents with one switch, the same way WorkStudio does.
 //!
 //! * brain: a Python MCP server in `~/.brain`, dashboard on 127.0.0.1:8765.
 //! * Lumina: `lumina mcp`, app on 127.0.0.1:47770.
 //! * OpenBlocks: `openblocks mcp`, app on 127.0.0.1:47880 (a Markdown vault edited like Notion).
+//! * Spaces: `spaces mcp`, app on 127.0.0.1:47990 (or the port it wrote in `~/.spaces/port`).
 //! * WorkStudio: `workstudio mcp`, one server with the tools of the others. When it is connected
-//!   the direct brain/Lumina entries are paused so no tool shows up twice.
+//!   the direct entries of the other apps are paused so no tool shows up twice.
 
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -18,9 +19,9 @@ use serde::Serialize;
 use crate::models::{McpServerConfig, McpTransport};
 use crate::Core;
 
-pub const IDS: [&str; 4] = ["brain", "lumina", "openblocks", "workstudio"];
+pub const IDS: [&str; 5] = ["brain", "lumina", "openblocks", "spaces", "workstudio"];
 /// The apps WorkStudio's hub can serve in one MCP server.
-const HUB_APPS: [&str; 3] = ["brain", "lumina", "openblocks"];
+const HUB_APPS: [&str; 4] = ["brain", "lumina", "openblocks", "spaces"];
 const PAUSED: &str = "family_paused";
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -50,6 +51,7 @@ pub(crate) fn app_home(id: &str) -> Option<PathBuf> {
         "brain" => ("BRAIN_HOME", ".brain"),
         "lumina" => ("LUMINA_HOME", ".lumina"),
         "openblocks" => ("OPENBLOCKS_HOME", ".openblocks"),
+        "spaces" => ("SPACES_HOME", ".spaces"),
         _ => return None,
     };
     std::env::var_os(var)
@@ -83,6 +85,22 @@ fn workstudio_installed() -> bool {
     spots.iter().any(|p| p.exists())
 }
 
+fn mac_app(name: &str) -> bool {
+    let file = format!("{name}.app");
+    PathBuf::from("/Applications").join(&file).exists()
+        || home_dir().is_some_and(|h| h.join("Applications").join(&file).exists())
+}
+
+/// Spaces' address: its usual port, or the one it wrote down when that one was taken.
+fn spaces_url() -> String {
+    let port = app_home("spaces")
+        .and_then(|h| std::fs::read_to_string(h.join("port")).ok())
+        .and_then(|p| p.trim().parse::<u16>().ok())
+        .filter(|p| *p >= 1024)
+        .unwrap_or(47990);
+    format!("http://127.0.0.1:{port}")
+}
+
 fn installed(id: &str) -> bool {
     match id {
         "brain" => app_home("brain").is_some_and(|h| h.join("server.py").is_file()),
@@ -90,14 +108,8 @@ fn installed(id: &str) -> bool {
             command("lumina").is_some()
                 || app_home("lumina").is_some_and(|h| h.join("lumina.sh").is_file())
         }
-        "openblocks" => {
-            command("openblocks").is_some()
-                || ["/Applications/OpenBlocks.app"]
-                    .iter()
-                    .map(PathBuf::from)
-                    .chain(home_dir().map(|h| h.join("Applications").join("OpenBlocks.app")))
-                    .any(|p| p.exists())
-        }
+        "openblocks" => command("openblocks").is_some() || mac_app("OpenBlocks"),
+        "spaces" => command("spaces").is_some() || mac_app("Spaces"),
         _ => workstudio_installed(),
     }
 }
@@ -133,11 +145,12 @@ async fn reported_version(url: &str) -> Option<String> {
         .map(|v| v.trim_start_matches('v').to_string())
 }
 
-fn url_of(id: &str) -> Option<&'static str> {
+fn url_of(id: &str) -> Option<String> {
     match id {
-        "brain" => Some("http://127.0.0.1:8765"),
-        "lumina" => Some("http://127.0.0.1:47770"),
-        "openblocks" => Some("http://127.0.0.1:47880"),
+        "brain" => Some("http://127.0.0.1:8765".into()),
+        "lumina" => Some("http://127.0.0.1:47770".into()),
+        "openblocks" => Some("http://127.0.0.1:47880".into()),
+        "spaces" => Some(spaces_url()),
         _ => None,
     }
 }
@@ -158,6 +171,7 @@ pub fn mcp_config(id: &str) -> Option<McpServerConfig> {
         ),
         "lumina" => ("Lumina", command("lumina")?, vec!["mcp".into()]),
         "openblocks" => ("OpenBlocks", command("openblocks")?, vec!["mcp".into()]),
+        "spaces" => ("Spaces", command("spaces")?, vec!["mcp".into()]),
         "workstudio" => {
             // Its own tools (the ones for OpenCue) would loop back here, so only the others.
             let only: Vec<&str> = HUB_APPS
@@ -191,6 +205,7 @@ fn install_command(id: &str) -> &'static str {
         "brain" => "curl -fsSL https://raw.githubusercontent.com/Lautaro005/brain/main/install.sh | bash",
         "lumina" => "curl -fsSL https://raw.githubusercontent.com/Lautaro005/lumina/main/install.sh | sh",
         "openblocks" => "curl -fsSL https://raw.githubusercontent.com/Lautaro005/openblocks/main/install.sh | sh",
+        "spaces" => "curl -fsSL https://raw.githubusercontent.com/Lautaro005/Spaces/main/install.sh | sh",
         _ => "curl -fsSL https://raw.githubusercontent.com/Lautaro005/workstudio/main/install.sh | sh -s -- --all",
     }
 }
@@ -200,6 +215,7 @@ fn repo_url(id: &str) -> &'static str {
         "brain" => "https://github.com/Lautaro005/brain",
         "lumina" => "https://github.com/Lautaro005/lumina",
         "openblocks" => "https://github.com/Lautaro005/openblocks",
+        "spaces" => "https://github.com/Lautaro005/Spaces",
         _ => "https://github.com/Lautaro005/workstudio",
     }
 }
@@ -209,6 +225,7 @@ fn display_name(id: &str) -> &'static str {
         "brain" => "brain",
         "lumina" => "Lumina",
         "openblocks" => "OpenBlocks",
+        "spaces" => "Spaces",
         _ => "AI WorkStudio",
     }
 }
@@ -229,13 +246,20 @@ impl Core {
             .ok()
             .flatten()
             .unwrap_or_default();
-        let (brain_up, lumina_up, blocks_up) = tokio::join!(
+        let spaces_status = format!("{}/api/status", spaces_url());
+        let (brain_up, lumina_up, blocks_up, spaces_up) = tokio::join!(
             answers("http://127.0.0.1:8765/api/version", "current"),
             answers("http://127.0.0.1:47770/api/status", "stt_engine"),
-            answers("http://127.0.0.1:47880/api/status", "openblocks")
+            answers("http://127.0.0.1:47880/api/status", "openblocks"),
+            answers(&spaces_status, "\"spaces\"")
         );
         let blocks_version = if blocks_up {
             reported_version("http://127.0.0.1:47880/api/status").await
+        } else {
+            None
+        };
+        let spaces_version = if spaces_up {
+            reported_version(&spaces_status).await
         } else {
             None
         };
@@ -257,15 +281,16 @@ impl Core {
                         "brain" => Some(brain_up),
                         "lumina" => Some(lumina_up),
                         "openblocks" => Some(blocks_up),
+                        "spaces" => Some(spaces_up),
                         _ => None,
                     },
-                    version: if *id == "openblocks" {
-                        blocks_version.clone()
-                    } else {
-                        version(id)
+                    version: match *id {
+                        "openblocks" => blocks_version.clone(),
+                        "spaces" => spaces_version.clone(),
+                        _ => version(id),
                     },
                     home: app_home(id).map(|h| h.display().to_string()),
-                    url: url_of(id).map(str::to_string),
+                    url: url_of(id),
                     mcp: mcp.into(),
                     install_command: install_command(id).into(),
                     repo_url: repo_url(id).into(),
@@ -337,17 +362,34 @@ impl Core {
         Ok(self.family_status().await)
     }
 
+    /// Whether the agent has an app's tools, from the app itself or through WorkStudio.
+    async fn agent_reaches(&self, app: &str, agent: &crate::models::Agent) -> bool {
+        let servers = self.store.list_mcp_servers().await.unwrap_or_default();
+        servers.iter().any(|s| {
+            s.enabled
+                && (agent.settings.mcp_all || agent.settings.mcp_servers.contains(&s.id))
+                && (s.id == format!("family-{app}")
+                    || (s.id == "family-workstudio" && hub_serves(s, app)))
+        })
+    }
+
+    /// How to use Spaces, for agents that have its tools (directly or through WorkStudio).
+    pub(crate) async fn spaces_prompt(&self, agent: &crate::models::Agent) -> String {
+        if !self.agent_reaches("spaces", agent).await {
+            return String::new();
+        }
+        "\n\n## Spaces (the user's mini apps)\n\
+         Spaces runs small local apps, each isolated in its own folder (tools `list_spaces`, `list_templates`, `create_space`, `read_file`, `write_file`, `edit_file`, `run_space`, `space_logs`, `check_space`, `call_space`, `call_tool`). \
+         Use it when the user wants an app, a tool or a demo they can keep and open again; for a one-off page or document use an artifact instead. \
+         List the spaces before making one with a similar name, start from a template, and after a change run the space and test it before saying it works: read its logs when something fails. \
+         Then give the user its address. A space reaches models only through Spaces, never with keys written in its code. \
+         Deleting a space, giving it internet or running a Docker one waits for the user's answer in the Spaces app: say so instead of retrying."
+            .into()
+    }
+
     /// How to use OpenBlocks, for agents that have its tools (directly or through WorkStudio).
     pub(crate) async fn openblocks_prompt(&self, agent: &crate::models::Agent) -> String {
-        let servers = self.store.list_mcp_servers().await.unwrap_or_default();
-        let has = |id: &str| {
-            servers.iter().any(|s| {
-                s.id == id
-                    && s.enabled
-                    && (agent.settings.mcp_all || agent.settings.mcp_servers.contains(&s.id))
-            })
-        };
-        if !(has("family-openblocks") || (has("family-workstudio") && installed("openblocks"))) {
+        if !self.agent_reaches("openblocks", agent).await {
             return String::new();
         }
         "\n\n## OpenBlocks (the user's notes)\n\
@@ -422,6 +464,13 @@ impl Core {
                 ),
                 None => anyhow::bail!("the `openblocks` command was not found"),
             },
+            "spaces" => match command("spaces") {
+                Some(cli) => (cli, vec!["serve".into()]),
+                None if cfg!(target_os = "macos") => {
+                    (PathBuf::from("open"), vec!["-a".into(), "Spaces".into()])
+                }
+                None => anyhow::bail!("the `spaces` command was not found"),
+            },
             _ => {
                 if cfg!(target_os = "macos") && command("workstudio").is_none() {
                     (
@@ -456,6 +505,17 @@ impl Core {
         cmd.spawn()
             .map_err(|e| anyhow::anyhow!("could not start {}: {e}", display_name(id)))?;
         Ok(())
+    }
+}
+
+/// Whether a saved WorkStudio entry asks its hub for this app (`--only brain,spaces,web`).
+fn hub_serves(ws: &McpServerConfig, app: &str) -> bool {
+    match ws.args.iter().position(|a| a == "--only") {
+        Some(i) => ws
+            .args
+            .get(i + 1)
+            .is_some_and(|list| list.split(',').any(|a| a == app)),
+        None => installed(app),
     }
 }
 
@@ -522,5 +582,26 @@ mod tests {
             assert!(repo_url(id).contains("Lautaro005"));
         }
         assert!(mcp_config("nope").is_none());
+    }
+
+    #[test]
+    fn workstudio_serves_only_the_apps_it_was_asked_for() {
+        let mut ws = McpServerConfig {
+            id: "family-workstudio".into(),
+            name: "WorkStudio".into(),
+            transport: McpTransport::Stdio,
+            command: Some("workstudio".into()),
+            args: ["mcp", "--only", "brain,openblocks,web"]
+                .map(String::from)
+                .to_vec(),
+            env: Default::default(),
+            url: None,
+            headers: Default::default(),
+            enabled: true,
+        };
+        assert!(hub_serves(&ws, "openblocks"));
+        assert!(!hub_serves(&ws, "spaces"));
+        ws.args[2] = "brain,spaces,web".into();
+        assert!(hub_serves(&ws, "spaces"));
     }
 }

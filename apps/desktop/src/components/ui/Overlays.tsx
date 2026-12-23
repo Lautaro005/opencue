@@ -18,13 +18,13 @@ export function ConfirmHost() {
   return (
     <Modal open={!!req} onClose={() => answer(false)} className="w-[400px]" label={req?.title ?? t("common.confirm")}>
       <div className="px-6 pt-5 pb-5">
-        <h2 className="text-[16px] font-semibold tracking-tight">{req?.title ?? t("common.confirm")}</h2>
-        <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{req?.message}</p>
+        <h2 className="text-lead display">{req?.title ?? t("common.confirm")}</h2>
+        <p className="mt-1.5 text-ui leading-relaxed text-muted">{req?.message}</p>
         <div className="mt-5 flex justify-end gap-2">
           <Button onClick={() => answer(false)}>{t("common.cancel")}</Button>
           <Button
             variant="primary"
-            className={cx(req?.danger !== false && "bg-danger hover:bg-danger hover:opacity-90")}
+            className={cx(req?.danger !== false && "!bg-danger dark:!text-[#131312]")}
             onClick={() => answer(true)}
             autoFocus
           >
@@ -90,7 +90,7 @@ export function TooltipHost() {
       ref={el}
       role="tooltip"
       style={{ position: "fixed", top: tip.y, transform: tip.below ? undefined : "translateY(-100%)", left: tip.x }}
-      className="pointer-events-none z-[90] max-w-[260px] rounded-lg bg-ink px-2 py-1 text-[11.5px] leading-snug font-medium text-bg shadow-pop"
+      className="pointer-events-none z-[90] max-w-[260px] rounded-lg bg-ink px-2 py-1 text-micro leading-snug font-medium text-elevated"
     >
       {tip.text}
     </div>,
@@ -179,7 +179,7 @@ export function ContextMenuHost() {
       role="menu"
       onMouseDown={(e) => e.preventDefault()}
       style={{ position: "fixed", left: menu.x, top: menu.y }}
-      className="animate-pop z-[95] w-48 rounded-xl border border-line bg-elevated p-1 shadow-pop"
+      className="animate-pop z-[95] w-48 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop"
     >
       {menu.items.map((i) => (
         <button
@@ -190,7 +190,7 @@ export function ContextMenuHost() {
             i.run();
             setMenu(null);
           }}
-          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-hover disabled:opacity-40 disabled:hover:bg-transparent"
+          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-ui hover:bg-hover disabled:opacity-40 disabled:hover:bg-transparent"
         >
           <span className="text-muted">{i.icon}</span>
           {i.label}

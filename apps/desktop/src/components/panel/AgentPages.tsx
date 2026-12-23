@@ -17,7 +17,7 @@ function Page({ children }: { children: ReactNode }) {
 }
 
 function Hint({ children }: { children: ReactNode }) {
-  return <p className="text-[12px] leading-relaxed text-muted">{children}</p>;
+  return <p className="text-note leading-relaxed text-muted">{children}</p>;
 }
 
 // ---------- email ----------
@@ -83,11 +83,11 @@ export function EmailPage({ agent }: { agent: Agent }) {
           <Field label={t("email.password")} hint={acc.has_password ? t("email.passwordSaved") : t("email.passwordHint")}>
             <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={acc.has_password ? "••••••••" : ""} />
           </Field>
-          <button onClick={() => setAdvanced((v) => !v)} className="text-[12px] text-muted hover:text-accent">
+          <button onClick={() => setAdvanced((v) => !v)} className="text-note text-muted hover:text-ink">
             {advanced ? t("email.hideServers") : t("email.showServers")}
           </button>
           {advanced && (
-            <div className="space-y-2 rounded-xl border border-line p-3">
+            <div className="space-y-2 rounded-xl border-[1.5px] border-edge p-3">
               <Field label={t("email.displayName")}>
                 <Input value={acc.display_name ?? ""} onChange={(e) => set({ display_name: e.target.value || null })} />
               </Field>
@@ -112,7 +112,7 @@ export function EmailPage({ agent }: { agent: Agent }) {
           )}
         </>
       )}
-      {status && <p className={cx("text-[12px]", status.ok ? "text-success" : "text-danger")}>{status.text}</p>}
+      {status && <p className={cx("text-note", status.ok ? "text-success" : "text-danger")}>{status.text}</p>}
       <div className="flex gap-2">
         <Button variant="primary" onClick={() => void save()} disabled={busy || !acc.address.includes("@")}>
           {exists ? t("email.saveTest") : t("email.connect")}
@@ -173,8 +173,8 @@ export function ComputerPage({ agent, onChange }: { agent: Agent; onChange: (s: 
                 {on && <span className="size-1.5 rounded-full bg-accent" />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-medium">{t(`computer.backend.${b}`)}</span>
-                <span className="block text-[11.5px] text-muted">{available(b) ? t(`computer.backendHint.${b}`) : t("computer.unavailable")}</span>
+                <span className="block text-ui font-medium">{t(`computer.backend.${b}`)}</span>
+                <span className="block text-micro text-muted">{available(b) ? t(`computer.backendHint.${b}`) : t("computer.unavailable")}</span>
               </span>
               {b === "space" && (
                 <span
@@ -185,7 +185,7 @@ export function ComputerPage({ agent, onChange }: { agent: Agent; onChange: (s: 
                     void openUrl(SPACE_REPO);
                   }}
                   onKeyDown={(e) => e.key === "Enter" && (e.stopPropagation(), void openUrl(SPACE_REPO))}
-                  className="mt-0.5 shrink-0 rounded-md p-1 text-muted hover:bg-hover hover:text-accent"
+                  className="mt-0.5 shrink-0 rounded-md p-1 text-muted hover:bg-hover hover:text-ink"
                   aria-label={t("computer.spaceRepo")}
                   data-tip={t("computer.spaceRepo")}
                 >
@@ -197,7 +197,7 @@ export function ComputerPage({ agent, onChange }: { agent: Agent; onChange: (s: 
         })}
       </div>
       {agent.settings.computer === "space" && !env?.space_url && (
-        <button onClick={() => openSettings("computers")} className="text-[12px] text-warning hover:underline">
+        <button onClick={() => openSettings("computers")} className="text-note text-ink underline underline-offset-3">
           {t("computer.spaceMissing")}
         </button>
       )}
@@ -208,7 +208,7 @@ export function ComputerPage({ agent, onChange }: { agent: Agent; onChange: (s: 
       )}
       <div className="border-t border-line pt-3">
         <Row label={t("computer.browser.switchLabel")} hint={t("computer.browser.switchHint")}>
-          <Toggle checked={agent.settings.browser} onChange={(v) => onChange({ browser: v })} />
+          <Toggle checked={agent.settings.browser} onChange={(v) => onChange({ browser: v })} label={t("computer.browser.switchLabel")} />
         </Row>
       </div>
       {agent.settings.computer === "docker" && <LocalVmOptions agent={agent} />}
@@ -245,7 +245,7 @@ function LocalVmOptions({ agent }: { agent: Agent }) {
   return (
     <div className="space-y-3 border-t border-line pt-3">
       <div>
-        <span className="text-[12.5px] font-medium text-muted">{t("computer.vm.title")}</span>
+        <span className="text-note font-medium text-muted">{t("computer.vm.title")}</span>
         <Hint>{t("computer.vm.hint", { name: agent.name })}</Hint>
       </div>
       <Row label={t("computer.vm.runtime")} hint={t("computer.vm.runtimeHint")}>
@@ -274,7 +274,7 @@ function LocalVmOptions({ agent }: { agent: Agent }) {
       </Row>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <div className="mb-1 text-[12px] text-muted">{t("computer.vm.memory")}</div>
+          <div className="mb-1 text-note text-muted">{t("computer.vm.memory")}</div>
           <Select
             value={String(vm.memory_mb ?? 0)}
             onChange={(v) => void save({ memory_mb: Number(v) || null })}
@@ -282,7 +282,7 @@ function LocalVmOptions({ agent }: { agent: Agent }) {
           />
         </div>
         <div>
-          <div className="mb-1 text-[12px] text-muted">{t("computer.vm.cpus")}</div>
+          <div className="mb-1 text-note text-muted">{t("computer.vm.cpus")}</div>
           <Select
             value={String(vm.cpus ?? 0)}
             onChange={(v) => void save({ cpus: Number(v) || null })}
@@ -290,9 +290,9 @@ function LocalVmOptions({ agent }: { agent: Agent }) {
           />
         </div>
       </div>
-      <div className="rounded-xl border border-line px-3 py-2.5">
-        <div className="mb-1 text-[12px] text-muted">{vm.data_dir ? t("computer.vm.folderCustom") : t("computer.vm.folderDefault")}</div>
-        <div className="selectable font-mono text-[12px] break-all">{vm.data_dir || fallback}</div>
+      <div className="rounded-xl border-[1.5px] border-edge px-3 py-2.5">
+        <div className="mb-1 text-note text-muted">{vm.data_dir ? t("computer.vm.folderCustom") : t("computer.vm.folderDefault")}</div>
+        <div className="selectable font-mono text-note break-all">{vm.data_dir || fallback}</div>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => void choose()}>
@@ -301,7 +301,7 @@ function LocalVmOptions({ agent }: { agent: Agent }) {
         {vm.data_dir && <Button onClick={() => void save({ data_dir: null })}>{t("computer.vm.useDefault")}</Button>}
       </div>
       <div className="flex gap-1.5">
-        <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={fallback} spellCheck={false} className="h-8 font-mono text-[12px]" onKeyDown={(e) => e.key === "Enter" && typed.trim() && void save({ data_dir: typed.trim() })} />
+        <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={fallback} spellCheck={false} className="h-8 font-mono text-note" onKeyDown={(e) => e.key === "Enter" && typed.trim() && void save({ data_dir: typed.trim() })} />
         <Button size="sm" onClick={() => void save({ data_dir: typed.trim() })} disabled={!typed.trim() || typed.trim() === (vm.data_dir ?? "")}>
           {t("common.save")}
         </Button>
@@ -343,27 +343,27 @@ function VmPalPicker({ agent, onChange }: { agent: Agent; onChange: (s: Partial<
   return (
     <div className="space-y-2 border-t border-line pt-3">
       <div className="flex items-center justify-between">
-        <span className="text-[12.5px] font-medium text-muted">VMPal</span>
-        <button onClick={() => setAdding((v) => !v)} className="flex items-center gap-1 text-[12px] text-muted hover:text-accent">
+        <span className="text-note font-medium text-muted">VMPal</span>
+        <button onClick={() => setAdding((v) => !v)} className="flex items-center gap-1 text-note text-muted hover:text-ink">
           <Plus size={13} /> {t("vmpal.add")}
         </button>
       </div>
       <Hint>{t("vmpal.hint", { name: agent.name })}</Hint>
       <Hint>{t("vmpal.allowHint")}</Hint>
-      {machines.length === 0 && !adding && <p className="text-[12px] text-faint">{t("vmpal.none")}</p>}
+      {machines.length === 0 && !adding && <p className="text-note text-faint">{t("vmpal.none")}</p>}
       <ul className="space-y-1">
         {machines.map((m) => (
-          <li key={m.name} className="flex items-center gap-2.5 rounded-xl border border-line px-3 py-2">
+          <li key={m.name} className="flex items-center gap-2.5 rounded-xl border-[1.5px] border-edge px-3 py-2">
             <MonitorCog size={15} className="shrink-0 text-muted" />
-            <span className="min-w-0 flex-1 truncate text-[13px]">{m.name}</span>
+            <span className="min-w-0 flex-1 truncate text-ui">{m.name}</span>
             <Toggle checked={chosen.includes(m.name)} onChange={(v) => toggle(m.name, v)} label={m.name} />
           </li>
         ))}
       </ul>
       {adding && (
-        <div className="animate-pop space-y-2 rounded-xl border border-line p-3">
-          <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} spellCheck={false} placeholder={VMPAL_EXAMPLE} className="font-mono text-[11.5px]" />
-          {error && <p className="selectable text-[12px] text-danger">{error}</p>}
+        <div className="animate-pop space-y-2 rounded-xl border-[1.5px] border-edge p-3">
+          <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} spellCheck={false} placeholder={VMPAL_EXAMPLE} className="font-mono text-micro" />
+          {error && <p className="selectable text-note text-danger">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button size="sm" onClick={() => (setAdding(false), setError(null))}>
               {t("common.cancel")}
@@ -395,9 +395,9 @@ export function SkillsPage({ agent, onChange }: { agent: Agent; onChange: (s: Pa
       ) : (
         <ul className="space-y-1.5">
           {skills.map((k) => (
-            <li key={k.name} className="rounded-xl border border-line px-3 py-2">
-              <div className="text-[13px] font-medium">{k.name}</div>
-              <div className="line-clamp-2 text-[11.5px] text-muted">{k.description}</div>
+            <li key={k.name} className="rounded-xl border-[1.5px] border-edge px-3 py-2">
+              <div className="text-ui font-medium">{k.name}</div>
+              <div className="line-clamp-2 text-micro text-muted">{k.description}</div>
             </li>
           ))}
         </ul>
@@ -426,7 +426,7 @@ export function VoicePage({ agent, onChange }: { agent: Agent; onChange: (s: Par
     <Page>
       <Hint>{t("voice.agentHint", { name: agent.name })}</Hint>
       {error ? (
-        <button onClick={() => openSettings("voice")} className="text-left text-[12px] text-warning hover:underline">
+        <button onClick={() => openSettings("voice")} className="text-left text-note text-ink underline underline-offset-3">
           {t("voice.needKey")}
         </button>
       ) : (
@@ -481,7 +481,7 @@ export function AutomationsSection({ agent }: { agent: Agent }) {
   return (
     <div className="px-5 pb-3">
       <div className="mb-1 flex items-center justify-between">
-        <span className="text-[12.5px] font-medium text-muted">{t("profile.automations")}</span>
+        <span className="text-note font-medium text-muted">{t("profile.automations")}</span>
         <IconButton label={t("automations.new")} onClick={() => setEditing("new")} className="size-7">
           <Plus size={15} />
         </IconButton>
@@ -489,20 +489,20 @@ export function AutomationsSection({ agent }: { agent: Agent }) {
       {list.length === 0 ? (
         <button onClick={() => setEditing("new")} className="flex w-full flex-col items-center gap-2 rounded-xl py-6 text-center hover:bg-hover">
           <Workflow size={26} className="text-faint" strokeWidth={1.6} />
-          <span className="text-[13px] text-muted">{t("profile.automationsEmpty")}</span>
+          <span className="text-ui text-muted">{t("profile.automationsEmpty")}</span>
         </button>
       ) : (
         <ul className="space-y-1.5">
           {list.map((a) => (
-            <li key={a.id} className="group rounded-xl border border-line px-3 py-2.5">
+            <li key={a.id} className="group rounded-xl border-[1.5px] border-edge px-3 py-2.5">
               <div className="flex items-center gap-2">
                 <span className="text-muted">{TRIGGER_ICON[a.trigger.kind]}</span>
-                <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{a.name}</span>
+                <span className="min-w-0 flex-1 truncate text-ui font-medium">{a.name}</span>
                 <Toggle checked={a.enabled} onChange={(v) => void api.saveAutomation({ ...a, enabled: v })} label={a.name} />
               </div>
-              <div className="mt-1 pl-6 text-[11.5px] text-muted">{describeTrigger(a.trigger, t, groups)}</div>
+              <div className="mt-1 pl-6 text-micro text-muted">{describeTrigger(a.trigger, t, groups)}</div>
               <div className="flex items-center gap-1 pt-1 pl-6">
-                <span className="flex-1 text-[11px] text-faint">
+                <span className="flex-1 text-micro text-faint">
                   {a.next_run_at
                     ? t("automations.next", { when: formatTime(a.next_run_at) })
                     : a.last_run_at
@@ -577,7 +577,7 @@ function AutomationEditor({ agent, initial, onClose }: { agent: Agent; initial: 
               <button
                 key={k}
                 onClick={() => void setKind(k)}
-                className={cx("flex flex-col items-center gap-1 rounded-xl border px-2 py-2 text-[11.5px]", trigger.kind === k ? "border-accent bg-accent-soft text-ink" : "border-line text-muted hover:bg-hover")}
+                className={cx("flex flex-col items-center gap-1 rounded-xl border px-2 py-2 text-micro", trigger.kind === k ? "border-accent bg-accent-soft text-ink" : "border-line text-muted hover:bg-hover")}
               >
                 {TRIGGER_ICON[k]}
                 {t(`automations.kinds.${k}`)}
@@ -588,10 +588,10 @@ function AutomationEditor({ agent, initial, onClose }: { agent: Agent; initial: 
         {trigger.kind === "schedule" && (
           <Field label={t("automations.cron")} hint={t("automations.cronHint")}>
             <Input value={trigger.cron} onChange={(e) => setTrigger({ ...trigger, cron: e.target.value })} className="font-mono" />
-            {describeCron(trigger.cron) !== trigger.cron && <p className="mt-1 text-[12px] text-accent">{describeCron(trigger.cron)}</p>}
+            {describeCron(trigger.cron) !== trigger.cron && <p className="mt-1 text-note text-accent">{describeCron(trigger.cron)}</p>}
             <div className="mt-1.5 flex flex-wrap gap-1">
               {PRESETS.map((p) => (
-                <button key={p.cron} onClick={() => setTrigger({ ...trigger, cron: p.cron })} className="rounded-full border border-line px-2 py-0.5 text-[11.5px] text-muted hover:bg-hover">
+                <button key={p.cron} onClick={() => setTrigger({ ...trigger, cron: p.cron })} className="rounded-full border-[1.5px] border-edge px-2 py-0.5 text-micro text-muted hover:bg-hover">
                   {t(p.label)}
                 </button>
               ))}
@@ -615,8 +615,8 @@ function AutomationEditor({ agent, initial, onClose }: { agent: Agent; initial: 
         {trigger.kind === "webhook" && (
           <Field label={t("automations.hookUrl")} hint={t("automations.hookHint")}>
             <div className="flex gap-1.5">
-              <Input value={hookUrl} readOnly className="font-mono text-[11.5px]" />
-              <IconButton label={t("common.copy")} onClick={() => void navigator.clipboard.writeText(hookUrl)} className="border border-line">
+              <Input value={hookUrl} readOnly className="font-mono text-micro" />
+              <IconButton label={t("common.copy")} onClick={() => void navigator.clipboard.writeText(hookUrl)} className="border-[1.5px] border-edge">
                 <Copy size={14} />
               </IconButton>
             </div>
@@ -626,7 +626,7 @@ function AutomationEditor({ agent, initial, onClose }: { agent: Agent; initial: 
           <>
             <Field label={t("automations.group")}>
               {groupList.length === 0 ? (
-                <p className="text-[12px] text-muted">{t("automations.noGroups", { name: agent.name })}</p>
+                <p className="text-note text-muted">{t("automations.noGroups", { name: agent.name })}</p>
               ) : (
                 <Select value={trigger.group_id} onChange={(v) => setTrigger({ ...trigger, group_id: v })} options={groupList.map((g) => ({ value: g.id, label: g.name }))} />
               )}
@@ -639,7 +639,7 @@ function AutomationEditor({ agent, initial, onClose }: { agent: Agent; initial: 
         <Field label={t("automations.prompt")}>
           <Textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} placeholder={t("automations.promptPlaceholder")} />
         </Field>
-        {error && <p className="text-[12px] text-danger">{error}</p>}
+        {error && <p className="text-note text-danger">{error}</p>}
         <div className="flex items-center gap-2 pt-1">
           {initial && (
             <Button

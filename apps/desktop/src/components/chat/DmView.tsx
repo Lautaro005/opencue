@@ -22,24 +22,24 @@ export function DmView() {
   if (!a || !b) return null;
   return (
     <main className="relative flex min-w-0 flex-1 flex-col bg-bg">
-      <header className="flex h-13 shrink-0 items-center gap-2.5 border-b border-line px-4" data-tauri-drag-region>
+      <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-4" data-tauri-drag-region>
         <AvatarView avatar={a.avatar} name={a.name} size={28} />
         <ChevronRight size={13} className="text-faint" />
         <AvatarView avatar={b.avatar} name={b.name} size={28} />
-        <span className="ml-1 min-w-0 truncate text-[14px] font-semibold">
+        <span className="ml-1 min-w-0 truncate text-read font-semibold">
           {a.name} &amp; {b.name}
         </span>
         {working.length > 0 && <Typing />}
       </header>
       {count === 0 ? (
-        <div className="flex flex-1 items-center justify-center text-[13px] text-muted">{t("chat.dmEmpty")}</div>
+        <div className="flex flex-1 items-center justify-center text-ui text-muted">{t("chat.dmEmpty")}</div>
       ) : (
         <MessageList threadId={threadId} isGroup />
       )}
       <div className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center">
         <button
           onClick={closeDm}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-line bg-elevated px-4 py-2 text-[14px] font-medium shadow-pop hover:bg-hover"
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-edge bg-elevated px-4 py-2 text-read font-medium shadow-pop hover:bg-hover"
         >
           <ChevronLeft size={16} /> {t("chat.backTo", { name: a.name })}
         </button>

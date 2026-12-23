@@ -93,8 +93,8 @@ export function MessengerSection() {
               <MessageCircle size={19} />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-semibold">WhatsApp</div>
-              <div className="text-[12px] text-muted">{t("settings.messenger.whatsappHint")}</div>
+              <div className="text-read font-semibold">WhatsApp</div>
+              <div className="text-note text-muted">{t("settings.messenger.whatsappHint")}</div>
             </div>
             {badge}
           </div>
@@ -116,16 +116,16 @@ export function MessengerSection() {
           </Field>
 
           {st?.state === "qr" && st.qr_svg && (
-            <div className="flex items-start gap-4 rounded-xl border border-line p-4">
+            <div className="flex items-start gap-4 rounded-xl border-[1.5px] border-edge p-4">
               <div className="size-[200px] shrink-0 overflow-hidden rounded-lg bg-white p-1" dangerouslySetInnerHTML={{ __html: st.qr_svg.replace(/width="\d+"/, 'width="100%"').replace(/height="\d+"/, 'height="100%"') }} />
-              <ol className="list-decimal space-y-1.5 pl-4 text-[12.5px] text-muted">
+              <ol className="list-decimal space-y-1.5 pl-4 text-note text-muted">
                 <li>{t("settings.messenger.step1")}</li>
                 <li>{t("settings.messenger.step2")}</li>
                 <li>{t("settings.messenger.step3")}</li>
               </ol>
             </div>
           )}
-          {st?.error && <p className="text-[12.5px] text-danger">{st.error}</p>}
+          {st?.error && <p className="text-note text-danger">{st.error}</p>}
 
           <div className="flex items-center gap-2">
             {running || linked ? (
@@ -138,12 +138,12 @@ export function MessengerSection() {
               </Button>
             )}
             {agentId && agents[agentId] && (
-              <span className="flex items-center gap-1.5 text-[12px] text-muted">
+              <span className="flex items-center gap-1.5 text-note text-muted">
                 <AvatarView avatar={agents[agentId].avatar} name={agents[agentId].name} size={18} /> {t("settings.messenger.answers", { name: agents[agentId].name })}
               </span>
             )}
           </div>
-          <p className="text-[11.5px] text-faint">{t("settings.messenger.privacy")}</p>
+          <p className="text-micro text-faint">{t("settings.messenger.privacy")}</p>
         </div>
       </Card>
     </>

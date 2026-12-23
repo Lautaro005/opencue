@@ -34,11 +34,11 @@ export function SpaceSetup({ onChanged }: { onChanged: () => void }) {
     return (
       <div className="border-b border-line px-4 py-3.5">
         <div className="flex items-center gap-2">
-          <span className="text-[13.5px] font-medium">{t("settings.computers.auto.title")}</span>
+          <span className="text-ui font-medium">{t("settings.computers.auto.title")}</span>
           <Badge tone="neutral">{t("settings.computers.auto.unsupported")}</Badge>
         </div>
-        <p className="mt-0.5 text-[12px] text-muted">{t("settings.computers.auto.unsupportedHint")}</p>
-        <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-[12px] text-muted">
+        <p className="mt-0.5 text-note text-muted">{t("settings.computers.auto.unsupportedHint")}</p>
+        <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-note text-muted">
           <li>{t("settings.computers.auto.alt1")}</li>
           <li>{t("settings.computers.auto.alt2")}</li>
         </ol>
@@ -52,16 +52,16 @@ export function SpaceSetup({ onChanged }: { onChanged: () => void }) {
   return (
     <div className="border-b border-line px-4 py-3.5">
       <div className="flex items-center gap-2">
-        <span className="text-[13.5px] font-medium">{t("settings.computers.auto.title")}</span>
+        <span className="text-ui font-medium">{t("settings.computers.auto.title")}</span>
         {s.state === "ready" && (s.api_up ? <Badge tone="success">{t("settings.computers.auto.running")}</Badge> : <Badge tone="warning">{t("settings.computers.auto.stopped")}</Badge>)}
         {s.state === "error" && <Badge tone="danger">{t("settings.computers.auto.failed")}</Badge>}
       </div>
-      <p className="mt-0.5 text-[12px] text-muted">{t("settings.computers.auto.hint")}</p>
+      <p className="mt-0.5 text-note text-muted">{t("settings.computers.auto.hint")}</p>
 
       {!busy && s.checks.length > 0 && s.state !== "ready" && (
         <ul className="mt-2.5 space-y-1">
           {s.checks.map((c) => (
-            <li key={c.id} className="flex items-start gap-2 text-[12px]">
+            <li key={c.id} className="flex items-start gap-2 text-note">
               {c.ok ? <Check size={13} strokeWidth={3} className="mt-0.5 shrink-0 text-success" /> : <X size={13} strokeWidth={3} className="mt-0.5 shrink-0 text-danger" />}
               <span className={cx(c.ok ? "text-muted" : "text-ink")}>{c.detail}</span>
             </li>
@@ -71,13 +71,13 @@ export function SpaceSetup({ onChanged }: { onChanged: () => void }) {
 
       {busy && (
         <div className="mt-2.5">
-          <p className="flex items-center gap-2 text-[12.5px] font-medium">
+          <p className="flex items-center gap-2 text-note font-medium">
             <Spinner size={13} /> {s.step}
           </p>
         </div>
       )}
       {(busy || s.state === "error") && s.log && (
-        <pre ref={log} className="selectable mt-2 max-h-44 overflow-auto rounded-lg bg-hover/60 px-3 py-2 font-mono text-[11px] leading-[1.5] whitespace-pre-wrap text-muted">
+        <pre ref={log} className="selectable mt-2 max-h-44 overflow-auto rounded-lg bg-hover/60 px-3 py-2 font-mono text-micro leading-[1.5] whitespace-pre-wrap text-muted">
           {s.log}
         </pre>
       )}
@@ -109,12 +109,12 @@ export function SpaceSetup({ onChanged }: { onChanged: () => void }) {
           </Button>
         )}
         {blockers.length > 0 && !busy && (
-          <span className="flex items-center gap-1 text-[11.5px] text-warning">
+          <span className="flex items-center gap-1 text-micro text-warning">
             <CircleAlert size={12} /> {t("settings.computers.auto.fix", { count: blockers.length })}
           </span>
         )}
       </div>
-      <p className="mt-2 text-[11.5px] text-faint">{t("settings.computers.auto.note")}</p>
+      <p className="mt-2 text-micro text-faint">{t("settings.computers.auto.note")}</p>
     </div>
   );
 }
