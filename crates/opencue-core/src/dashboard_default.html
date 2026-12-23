@@ -130,7 +130,15 @@
   const n = (v) => (v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? (v / 1e3).toFixed(1) + "k" : String(v));
   const fill = (id, nodes, empty) => { const box = $(id); box.replaceChildren(); if (!nodes.length) box.append(el("div", "empty", empty)); else nodes.forEach((x) => box.append(x)); };
   // An agent's face, or a plain circle in its color when there is none.
-  const face = (cls, a) => { const n = el("span", cls); if (a && a.svg) n.innerHTML = a.svg; else { n.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/></svg>'; n.querySelector("circle").setAttribute("fill", (a && a.avatar && a.avatar.color) || "currentColor"); } return n; };
+  // The parser never runs scripts: it only turns the drawing the app sends into nodes.
+  const face = (cls, a) => {
+    const n = el("span", cls);
+    const color = String((a && a.avatar && a.avatar.color) || "").match(/^#[0-9a-f]{3,8}$/i);
+    const drawing = (a && a.svg) || `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="${color ? color[0] : "currentColor"}"/></svg>`;
+    const svg = new DOMParser().parseFromString(drawing, "text/html").querySelector("svg");
+    if (svg) n.append(svg);
+    return n;
+  };
   const rowOf = (click) => { const n = el(click ? "button" : "div", "row" + (click ? " click" : "")); if (click) n.onclick = click; return n; };
   const trig = (a) => ({ schedule: a.cron || T.schedule, email: T.email, webhook: T.webhook, group_message: T.group_message }[a.trigger] || a.trigger);
 

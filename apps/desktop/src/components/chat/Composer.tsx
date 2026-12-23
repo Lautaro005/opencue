@@ -208,7 +208,7 @@ export function Composer({
       <input ref={fileInput} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
       <div className="relative">
         {slashOpen && (
-          <div className="animate-pop absolute bottom-full left-0 z-20 mb-2 max-h-72 w-[min(440px,100%)] overflow-y-auto rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
+          <div className="absolute bottom-full left-0 z-20 mb-2 max-h-72 w-[min(440px,100%)] overflow-y-auto rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
             {slashItems.map((c, i) => (
               <button
                 key={c.name}
@@ -232,7 +232,7 @@ export function Composer({
           </div>
         )}
         {mention && candidates.length > 0 && (
-          <div className="animate-pop absolute bottom-full left-10 z-20 mb-2 w-60 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
+          <div className="absolute bottom-full left-10 z-20 mb-2 w-60 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
             {candidates.map((a, i) => (
               <button
                 key={a.id}
@@ -295,7 +295,7 @@ export function Composer({
               <Plus size={19} />
             </button>
             {plus && (
-              <div className="animate-pop absolute bottom-10 left-0 z-20 w-52 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
+              <div className="animate-pop absolute bottom-10 left-0 origin-bottom-left z-20 w-52 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
                 <button
                   onMouseEnter={() => setSub(null)}
                   onClick={() => {
@@ -316,7 +316,7 @@ export function Composer({
                       <ChevronRight size={14} className="ml-auto text-faint" />
                     </button>
                     {sub === g.key && (
-                      <div className="animate-pop absolute bottom-0 left-full z-30 ml-1 max-h-80 w-64 overflow-y-auto rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
+                      <div className="animate-pop absolute bottom-0 left-full origin-bottom-left z-30 ml-1 max-h-80 w-64 overflow-y-auto rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
                         {g.key === "agents"
                           ? pool?.map((a) => (
                               <button

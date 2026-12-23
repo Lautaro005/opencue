@@ -352,11 +352,12 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .typing-dot,
   .animate-pop,
   .animate-slide,
   .animate-fade,
   .animate-rise,
-  .typing-dot {
+  .animate-pulse {
     animation: none;
   }
 }
@@ -576,7 +577,7 @@ button {
   .bar-indeterminate::after { animation: none; width: 100%; opacity: 0.5; }
 }
 
-/* The notch: it drops out of the top edge, and the faces in it hop one after another. */
+/* The notch: it drops out of the top edge. */
 .notch-in {
   animation: notch-in 280ms var(--ease);
   transform-origin: top center;
@@ -585,19 +586,6 @@ button {
   from {
     transform: translateY(-40%) scale(0.86, 0.6);
     opacity: 0;
-  }
-}
-.notch-hop {
-  animation: notch-hop 1.15s ease-in-out infinite;
-}
-@keyframes notch-hop {
-  0%,
-  60%,
-  100% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translateY(-3px);
   }
 }
 .notch-dot {
@@ -614,7 +602,6 @@ button {
 }
 @media (prefers-reduced-motion: reduce) {
   .notch-in,
-  .notch-hop,
   .notch-dot {
     animation: none;
   }

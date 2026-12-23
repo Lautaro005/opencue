@@ -74,6 +74,13 @@
     if (line && release) {
       line.innerHTML = (es ? "Última versión: " : "Latest: ") + "<a href=\"" + release.html_url + "\">OpenCue " + release.tag_name + "</a> · <a href=\"changelog/\">" + (es ? "qué trae" : "what's new") + "</a> · <a href=\"docs/#install\">" + (es ? "todas las opciones" : "all install options") + "</a>";
     }
+    var note = document.getElementById("download-note");
+    if (note) {
+      var where = os === "windows" ? "<b>PowerShell</b>" : es ? "la <b>terminal</b>" : "a <b>terminal</b>";
+      note.innerHTML = es
+        ? "Pegalo en " + where + " y después corré <code>opencue</code>. <a href=\"#install\">Otros sistemas</a>"
+        : "Paste it in " + where + ", then run <code>opencue</code>. <a href=\"#install\">Other systems</a>";
+    }
     link();
   }
   // Installer links; the texts around them are replaced when the language changes.

@@ -176,7 +176,7 @@ export function Sidebar() {
             <Plus size={18} />
           </IconButton>
           {menu && (
-            <div className={cx("animate-pop absolute top-9 z-30 w-56 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop", collapsed ? "left-0" : "right-0")}>
+            <div className={cx("animate-pop absolute top-9 z-30 w-56 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop", collapsed ? "left-0 origin-top-left" : "right-0 origin-top-right")}>
               <MenuItem
                 icon={<Bot size={16} />}
                 label={t("sidebar.createAgent")}
@@ -442,7 +442,7 @@ function ThreadMenu({
     { label: t("sidebar.menu.delete"), icon: <Trash2 size={14} />, run: onDelete, danger: true },
   ];
   return createPortal(
-    <div ref={ref} role="menu" style={{ position: "fixed", left: x, top: y }} className="animate-pop z-[95] w-48 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
+    <div ref={ref} role="menu" style={{ position: "fixed", left: x, top: y }} className="animate-pop z-[95] w-48 origin-top-left rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
       {items.map((i) => (
         <button
           key={i.label}

@@ -81,7 +81,7 @@ export function SearchDialog() {
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-[var(--overlay)] px-6 pt-[14vh]" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-      <div role="dialog" aria-label={t("search.title")} className="animate-pop w-full max-w-[600px] overflow-hidden rounded-2xl border-[1.5px] border-edge bg-panel shadow-pop">
+      <div role="dialog" aria-label={t("search.title")} className="w-full max-w-[600px] overflow-hidden rounded-2xl border-[1.5px] border-edge bg-panel shadow-pop">
         <div className="flex items-center gap-3 px-4 py-3">
           <Search size={18} className="shrink-0 text-muted" />
           <input

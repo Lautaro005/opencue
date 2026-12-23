@@ -343,7 +343,7 @@ function CliLimitsCard() {
                         </span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-hover" role="progressbar" aria-valuenow={used ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={w.label}>
-                        <div className={cx("h-full rounded-full transition-[width] duration-500", tone)} style={{ width: `${used === null ? 8 : Math.max(2, Math.min(100, used))}%` }} />
+                        <div className={cx("h-full rounded-full", tone)} style={{ width: `${used === null ? 8 : Math.max(2, Math.min(100, used))}%` }} />
                       </div>
                       {w.resets_at && <div className="mt-1 text-micro text-faint">{t("settings.usage.resets", { when: untilReset(w.resets_at, i18n.language) })}</div>}
                     </div>

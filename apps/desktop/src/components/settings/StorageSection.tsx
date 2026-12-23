@@ -29,13 +29,11 @@ export function StorageSection() {
   const [report, setReport] = useState<StorageReport | null>(null);
   const [busy, setBusy] = useState<"load" | "compact" | null>("load");
   // Bars grow from zero the first time the numbers arrive.
-  const [shown, setShown] = useState(false);
 
   const load = useCallback(async () => {
     setBusy("load");
     try {
       setReport(await api.storageReport());
-      requestAnimationFrame(() => setShown(true));
     } catch (e) {
       showToast(String(e));
     } finally {
@@ -86,16 +84,16 @@ export function StorageSection() {
             <span
               key={i.id}
               title={`${t(`settings.storage.kind.${i.id}.name`)} · ${formatBytes(i.bytes)}`}
-              className="h-full rounded-full transition-[width] duration-700 ease-out"
-              style={{ width: shown && total ? `max(4px, ${(i.bytes / total) * 100}%)` : 0, background: KIND[i.id].color }}
+              className="h-full rounded-full"
+              style={{ width: total ? `max(4px, ${(i.bytes / total) * 100}%)` : 0, background: KIND[i.id].color }}
             />
           ))}
         </div>
         {/* And how much of the disk that is. */}
         {diskUsed != null && report?.disk_total ? (
           <div className="relative mt-3 flex h-1.5 w-full overflow-hidden rounded-full bg-hover">
-            <span className="h-full bg-ink/25 transition-[width] duration-700 ease-out" style={{ width: shown ? `${((diskUsed - total) / report.disk_total) * 100}%` : 0 }} />
-            <span className="h-full bg-accent transition-[width] duration-700 ease-out" style={{ width: shown ? `max(3px, ${(total / report.disk_total) * 100}%)` : 0 }} />
+            <span className="h-full bg-ink/25" style={{ width: `${((diskUsed - total) / report.disk_total) * 100}%` }} />
+            <span className="h-full bg-accent" style={{ width: `max(3px, ${(total / report.disk_total) * 100}%)` }} />
           </div>
         ) : null}
       </section>
@@ -128,7 +126,7 @@ export function StorageSection() {
                     </div>
                     <p className="truncate text-note text-muted">{t(`settings.storage.kind.${i.id}.what`)}</p>
                     <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-hover">
-                      <span className="block h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: shown ? `${pct}%` : 0, background: KIND[i.id].color }} />
+                      <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: KIND[i.id].color }} />
                     </div>
                   </div>
                   <div className="w-[88px] shrink-0 text-right">

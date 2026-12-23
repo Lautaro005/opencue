@@ -540,7 +540,10 @@ const handlers: Record<string, (a: Args) => unknown> = {
     emit({ type: "threads_changed" });
   },
   resolve_approval: () => true,
-  answer_question: () => true,
+  answer_question: ({ questionId, answer }) => {
+    emit({ type: "question_resolved", question_id: questionId, answer });
+    return true;
+  },
   pending_questions: () => [],
   docker_setup: () => dockerState,
   docker_prepare: () => {
