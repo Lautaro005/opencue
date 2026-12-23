@@ -502,7 +502,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
       ],
     },
     tasks: [{ agent_id: agents[0]?.id, agent_name: agents[0]?.name, done: 1, total: 3, items: [{ text: "Collect sources", status: "done" }, { text: "Draft the summary", status: "doing" }, { text: "Send to the team", status: "todo" }] }],
-    usage: { messages: 42, input_tokens: 120000, output_tokens: 18000, by_agent: agents.map((a, i) => ({ agent_id: a.id, name: a.name, messages: 10 - i, tokens: 60000 - i * 15000 })) },
+    usage: { messages: 42, input_tokens: 120000, output_tokens: 18000, by_agent: agents.map((a, i) => ({ agent_id: a.id, name: a.name, messages: 10 - i, tokens: [61200, 38400, 24900, 15300, 6100, 2200][i] ?? 900 })) },
     recent: messages.filter((m) => m.role === "assistant" && m.content).slice(-4).reverse().map((m) => ({ thread_id: m.thread_id, name: agents.find((a) => a.id === m.thread_id)?.name ?? "Chat", kind: "agent", last_message: m.content.slice(0, 80), last_at: m.created_at })),
     apps: [
       { id: "gmail", name: "Gmail", kind: "catalog" },
@@ -720,7 +720,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
   personaplex_install: () => void Object.assign(persona, { installed: true }),
   personaplex_start: () => void Object.assign(persona, { running: true, ready: true, url: "https://localhost:8998" }),
   personaplex_stop: () => void Object.assign(persona, { running: false, ready: false, url: null }),
-  usage: () => agents.map((a, i) => ({ agent_id: a.id, agent_name: a.name, messages: 12 - i * 3, input_tokens: 48210 - i * 9000, output_tokens: 9120 - i * 2000 })),
+  usage: () => agents.map((a, i) => ({ agent_id: a.id, agent_name: a.name, messages: [12, 9, 6, 4, 3, 1][i] ?? 1, input_tokens: Math.round(48210 / (i + 1)), output_tokens: Math.round(9120 / (i + 1)) })),
 };
 
 // Lets the browser preview be driven from a test or the console.

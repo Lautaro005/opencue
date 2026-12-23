@@ -17,7 +17,8 @@ const REFRESH_MS = 5000;
  * when the page asks to.
  */
 export function Dashboard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language.startsWith("es") ? "es" : "en";
   const select = useStore((s) => s.select);
   const setDialog = useStore((s) => s.setDialog);
   const hasAgents = useStore((s) => s.threads.length > 0);
@@ -48,8 +49,11 @@ export function Dashboard() {
     const d = data.current;
     if (!d) return;
     const dark = document.documentElement.classList.contains("dark");
-    frame.current?.contentWindow?.postMessage({ type: "opencue:data", data: { ...d, theme: dark ? "dark" : "light" } }, "*");
-  }, []);
+    frame.current?.contentWindow?.postMessage({ type: "opencue:data", data: { ...d, theme: dark ? "dark" : "light", lang } }, "*");
+  }, [lang]);
+
+  // The language can change in Settings while the page is open.
+  useEffect(push, [push]);
 
   const refresh = useCallback(async () => {
     try {

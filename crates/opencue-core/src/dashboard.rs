@@ -16,7 +16,7 @@ pub const AGENT_SETTING: &str = "dashboard_agent";
 /// What the agent is told about the page it edits.
 pub const CONTRACT: &str = "The dashboard is one self-contained HTML page (inline CSS and JS, no network). OpenCue sends it live data as a window message, now and every few seconds: \
 window.addEventListener('message', e => { if (e.data?.type === 'opencue:data') render(e.data.data) }); and the page can ask for it at once with parent.postMessage({type:'opencue:ready'}, '*'). \
-parent.postMessage({type:'opencue:open', agent_id}, '*') opens an agent's chat. The data: now, theme ('light'|'dark'), user_name; \
+parent.postMessage({type:'opencue:open', agent_id}, '*') opens an agent's chat. The data: now, theme ('light'|'dark'), lang ('en'|'es'), user_name; \
 agents {total, running, list[{id,name,model,busy,avatar{color,shape,face}}]}; running[{thread_id,name,kind}]; \
 automations {total, enabled, upcoming[], list[{id,name,agent_id,agent_name,enabled,trigger,cron,next_run_at,last_run_at,last_status}]}; \
 tasks[{agent_id,agent_name,done,total,items[{text,status}]}]; usage {messages,input_tokens,output_tokens,by_agent[{agent_id,name,messages,tokens}]}; \
