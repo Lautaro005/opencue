@@ -37,7 +37,7 @@ async fn mock_llm_with(
     tokio::spawn(async move {
         loop {
             let (mut sock, _) = listener.accept().await.unwrap();
-            let n = counter.fetch_add(1, Ordering::SeqCst);
+            let counter = counter.clone();
             tokio::spawn(async move {
                 let mut buf = vec![0u8; 65536];
                 let mut read = 0;
@@ -63,6 +63,15 @@ async fn mock_llm_with(
                         break;
                     }
                 }
+                // Asked first what the model can read at once; only the turns count.
+                if buf.starts_with(b"GET ") {
+                    let body = r#"{"data":[{"id":"mock-1","context_length":131072}]}"#;
+                    let resp = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+                    sock.write_all(resp.as_bytes()).await.unwrap();
+                    sock.shutdown().await.ok();
+                    return;
+                }
+                let n = counter.fetch_add(1, Ordering::SeqCst);
                 let events = if n == 0 { first } else { rest };
                 let mut body = String::new();
                 for e in events {
@@ -600,12 +609,14 @@ async fn artifacts_are_files_with_versions() {
     let made = core
         .call_external_tool(
             &agent.id,
+            None,
             "create_artifact",
             json!({ "title": "Sales table", "type": "xlsx", "content": r#"{"sheets":[{"name":"Q1","rows":[["Item","Qty"],["Pen",3]]}]}"# }),
         )
         .await
         .unwrap();
     let id = made
+        .text
         .split("artifact_id \"")
         .nth(1)
         .unwrap()
@@ -615,6 +626,7 @@ async fn artifacts_are_files_with_versions() {
         .to_string();
     core.call_external_tool(
         &agent.id,
+        None,
         "create_artifact",
         json!({ "artifact_id": id, "content": r#"{"rows":[["Item","Qty"],["Pen",4]]}"# }),
     )
@@ -640,6 +652,7 @@ async fn artifacts_are_files_with_versions() {
     let err = core
         .call_external_tool(
             &agent.id,
+            None,
             "create_artifact",
             json!({ "title": "x", "type": "json", "content": "{nope" }),
         )
@@ -649,6 +662,7 @@ async fn artifacts_are_files_with_versions() {
     let err = core
         .call_external_tool(
             &agent.id,
+            None,
             "create_artifact",
             json!({ "artifact_id": id, "type": "pdf", "content": "# x" }),
         )
@@ -667,7 +681,12 @@ async fn only_the_chosen_agent_edits_the_dashboard() {
 
     assert!(core.dashboard_is_default());
     assert!(core
-        .call_external_tool(&agent.id, "update_dashboard", json!({ "html": "<p>x</p>" }))
+        .call_external_tool(
+            &agent.id,
+            None,
+            "update_dashboard",
+            json!({ "html": "<p>x</p>" })
+        )
         .await
         .is_err());
 
@@ -676,12 +695,13 @@ async fn only_the_chosen_agent_edits_the_dashboard() {
         .await
         .unwrap();
     let page = core
-        .call_external_tool(&agent.id, "read_dashboard", json!({}))
+        .call_external_tool(&agent.id, None, "read_dashboard", json!({}))
         .await
         .unwrap();
-    assert!(page.contains("opencue:data"));
+    assert!(page.text.contains("opencue:data"));
     core.call_external_tool(
         &agent.id,
+        None,
         "update_dashboard",
         json!({ "html": "<div>Mine</div><script>onmessage = (e) => e.data.type === 'opencue:data'</script>" }),
     )
@@ -690,7 +710,12 @@ async fn only_the_chosen_agent_edits_the_dashboard() {
     assert!(core.dashboard_html().starts_with("<div>Mine</div>"));
     assert!(!core.dashboard_is_default());
     assert!(core
-        .call_external_tool(&other.id, "update_dashboard", json!({ "html": "<p>y</p>" }))
+        .call_external_tool(
+            &other.id,
+            None,
+            "update_dashboard",
+            json!({ "html": "<p>y</p>" })
+        )
         .await
         .is_err());
 
@@ -811,13 +836,15 @@ async fn a_canvas_keeps_what_the_user_edits_and_the_agent_reads_it_back() {
     let made = core
         .call_external_tool(
             &agent.id,
+            None,
             "create_artifact",
             json!({ "title": "Essay", "type": "markdown", "content": "# Draft", "canvas": true }),
         )
         .await
         .unwrap();
-    assert!(made.contains("canvas"));
+    assert!(made.text.contains("canvas"));
     let id = made
+        .text
         .split("artifact_id \"")
         .nth(1)
         .unwrap()
@@ -839,20 +866,27 @@ async fn a_canvas_keeps_what_the_user_edits_and_the_agent_reads_it_back() {
         2
     );
     let read = core
-        .call_external_tool(&agent.id, "read_artifact", json!({ "artifact_id": id }))
+        .call_external_tool(
+            &agent.id,
+            None,
+            "read_artifact",
+            json!({ "artifact_id": id }),
+        )
         .await
         .unwrap();
-    assert!(read.contains("edited by the user") && read.contains("my own paragraph"));
+    assert!(read.text.contains("edited by the user") && read.text.contains("my own paragraph"));
     // A plain artifact cannot be edited this way.
     let plain = core
         .call_external_tool(
             &agent.id,
+            None,
             "create_artifact",
             json!({ "title": "P", "type": "text", "content": "x" }),
         )
         .await
         .unwrap();
     let pid = plain
+        .text
         .split("artifact_id \"")
         .nth(1)
         .unwrap()

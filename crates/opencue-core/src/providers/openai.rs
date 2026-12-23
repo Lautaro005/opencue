@@ -110,16 +110,31 @@ pub(crate) fn to_openai_messages_for(req: &ChatRequest, mistral: bool) -> Vec<Va
     if !req.system.is_empty() {
         out.push(json!({ "role": "system", "content": req.system }));
     }
+    // A tool's answer can only be text here: its pictures follow in a message of their own, once
+    // every result of the step is in.
+    let mut shown: Vec<&super::ImageData> = vec![];
+    let picture = |img: &super::ImageData| {
+        json!({
+            "type": "image_url",
+            "image_url": { "url": format!("data:{};base64,{}", img.mime, img.data) }
+        })
+    };
+    let flush = |shown: &mut Vec<&super::ImageData>, out: &mut Vec<Value>| {
+        if !shown.is_empty() {
+            let mut parts =
+                vec![json!({ "type": "text", "text": "[pictures from the tool results above]" })];
+            parts.extend(shown.drain(..).map(picture));
+            out.push(json!({ "role": "user", "content": parts }));
+        }
+    };
     for m in &req.messages {
+        if m.role != ChatRole::Tool {
+            flush(&mut shown, &mut out);
+        }
         match m.role {
             ChatRole::User if !m.images.is_empty() => {
                 let mut parts = vec![json!({ "type": "text", "text": m.content })];
-                for img in &m.images {
-                    parts.push(json!({
-                        "type": "image_url",
-                        "image_url": { "url": format!("data:{};base64,{}", img.mime, img.data) }
-                    }));
-                }
+                parts.extend(m.images.iter().map(picture));
                 out.push(json!({ "role": "user", "content": parts }));
             }
             ChatRole::User => out.push(json!({ "role": "user", "content": m.content })),
@@ -140,13 +155,17 @@ pub(crate) fn to_openai_messages_for(req: &ChatRequest, mistral: bool) -> Vec<Va
                 }
                 out.push(msg);
             }
-            ChatRole::Tool => out.push(json!({
-                "role": "tool",
-                "tool_call_id": call_id(m.tool_call_id.as_deref().unwrap_or_default()),
-                "content": m.content,
-            })),
+            ChatRole::Tool => {
+                out.push(json!({
+                    "role": "tool",
+                    "tool_call_id": call_id(m.tool_call_id.as_deref().unwrap_or_default()),
+                    "content": m.content,
+                }));
+                shown.extend(&m.images);
+            }
         }
     }
+    flush(&mut shown, &mut out);
     out
 }
 
@@ -338,6 +357,9 @@ impl LlmProvider for OpenAiProvider {
             ];
             models.retain(|m| !NOT_CHAT.iter().any(|k| m.to_lowercase().contains(k)));
         }
+        if self.kind == ProviderKind::LlamaApp {
+            models = crate::llama_app::chat_models(&v);
+        }
         models.sort();
         models.dedup();
         Ok(models)
@@ -347,6 +369,33 @@ impl LlmProvider for OpenAiProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pictures_of_tools_follow_all_the_results_of_a_step() {
+        use crate::providers::{ChatMessage, ImageData};
+        let mut shot = ChatMessage::tool("a", "Picture");
+        shot.images = vec![ImageData {
+            mime: "image/png".into(),
+            data: "AA".into(),
+        }];
+        let req = ChatRequest {
+            messages: vec![
+                ChatMessage::user("look"),
+                ChatMessage::assistant("", vec![]),
+                shot,
+                ChatMessage::tool("b", "text"),
+            ],
+            ..Default::default()
+        };
+        let m = to_openai_messages_for(&req, false);
+        let roles: Vec<_> = m.iter().map(|m| m["role"].as_str().unwrap()).collect();
+        assert_eq!(roles, ["user", "assistant", "tool", "tool", "user"]);
+        assert_eq!(m[2]["content"], "Picture");
+        assert_eq!(
+            m[4]["content"][1]["image_url"]["url"],
+            "data:image/png;base64,AA"
+        );
+    }
 
     #[test]
     fn mistral_ids_are_nine_alphanumerics_and_stable() {

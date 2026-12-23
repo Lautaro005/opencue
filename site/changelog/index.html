@@ -44,6 +44,21 @@
     </div>
     <article class="prose">
       <div class="release">
+        <h2 id="v0.6.2">0.6.2 <time datetime="2026-12-23">December 23, 2026</time></h2>
+        <h3>New</h3>
+        <ul>
+          <li><strong>A better browser for agents</strong>: they scroll, press keys, wait, use several tabs, take pictures and read long pages in parts, code editors and notebooks included, and you see their cursor move. Passwords, one-time codes and cards are still yours to type. Frames of other sites work on macOS.</li>
+          <li><strong>Agents read any file you share</strong>: text, code, JSON, CSV, notebooks, PDF, Word, Excel, PowerPoint and pictures, with or without a computer, CLI agents included, and only those of the chat they are in.</li>
+          <li><strong>The Llama app for Mac</strong> is a provider of its own, and its models are not repeated under llama.cpp.</li>
+          <li><strong>Local models work within their real context</strong>, read from llama.cpp, the Llama app, Ollama or LM Studio, or set by hand on the agent's Model page. If the server doesn't say, a prudent size is used and you are told.</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul>
+          <li>On macOS the agent's browser no longer covers the address bar or leaves a gap below.</li>
+          <li>A "429 Too Many Requests" from the search engine no longer ends a web search: OpenCue waits as asked, looks in Wikipedia meanwhile and tells the agent what else it can do.</li>
+        </ul>
+      </div>
+      <div class="release">
         <h2 id="v0.6.1">0.6.1 <time datetime="2026-12-23">December 23, 2026</time></h2>
         <p>The first installers with everything in 0.6.0, which was tagged but never published. Two Tauri packages were out of step and stopped the build; they are fixed, and every change is now checked for it.</p>
       </div>

@@ -37,6 +37,13 @@ impl AnthropicProvider {
     }
 }
 
+fn picture(img: &super::ImageData) -> Value {
+    json!({
+        "type": "image",
+        "source": { "type": "base64", "media_type": img.mime, "data": img.data }
+    })
+}
+
 /// Anthropic wants alternating user/assistant turns with tool results inside user turns.
 fn to_anthropic_messages(req: &ChatRequest) -> Vec<Value> {
     let mut out: Vec<Value> = Vec::new();
@@ -55,16 +62,7 @@ fn to_anthropic_messages(req: &ChatRequest) -> Vec<Value> {
     for m in &req.messages {
         match m.role {
             ChatRole::User => {
-                let mut blocks: Vec<Value> = m
-                    .images
-                    .iter()
-                    .map(|img| {
-                        json!({
-                            "type": "image",
-                            "source": { "type": "base64", "media_type": img.mime, "data": img.data }
-                        })
-                    })
-                    .collect();
+                let mut blocks: Vec<Value> = m.images.iter().map(picture).collect();
                 blocks.push(json!({ "type": "text", "text": non_empty(&m.content) }));
                 push("user", blocks)
             }
@@ -93,7 +91,14 @@ fn to_anthropic_messages(req: &ChatRequest) -> Vec<Value> {
                 vec![json!({
                     "type": "tool_result",
                     "tool_use_id": m.tool_call_id.clone().unwrap_or_default(),
-                    "content": non_empty(&m.content),
+                    "content": if m.images.is_empty() {
+                        json!(non_empty(&m.content))
+                    } else {
+                        let mut parts =
+                            vec![json!({ "type": "text", "text": non_empty(&m.content) })];
+                        parts.extend(m.images.iter().map(picture));
+                        json!(parts)
+                    },
                 })],
             ),
         }
@@ -285,13 +290,7 @@ mod tests {
                 ChatMessage::tool("a", "1"),
                 ChatMessage::tool("b", "2"),
             ],
-            tools: vec![],
-            temperature: None,
-            agent_id: None,
-            mcp_extra: vec![],
-            on_tool: None,
-            cwd: None,
-            permission: None,
+            ..Default::default()
         };
         let msgs = to_anthropic_messages(&req);
         assert_eq!(msgs.len(), 3);

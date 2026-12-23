@@ -11,6 +11,8 @@ export interface AgentSettings {
   auto_memory: boolean;
   auto_profile: boolean;
   temperature: number | null;
+  /** How much the model can read at once, in tokens, set by hand; null uses what its server says. */
+  context_tokens?: number | null;
   computer: ComputerBackend;
   skills: boolean;
   /** Lets the agent drive the built-in browser. */
@@ -315,6 +317,7 @@ export type ProviderKind =
   | "ollama_cloud"
   | "lmstudio"
   | "llamacpp"
+  | "llama_app"
   | "openai_compatible"
   | "codex_cli"
   | "claude_cli"
@@ -452,6 +455,13 @@ export interface CatalogStatus {
   via_composio: boolean;
 }
 
+/** How much a model can read at once. `tokens` is null for cloud models, which need no adjusting. */
+export interface ContextWindow {
+  tokens: number | null;
+  source: "manual" | "measured" | "assumed" | "cloud";
+  max: number | null;
+}
+
 export interface TermInfo {
   id: string;
   tool: string;
@@ -480,6 +490,7 @@ export type CoreEvent =
   | { type: "approval_requested"; approval: ApprovalRequest }
   | { type: "approval_resolved"; approval_id: string; approved: boolean }
   | { type: "browser_activity"; agent_id: string }
+  | { type: "context_assumed"; agent_id: string; model: string; tokens: number }
   | { type: "messenger_changed" }
   | { type: "catalog_changed"; slug: string; connected: boolean; error: string | null }
   | { type: "question_requested"; question: Question }

@@ -15,17 +15,42 @@ use crate::db::{new_id, now};
 use crate::events::CoreEvent;
 use crate::models::{Agent, ApprovalMode};
 use crate::tools::{
-    arg_str, BROWSER_CLICK, BROWSER_CLOSE, BROWSER_OPEN, BROWSER_SNAPSHOT, BROWSER_TYPE,
+    arg_str, ToolOutput, BROWSER_CLICK, BROWSER_CLOSE, BROWSER_OPEN, BROWSER_PRESS, BROWSER_READ,
+    BROWSER_SCREENSHOT, BROWSER_SCROLL, BROWSER_SNAPSHOT, BROWSER_TABS, BROWSER_TYPE, BROWSER_WAIT,
 };
 use crate::Core;
 
 const POLL: Duration = Duration::from_millis(400);
 
-/// What the desktop app does for the browser tools. Every agent has its own page. `action` is `open`, `snapshot`, `click`,
-/// `type` or `close`; the answer is the text the agent reads.
+/// Marks an answer that carries a file, on its way through the `bridge` table.
+const WITH_FILE: char = '\u{1f}';
+
+/// What a browser action answers: text the agent reads and, for a screenshot, the picture.
+#[derive(Debug, Clone, Default)]
+pub struct BrowserReply {
+    pub text: String,
+    /// Its type (`image/png`, `image/jpeg`) and bytes.
+    pub image: Option<(String, Vec<u8>)>,
+}
+
+impl From<String> for BrowserReply {
+    fn from(text: String) -> Self {
+        Self { text, image: None }
+    }
+}
+
+impl From<&str> for BrowserReply {
+    fn from(text: &str) -> Self {
+        text.to_string().into()
+    }
+}
+
+/// What the desktop app does for the browser tools. Every agent has its own tabs. `action` is the
+/// tool's name without `browser_` (`open`, `snapshot`, `read`, `click`, `type`, `press`, `scroll`,
+/// `wait`, `tabs`, `screenshot`, `close`).
 #[async_trait]
 pub trait BrowserHost: Send + Sync {
-    async fn run(&self, agent_id: &str, action: &str, args: Value) -> anyhow::Result<String>;
+    async fn run(&self, agent_id: &str, action: &str, args: Value) -> anyhow::Result<BrowserReply>;
 }
 
 /// The page address an agent may open: http(s) only, and not this computer or its network.
@@ -53,7 +78,7 @@ pub fn checked_url(raw: &str) -> anyhow::Result<url::Url> {
     Ok(url)
 }
 
-fn is_local_host(host: &str) -> bool {
+pub(crate) fn is_local_host(host: &str) -> bool {
     if host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local") {
         return true;
     }
@@ -87,7 +112,7 @@ impl Core {
         name: &str,
         args: &Value,
         token: Option<&CancellationToken>,
-    ) -> anyhow::Result<String> {
+    ) -> anyhow::Result<ToolOutput> {
         anyhow::ensure!(
             agent.settings.browser,
             "the browser is off for this agent: turn it on in its profile → Computer"
@@ -121,6 +146,11 @@ impl Core {
             self.browser_allowed.lock().unwrap().insert(key);
             args["url"] = json!(url.as_str());
         }
+        if args.is_object() {
+            // The pointer drawn over the page carries the agent's name and color.
+            args["agent_name"] = json!(agent.name);
+            args["agent_color"] = json!(agent.avatar.color);
+        }
         // The Computer panel opens by itself on the Browser tab.
         self.emit(CoreEvent::BrowserActivity {
             agent_id: agent.id.clone(),
@@ -130,9 +160,21 @@ impl Core {
             let host = host.ok_or_else(|| {
                 anyhow::anyhow!("the browser is only available in the desktop app")
             })?;
-            return host.run(&agent.id, action, args).await;
+            let reply = host.run(&agent.id, action, args).await?;
+            return self.browser_output(reply);
         }
         self.browser_remote(agent, action, args).await
+    }
+
+    /// A picture is kept like any file of the chat, so the model, the app and later turns see it.
+    fn browser_output(&self, reply: BrowserReply) -> anyhow::Result<ToolOutput> {
+        let mut out = ToolOutput::from(reply.text);
+        if let Some((mime, bytes)) = reply.image {
+            let ext = if mime == "image/jpeg" { "jpg" } else { "png" };
+            out.files
+                .push(self.keep_file(&format!("screenshot.{ext}"), &bytes)?);
+        }
+        Ok(out)
     }
 
     /// From a tool server process: ask the running app to do it.
@@ -141,7 +183,7 @@ impl Core {
         agent: &Agent,
         action: &str,
         args: Value,
-    ) -> anyhow::Result<String> {
+    ) -> anyhow::Result<ToolOutput> {
         let id = new_id();
         sqlx::query("INSERT INTO bridge (id, kind, agent_id, thread_id, payload, status, created_at) VALUES (?, 'browser', ?, NULL, ?, 'pending', ?)")
             .bind(&id)
@@ -163,7 +205,7 @@ impl Core {
                     let text = result.unwrap_or_default();
                     return match text.strip_prefix("Error: ") {
                         Some(e) => Err(anyhow::anyhow!("{e}")),
-                        None => Ok(text),
+                        None => Ok(unpack(&text)),
                     };
                 }
                 Some((s, _)) if s == "cancelled" => {
@@ -186,26 +228,78 @@ impl Core {
         let args = v.get("args").cloned().unwrap_or_default();
         let host = self.browser_host.lock().unwrap().clone();
         match host {
-            Some(h) => h
+            Some(h) => match h
                 .run(agent_id, action, args)
                 .await
-                .unwrap_or_else(|e| format!("Error: {e:#}")),
+                .and_then(|r| self.browser_output(r))
+            {
+                Ok(out) => pack(&out),
+                Err(e) => format!("Error: {e:#}"),
+            },
             None => "Error: the browser is only available in the desktop app".into(),
         }
     }
+}
+
+/// A tool's answer as one text for the `bridge` table, and back.
+fn pack(out: &ToolOutput) -> String {
+    if out.files.is_empty() {
+        return out.text.clone();
+    }
+    format!(
+        "{WITH_FILE}{}",
+        json!({ "text": out.text, "files": out.files })
+    )
+}
+
+fn unpack(raw: &str) -> ToolOutput {
+    raw.strip_prefix(WITH_FILE)
+        .and_then(|r| serde_json::from_str::<Value>(r).ok())
+        .map(|v| ToolOutput {
+            text: v["text"].as_str().unwrap_or_default().to_string(),
+            files: serde_json::from_value(v["files"].clone()).unwrap_or_default(),
+        })
+        .unwrap_or_else(|| raw.to_string().into())
 }
 
 /// The browser tools an agent with the switch on gets.
 pub fn is_browser_tool(name: &str) -> bool {
     matches!(
         name,
-        BROWSER_OPEN | BROWSER_SNAPSHOT | BROWSER_CLICK | BROWSER_TYPE | BROWSER_CLOSE
+        BROWSER_OPEN
+            | BROWSER_SNAPSHOT
+            | BROWSER_READ
+            | BROWSER_CLICK
+            | BROWSER_TYPE
+            | BROWSER_PRESS
+            | BROWSER_SCROLL
+            | BROWSER_WAIT
+            | BROWSER_TABS
+            | BROWSER_SCREENSHOT
+            | BROWSER_CLOSE
     )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picture_survives_the_trip_between_processes() {
+        let out = ToolOutput {
+            text: "Picture".into(),
+            files: vec![crate::models::Attachment {
+                id: "a".into(),
+                name: "screenshot.png".into(),
+                mime: "image/png".into(),
+                size: 3,
+                artifact: None,
+            }],
+        };
+        let back = unpack(&pack(&out));
+        assert_eq!((back.text.as_str(), back.files), ("Picture", out.files));
+        assert_eq!(unpack("plain").text, "plain");
+    }
 
     #[test]
     fn only_public_web_pages_open() {

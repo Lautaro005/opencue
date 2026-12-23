@@ -41,6 +41,29 @@ pub const BROWSER_SNAPSHOT: &str = "browser_snapshot";
 pub const BROWSER_CLICK: &str = "browser_click";
 pub const BROWSER_TYPE: &str = "browser_type";
 pub const BROWSER_CLOSE: &str = "browser_close";
+pub const BROWSER_READ: &str = "browser_read";
+pub const BROWSER_PRESS: &str = "browser_press";
+pub const BROWSER_SCROLL: &str = "browser_scroll";
+pub const BROWSER_WAIT: &str = "browser_wait";
+pub const BROWSER_TABS: &str = "browser_tabs";
+pub const BROWSER_SCREENSHOT: &str = "browser_screenshot";
+pub const READ_ATTACHMENT: &str = "read_attachment";
+
+/// What a tool answers: text and, for pictures, the files the model should see.
+#[derive(Debug, Clone, Default)]
+pub struct ToolOutput {
+    pub text: String,
+    pub files: Vec<crate::models::Attachment>,
+}
+
+impl From<String> for ToolOutput {
+    fn from(text: String) -> Self {
+        Self {
+            text,
+            files: vec![],
+        }
+    }
+}
 
 pub fn is_phase2(name: &str) -> bool {
     [
@@ -178,6 +201,18 @@ impl Toolbox {
                 "type": "object",
                 "properties": { "task": { "type": "string", "description": "What to find out, with every detail the helper needs: it can't see this chat." } },
                 "required": ["task"]
+            }),
+        ));
+        specs.push(spec(
+            READ_ATTACHMENT,
+            "Read a file shared in this chat: text and code, JSON, CSV, notebooks (.ipynb), PDF, Word, Excel, PowerPoint and images. Without a file it lists the ones there are. Long files come in parts: go on with offset, or jump to a word with find.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "file": { "type": "string", "description": "Its name (or id) as shown in the chat." },
+                    "offset": { "type": "integer", "minimum": 0 },
+                    "find": { "type": "string", "description": "Start where this text appears (after offset)." }
+                }
             }),
         ));
         if agent.settings.web_access {
@@ -444,34 +479,110 @@ impl Toolbox {
             ));
             specs.push(spec(
                 BROWSER_SNAPSHOT,
-                "Read the page in your browser: address, title, the visible text and a numbered list of the things you can click or type into. Call it after every open, click or type.",
-                json!({ "type": "object", "properties": {} }),
+                "Look at the page in your browser: address, title, the start of its text (code editors and frames included) and a numbered list of what you can click or type into. Call it after anything that changes the page.",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "elements_from": { "type": "integer", "minimum": 0, "description": "On pages with many elements: list from this number on." }
+                    }
+                }),
+            ));
+            specs.push(spec(
+                BROWSER_READ,
+                "Read the page's whole text in parts, editors, notebook cells and frames included. Pass offset to go on, or find to jump to a word or phrase.",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "offset": { "type": "integer", "minimum": 0 },
+                        "find": { "type": "string", "description": "Start where this text appears (after offset)." },
+                        "limit": { "type": "integer", "minimum": 500, "maximum": 12000 }
+                    }
+                }),
             ));
             specs.push(spec(
                 BROWSER_CLICK,
-                "Click an element from the last snapshot by its number.",
+                "Click an element from the last snapshot by its number. Only when it has no number (a drawing, a map), click a point: x and y in pixels from the top left of the page on screen.",
                 json!({
                     "type": "object",
-                    "properties": { "index": { "type": "integer", "minimum": 0 } },
-                    "required": ["index"]
+                    "properties": {
+                        "index": { "type": "integer", "minimum": 0 },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" },
+                        "double": { "type": "boolean" }
+                    }
                 }),
             ));
             specs.push(spec(
                 BROWSER_TYPE,
-                "Type text into an input from the last snapshot by its number; set submit to press Enter afterwards. Never type passwords or payment details: ask the user to do that in the pane.",
+                "Write in a field, a code editor or a list of choices from the last snapshot by its number. It replaces what is there unless append is true; submit presses Enter afterwards. Never type passwords or payment details: ask the user to do that in the pane.",
                 json!({
                     "type": "object",
                     "properties": {
                         "index": { "type": "integer", "minimum": 0 },
                         "text": { "type": "string" },
+                        "append": { "type": "boolean" },
                         "submit": { "type": "boolean" }
                     },
                     "required": ["index", "text"]
                 }),
             ));
             specs.push(spec(
+                BROWSER_PRESS,
+                "Press a key or a combination, like Enter, Escape, Tab, ArrowDown, Shift+Enter (runs a notebook cell) or Control+a. It goes to what has the focus, or to an element by its number.",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "key": { "type": "string" },
+                        "index": { "type": "integer", "minimum": 0 },
+                        "times": { "type": "integer", "minimum": 1, "maximum": 50 }
+                    },
+                    "required": ["key"]
+                }),
+            ));
+            specs.push(spec(
+                BROWSER_SCROLL,
+                "Scroll the page, or the list or panel an element is in. Some pages load more as you scroll.",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "direction": { "type": "string", "enum": ["down", "up"] },
+                        "pages": { "type": "number", "description": "How many screens. Default 1." },
+                        "to": { "type": "string", "enum": ["top", "bottom"] },
+                        "index": { "type": "integer", "minimum": 0, "description": "Scroll what this element is in; alone, bring the element into view." }
+                    }
+                }),
+            ));
+            specs.push(spec(
+                BROWSER_WAIT,
+                "Wait until a text appears on the page (or goes away, with gone), or just some seconds. For pages that take time: a job, a loading message.",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "text": { "type": "string" },
+                        "gone": { "type": "boolean" },
+                        "seconds": { "type": "number", "minimum": 0, "maximum": 60, "description": "At most this long. Default 20 for a text." }
+                    }
+                }),
+            ));
+            specs.push(spec(
+                BROWSER_TABS,
+                "List your open tabs, or go to or close one by its number.",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "action": { "type": "string", "enum": ["list", "select", "close"] },
+                        "tab": { "type": "integer" }
+                    }
+                }),
+            ));
+            specs.push(spec(
+                BROWSER_SCREENSHOT,
+                "Take a picture of the page as the user sees it. Only if you can see images, and when the text is not enough: charts, maps, layout.",
+                json!({ "type": "object", "properties": {} }),
+            ));
+            specs.push(spec(
                 BROWSER_CLOSE,
-                "Close the page in your browser pane when you are done.",
+                "Close the current tab when you are done.",
                 json!({ "type": "object", "properties": {} }),
             ));
         }

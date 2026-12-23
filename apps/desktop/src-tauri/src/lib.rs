@@ -1,7 +1,10 @@
 //! Tauri shell: exposes the OpenCue core to the React UI and keeps agents running from the tray.
 
-mod browser;
+#[doc(hidden)]
+pub mod browser;
 mod commands;
+#[doc(hidden)]
+pub mod native;
 mod notch;
 mod notify;
 mod views;
@@ -55,7 +58,7 @@ fn allow_microphone(_app: &tauri::App) {}
 
 /// `opencue mcp-serve --agent <id>`: serve OpenCue's tools over stdio to a `claude` / `codex` CLI
 /// agent instead of opening the window. Logs go to stderr; stdout carries the protocol.
-fn serve_mcp(agent_id: &str) -> ! {
+fn serve_mcp(agent_id: &str, thread_id: Option<&str>) -> ! {
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
         .with_env_filter("warn")
@@ -64,7 +67,7 @@ fn serve_mcp(agent_id: &str) -> ! {
         .expect("tokio runtime")
         .block_on(async {
             let core = Core::open_secondary(opencue_core::paths::Paths::resolve()?).await?;
-            opencue_core::mcp_server::serve_stdio(core, agent_id).await
+            opencue_core::mcp_server::serve_stdio(core, agent_id, thread_id).await
         });
     if let Err(err) = result {
         eprintln!("opencue mcp-serve: {err:#}");
@@ -79,12 +82,20 @@ fn tray_action(app: &tauri::AppHandle, action: &str) {
     let _ = app.emit("tray-action", action);
 }
 
+/// The app's settings and pages, built into the program. A function of its own because they can only
+/// be built in once, and the check in `tests/browser_pane.rs` opens a window with them too.
+#[doc(hidden)]
+pub fn context() -> tauri::Context<tauri::Wry> {
+    tauri::generate_context!()
+}
+
 pub fn run() {
     // A GUI app starts with a bare PATH; find the user's tools (claude, codex, grok, npx, docker).
     opencue_core::paths::fix_path_env();
     let args: Vec<String> = std::env::args().collect();
     if let Some(agent_id) = opencue_core::mcp_server::agent_from_args(&args) {
-        serve_mcp(&agent_id);
+        let thread_id = opencue_core::mcp_server::thread_from_args(&args);
+        serve_mcp(&agent_id, thread_id.as_deref());
     }
     if args.iter().any(|a| a == "--version" || a == "-V") {
         println!("opencue {}", env!("CARGO_PKG_VERSION"));
@@ -278,6 +289,7 @@ pub fn run() {
             commands::save_provider,
             commands::delete_provider,
             commands::list_models,
+            commands::model_context,
             commands::list_mcp_servers,
             commands::mcp_status,
             commands::save_mcp_server,
@@ -392,6 +404,6 @@ pub fn run() {
             commands::model_cancel,
             commands::model_delete,
         ])
-        .run(tauri::generate_context!())
+        .run(context())
         .expect("error while running OpenCue");
 }

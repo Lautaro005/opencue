@@ -142,6 +142,7 @@ const catalog: ProviderInfo[] = [
   { kind: "ollama_cloud", label: "Ollama Cloud", api: "openai", default_base_url: "https://ollama.com/v1", default_model: null, requires_key: true, supports_tools: true, note: "API key from ollama.com" },
   { kind: "lmstudio", label: "LM Studio", api: "openai", default_base_url: "http://localhost:1234/v1", default_model: null, requires_key: false, supports_tools: true, note: "Start the local server first" },
   { kind: "llamacpp", label: "llama.cpp (local)", api: "openai", default_base_url: "http://127.0.0.1:9931/v1", default_model: null, requires_key: false, supports_tools: true, note: "llama.cpp's llama-server (AI WorkStudio starts it on port 9931)" },
+  { kind: "llama_app", label: "Llama (Mac app)", api: "openai", default_base_url: "http://127.0.0.1:9931/v1", default_model: null, requires_key: false, supports_tools: true, note: "The Llama app for Mac, with the models you downloaded in it. Open it first; leave the address empty to find it on its own." },
   { kind: "openai_compatible", label: "Custom (OpenAI-compatible)", api: "openai", default_base_url: null, default_model: null, requires_key: false, supports_tools: true, note: "Any /v1/chat/completions server" },
   { kind: "codex_cli", label: "ChatGPT via Codex CLI", api: "cli", default_base_url: null, default_model: null, requires_key: false, supports_tools: false, note: "Uses your installed codex CLI login" },
   { kind: "grok_cli", label: "Grok via Grok Build CLI", api: "cli", default_base_url: null, default_model: null, requires_key: false, supports_tools: false, note: "Uses your installed grok CLI login" },
@@ -563,6 +564,14 @@ const handlers: Record<string, (a: Args) => unknown> = {
     return p;
   },
   delete_provider: ({ id }) => void providers.splice(providers.findIndex((p) => p.id === id), 1),
+  model_context: ({ providerId, model, manual }) =>
+    manual
+      ? { tokens: manual, source: "manual", max: 131072 }
+      : providerId === "p-anthropic"
+        ? { tokens: null, source: "cloud", max: null }
+        : model === "phi4"
+          ? { tokens: 4096, source: "assumed", max: null }
+          : { tokens: 32768, source: "measured", max: 131072 },
   list_models: ({ providerId }) => (providerId === "p-anthropic" ? ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-sonnet-4-5", "claude-opus-4-1", "claude-haiku-4-5"] : ["llama3.2", "qwen3:8b", "gpt-oss:20b", "gemma3:12b", "mistral-small3.2", "deepseek-r1:14b", "phi4", "llava:13b", "codellama:7b", "nomic-embed-text"]),
   list_mcp_servers: () => mcp,
   mcp_status: () => mcp.map((s) => ({ id: s.id, name: s.name, state: "ready", error: null, tools: ["read_file", "write_file", "list_directory"] })),

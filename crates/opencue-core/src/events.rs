@@ -70,6 +70,12 @@ pub enum CoreEvent {
     BrowserActivity {
         agent_id: String,
     },
+    /// A local model's server didn't say how much it can read, so a small size was assumed.
+    ContextAssumed {
+        agent_id: String,
+        model: String,
+        tokens: usize,
+    },
     /// A catalog app finished signing in (or failed to).
     CatalogChanged {
         slug: String,
