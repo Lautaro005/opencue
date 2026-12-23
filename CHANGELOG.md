@@ -2,6 +2,15 @@
 
 All notable changes to OpenCue. The website version is at <https://lautaro005.github.io/opencue/changelog/>.
 
+## 0.6.1 — 2026-12-23
+
+The first installers with everything in 0.6.0, which was tagged but never published.
+
+### Fixed
+
+- The installers build again: two Tauri npm packages had moved ahead of their Rust crates and the build refused to
+  start. They are back in step, and CI now checks it on every change.
+
 ## 0.6.0 — 2026-12-23
 
 ### New
