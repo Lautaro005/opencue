@@ -111,7 +111,7 @@ export function ToolCard({
 
   return (
     <>
-    <div className="animate-pop max-w-[520px] rounded-xl border border-line bg-bg text-[12.5px]">
+    <div className="animate-pop max-w-[520px] rounded-xl border-[1.5px] border-edge bg-bg text-note">
       <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 px-3 py-2 text-left">
         <span className={cx("shrink-0", status === "error" ? "text-danger" : "text-muted")}>
           {status === "running" ? <Spinner size={13} /> : waiting ? <ShieldAlert size={14} className="text-warning" /> : d.icon}
@@ -120,7 +120,7 @@ export function ToolCard({
         {d.detail && <span className="min-w-0 truncate text-muted">{d.detail}</span>}
         <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-2">
           {status !== "done" && status !== "running" && (
-            <span className={cx("text-[11px]", status === "error" || status === "denied" ? "text-danger" : "text-muted")}>{t(`chat.status.${status}`, { defaultValue: status })}</span>
+            <span className={cx("text-micro", status === "error" || status === "denied" ? "text-danger" : "text-muted")}>{t(`chat.status.${status}`, { defaultValue: status })}</span>
           )}
           <ChevronRight size={14} className={cx("text-faint transition-transform", open && "rotate-90")} />
         </span>
@@ -129,12 +129,12 @@ export function ToolCard({
       {open && (
         <div className="selectable space-y-2 border-t border-line px-3 py-2.5">
           {call && Object.keys(call.arguments ?? {}).length > 0 && (
-            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-hover px-2.5 py-2 font-mono text-[11.5px] text-muted">
+            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-hover px-2.5 py-2 font-mono text-micro text-muted">
               {JSON.stringify(call.arguments, null, 2)}
             </pre>
           )}
           {message.content && (
-            <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-hover px-2.5 py-2 font-mono text-[11.5px]">{message.content}</pre>
+            <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-hover px-2.5 py-2 font-mono text-micro">{message.content}</pre>
           )}
         </div>
       )}
@@ -174,7 +174,7 @@ function LiveChat({ fromId, target, question, since, until, running }: { fromId:
   const color = target.avatar.color || "var(--success)";
 
   return (
-    <div className="agent-card animate-pop my-1.5 w-full max-w-[520px] overflow-hidden text-[12.5px]" data-busy={busy} style={{ ["--agent-color" as string]: color }}>
+    <div className="agent-card animate-pop my-1.5 w-full max-w-[520px] overflow-hidden text-note" data-busy={busy} style={{ ["--agent-color" as string]: color }}>
       <div className="flex items-center">
         <button onClick={() => setOpen((v) => !v)} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left hover:bg-hover/50">
           {busy ? <Spinner size={14} /> : <AvatarView avatar={target.avatar} name={target.name} size={20} />}
@@ -189,12 +189,12 @@ function LiveChat({ fromId, target, question, since, until, running }: { fromId:
         <div className="selectable space-y-2.5 border-t border-line/70 px-3 py-2.5">
           {question && (
             <div>
-              <div className="text-[11px] font-medium text-muted">{sender?.name ?? t("chat.question")}</div>
+              <div className="text-micro font-medium text-muted">{sender?.name ?? t("chat.question")}</div>
               <div className="whitespace-pre-wrap break-words leading-snug">{question}</div>
             </div>
           )}
           <div>
-            <div className="text-[11px] font-medium text-muted">{target.name}</div>
+            <div className="text-micro font-medium text-muted">{target.name}</div>
             {answers.length > 0 ? (
               answers.map((m) => (
                 <div key={m.id} className="whitespace-pre-wrap break-words leading-snug">

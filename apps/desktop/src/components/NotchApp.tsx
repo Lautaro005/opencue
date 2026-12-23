@@ -106,10 +106,10 @@ export function NotchApp() {
         {mode === "ask" && ask && <AskPanel ask={ask} strip={strip} agents={agents} count={asks.length} />}
         {mode === "work" && <WorkPill workers={workers} strip={strip} />}
         {mode === "done" && done && (
-          <div className="flex items-center gap-2 px-5 text-[12.5px]" style={{ height: Math.max(strip, 34) }}>
+          <div className="flex items-center gap-2 px-5 text-note" style={{ height: Math.max(strip, 34) }}>
             <AvatarView avatar={done.avatar} name={done.name} size={18} />
             <span className="truncate font-medium">{done.name}</span>
-            <Check size={14} className="text-[#4ade80]" strokeWidth={3} />
+            <Check size={14} className="text-white" strokeWidth={3} />
             <span className="text-white/60">{t("notch.finished")}</span>
           </div>
         )}
@@ -118,7 +118,7 @@ export function NotchApp() {
   );
 }
 
-/** Faces that hop one after another: quiet, and a little fun. */
+/** The faces of who is working, reading from side to side. */
 function WorkPill({ workers, strip }: { workers: Agent[]; strip: number }) {
   const { t } = useTranslation();
   const shown = workers.slice(0, 4);
@@ -127,15 +127,15 @@ function WorkPill({ workers, strip }: { workers: Agent[]; strip: number }) {
   return (
     <div className="flex items-center justify-between gap-4 px-5" style={{ height: Math.max(strip, 34), minWidth: gap + 150 }}>
       <span className="flex items-center gap-1">
-        {shown.map((a, i) => (
-          <span key={a.id} className="notch-hop flex rounded-full" style={{ animationDelay: `${i * 130}ms` }}>
-            <AvatarView avatar={a.avatar} name={a.name} size={20} />
+        {shown.map((a) => (
+          <span key={a.id} className="flex rounded-full">
+            <AvatarView avatar={a.avatar} name={a.name} size={24} mood="working" />
           </span>
         ))}
-        {workers.length > shown.length && <span className="pl-2.5 text-[11px] text-white/60">+{workers.length - shown.length}</span>}
+        {workers.length > shown.length && <span className="pl-2.5 text-micro text-white/60">+{workers.length - shown.length}</span>}
       </span>
       {strip > 0 && <span style={{ width: gap }} aria-hidden />}
-      <span className="flex items-center gap-2 text-[11.5px] text-white/65">
+      <span className="flex items-center gap-2 text-micro text-white/65">
         {strip === 0 && <span className="max-w-[160px] truncate">{workers.length === 1 ? workers[0].name : t("notch.working", { count: workers.length })}</span>}
         <span className="flex gap-1" aria-hidden>
           {[0, 1, 2].map((i) => (
@@ -163,19 +163,19 @@ function AskPanel({ ask, strip, agents, count }: { ask: Ask; strip: number; agen
     <div style={{ paddingTop: strip }}>
       <div className="px-5 pt-3 pb-4">
         <div className="flex items-center gap-2.5">
-          {agent && <AvatarView avatar={agent.avatar} name={agent.name} size={26} />}
-          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{agent ? (permission ? t("ask.permissionTitle", { name: agent.name }) : t("ask.questionTitle", { name: agent.name })) : ""}</span>
-          {count > 1 && <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px]">+{count - 1}</span>}
-          {permission ? <ShieldAlert size={16} className="text-[#fbbf24]" /> : <CircleHelp size={16} className="text-[#fbbf24]" />}
+          {agent && <AvatarView avatar={agent.avatar} name={agent.name} size={34} mood="waiting" />}
+          <span className="min-w-0 flex-1 truncate text-ui font-semibold">{agent ? (permission ? t("ask.permissionTitle", { name: agent.name }) : t("ask.questionTitle", { name: agent.name })) : ""}</span>
+          {count > 1 && <span className="rounded-full bg-white/15 px-2 py-0.5 text-micro">+{count - 1}</span>}
+          {permission ? <ShieldAlert size={16} /> : <CircleHelp size={16} />}
         </div>
-        <p className="selectable mt-2 line-clamp-5 text-[13px] leading-snug whitespace-pre-wrap break-words text-white/90">{body}</p>
-        {sub && <p className="selectable mt-1 line-clamp-3 text-[12px] leading-snug text-white/55">{sub}</p>}
+        <p className="selectable mt-2 line-clamp-5 text-ui leading-snug whitespace-pre-wrap break-words text-white/90">{body}</p>
+        {sub && <p className="selectable mt-1 line-clamp-3 text-note leading-snug text-white/55">{sub}</p>}
         {permission ? (
           <div className="mt-3 flex gap-2">
-            <button onClick={() => decide(true)} className="inline-flex items-center gap-1 rounded-full bg-white px-4 py-1.5 text-[12.5px] font-semibold text-black hover:bg-white/90">
+            <button onClick={() => decide(true)} className="inline-flex items-center gap-1 rounded-full bg-white px-4 py-1.5 text-note font-semibold text-black hover:bg-white/90">
               <Check size={14} strokeWidth={3} /> {t("ask.accept")}
             </button>
-            <button onClick={() => decide(false)} className="inline-flex items-center gap-1 rounded-full bg-white/15 px-4 py-1.5 text-[12.5px] font-medium hover:bg-white/25">
+            <button onClick={() => decide(false)} className="inline-flex items-center gap-1 rounded-full bg-white/15 px-4 py-1.5 text-note font-medium hover:bg-white/25">
               <X size={14} /> {t("ask.reject")}
             </button>
           </div>
@@ -183,8 +183,8 @@ function AskPanel({ ask, strip, agents, count }: { ask: Ask; strip: number; agen
           <div className="mt-3 space-y-1.5">
             {options.map((o) => (
               <button key={o.title} onClick={() => answer(o.title)} className="block w-full rounded-xl bg-white/10 px-3 py-2 text-left hover:bg-white/20">
-                <span className="block text-[12.5px] font-medium">{o.title}</span>
-                {o.description && <span className="block text-[11.5px] leading-snug text-white/55">{o.description}</span>}
+                <span className="block text-note font-medium">{o.title}</span>
+                {o.description && <span className="block text-micro leading-snug text-white/55">{o.description}</span>}
               </button>
             ))}
             <div className="flex items-center gap-2">
@@ -193,7 +193,7 @@ function AskPanel({ ask, strip, agents, count }: { ask: Ask; strip: number; agen
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && text.trim() && answer(text.trim())}
                 placeholder={t("ask.other")}
-                className="min-w-0 flex-1 rounded-full bg-white/10 px-3.5 py-1.5 text-[12.5px] text-white outline-none placeholder:text-white/40 focus:bg-white/15"
+                className="min-w-0 flex-1 rounded-full bg-white/10 px-3.5 py-1.5 text-note text-white outline-none placeholder:text-white/40 focus:bg-white/15"
               />
               <button onClick={() => text.trim() && answer(text.trim())} disabled={!text.trim()} className="flex size-7 items-center justify-center rounded-full bg-white text-black disabled:opacity-30" aria-label={t("ask.send")}>
                 <Send size={13} />

@@ -115,7 +115,7 @@ export function BrowserPane({ agent }: { agent: Agent }) {
                 aria-selected={tab.active}
                 title={tab.url || name}
                 onClick={() => tabAct(api.browserTabSelect(agent.id, tab.id))}
-                className={cx("group flex h-7 max-w-[150px] min-w-[84px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[12px]", tab.active ? "bg-active text-ink" : "text-muted hover:bg-hover")}
+                className={cx("group flex h-7 max-w-[150px] min-w-[84px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-note", tab.active ? "bg-active text-ink" : "text-muted hover:bg-hover")}
               >
                 <Globe size={12} className="shrink-0 text-faint" />
                 <span className="min-w-0 flex-1 truncate">{name}</span>
@@ -160,7 +160,7 @@ export function BrowserPane({ agent }: { agent: Agent }) {
           }}
           placeholder={t("computer.browser.address")}
           spellCheck={false}
-          className="mx-1 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-1 font-mono text-[11.5px] outline-none focus:border-accent"
+          className="mx-1 min-w-0 flex-1 rounded-lg border-[1.5px] border-edge bg-bg px-2.5 py-1 font-mono text-micro outline-none"
         />
         <IconButton label={t("computer.browser.clear")} onClick={() => void api.browserClear(agent.id).then(() => showToast(t("computer.browser.cleared")))} className="size-7">
           <Trash2 size={13} />
@@ -169,8 +169,8 @@ export function BrowserPane({ agent }: { agent: Agent }) {
           {big ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
         </IconButton>
       </div>
-      <div ref={box} aria-label={title || agent.name} className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line bg-bg">
-        <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-[12.5px] text-muted">
+      <div ref={box} aria-label={title || agent.name} className="relative min-h-0 flex-1 overflow-hidden rounded-xl border-[1.5px] border-edge bg-bg">
+        <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-note text-muted">
           <Globe size={26} className="text-faint" />
           {native ? t("computer.browser.empty", { name: agent.name }) : t("computer.browser.desktopOnly")}
         </div>
@@ -182,7 +182,7 @@ export function BrowserPane({ agent }: { agent: Agent }) {
   // Expanded: the same browser over the whole app (the native page follows the box there).
   return (
     <>
-      <div className="flex min-h-0 flex-1 items-center justify-center px-4 pb-2 text-[12.5px] text-muted">{t("computer.browser.expanded")}</div>
+      <div className="flex min-h-0 flex-1 items-center justify-center px-4 pb-2 text-note text-muted">{t("computer.browser.expanded")}</div>
       <div role="dialog" aria-label={title || agent.name} className="animate-fade fixed inset-0 z-40 flex bg-black/35 p-6 backdrop-blur-sm" onClick={(e) => e.target === e.currentTarget && setBig(false)}>
         {body}
       </div>

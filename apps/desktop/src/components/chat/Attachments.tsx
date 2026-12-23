@@ -91,10 +91,10 @@ function ImageThumb({ a }: { a: Attachment }) {
     <button
       onClick={() => void api.openAttachment(a.id).catch(toastError)}
       data-tip={a.name}
-      className="group/file relative block overflow-hidden rounded-2xl border border-line bg-hover"
+      className="group/file relative block overflow-hidden rounded-2xl border-[1.5px] border-edge bg-hover"
     >
-      {src ? <img src={src} alt={a.name} className="block max-h-64 max-w-[280px] object-cover" /> : <div className="h-40 w-56 animate-pulse" />}
-      <span className="absolute top-1.5 right-1.5 rounded-lg bg-elevated/90 shadow-sm">
+      {src ? <img src={src} alt={a.name} className="block max-h-64 max-w-[280px] object-cover" /> : <div className="h-40 w-56" />}
+      <span className="absolute top-1.5 right-1.5 rounded-lg bg-elevated/90">
         <FileActions a={a} />
       </span>
     </button>
@@ -117,12 +117,12 @@ export function ArtifactCard({ a }: { a: Attachment }) {
       data-tip={t("artifact.open")}
       className="art-card group/file flex w-[300px] max-w-full cursor-pointer items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-hover"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-ink text-elevated">
         <ArtifactIcon kind={art.kind} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13.5px] font-medium">{art.title}</span>
-        <span className="block truncate text-[11.5px] text-muted">
+        <span className="block truncate text-ui font-medium">{art.title}</span>
+        <span className="block truncate text-micro text-muted">
           {art.canvas ? t("artifact.canvas") : KIND_LABEL[art.kind]} · {t("artifact.version", { n: art.version })} · {formatBytes(a.size)}
         </span>
       </span>
@@ -139,14 +139,14 @@ export function FileCard({ a }: { a: Attachment }) {
       tabIndex={0}
       onClick={() => void api.openAttachment(a.id).catch(toastError)}
       onKeyDown={(e) => e.key === "Enter" && void api.openAttachment(a.id).catch(toastError)}
-      className="group/file flex w-[260px] cursor-pointer items-center gap-2.5 rounded-2xl border border-line bg-bg px-3 py-2.5 text-left hover:bg-hover"
+      className="group/file flex w-[260px] cursor-pointer items-center gap-2.5 rounded-2xl border-[1.5px] border-edge bg-bg px-3 py-2.5 text-left hover:bg-hover"
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-ink text-elevated">
         <FileIcon a={a} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-medium">{a.name}</span>
-        <span className="block text-[11.5px] text-muted">{formatBytes(a.size)}</span>
+        <span className="block truncate text-ui font-medium">{a.name}</span>
+        <span className="block text-micro text-muted">{formatBytes(a.size)}</span>
       </span>
       <FileActions a={a} />
     </div>

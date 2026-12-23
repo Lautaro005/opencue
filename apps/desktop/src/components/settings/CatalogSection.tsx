@@ -80,13 +80,13 @@ export function CatalogCard() {
   return (
     <Card>
       <div className="space-y-3 px-4 py-3.5">
-        <p className="text-[12.5px] text-muted">{t("settings.catalog.hint")}</p>
+        <p className="text-note text-muted">{t("settings.catalog.hint")}</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {apps.map((a) => (
             <div key={a.slug} role="button" tabIndex={0} aria-label={`${a.name}: ${label(a.state)}`} data-state={a.state} onClick={() => busy === null && a.state !== "connected" && void connect(a.slug)} onKeyDown={(e) => e.key === "Enter" && a.state !== "connected" && void connect(a.slug)} className="app-card flex min-h-[104px] cursor-pointer flex-col gap-1 px-3.5 py-3 text-left hover:brightness-105">
-              <span className="text-[14px] font-semibold">{a.name}</span>
-              <span className="text-[12px] leading-snug text-muted">{a.description}</span>
-              <span className="mt-auto flex items-end justify-between gap-3 pt-2 text-[11.5px]">
+              <span className="text-read font-semibold">{a.name}</span>
+              <span className="text-note leading-snug text-muted">{a.description}</span>
+              <span className="mt-auto flex items-end justify-between gap-3 pt-2 text-micro">
                 <span className={`font-medium ${a.state === "connected" ? "text-success" : a.state === "reconnect" ? "text-warning" : "text-danger"}`}>
                   {busy === a.slug ? t("settings.catalog.waiting") : a.via_composio ? t("settings.catalog.viaComposio") : label(a.state)}
                 </span>
@@ -102,21 +102,21 @@ export function CatalogCard() {
                   </button>
                 )}
               </span>
-              {a.state === "reconnect" && a.error && <span className="line-clamp-1 text-[11px] text-faint">{a.error}</span>}
+              {a.state === "reconnect" && a.error && <span className="line-clamp-1 text-micro text-faint">{a.error}</span>}
             </div>
           ))}
         </div>
         {composioNote && (
-          <div className="rounded-xl border border-warning/50 bg-warning-soft px-3 py-2.5 text-[12.5px]">
+          <div className="rounded-xl border border-warning/50 bg-warning-soft px-3 py-2.5 text-note">
             <p>{t("settings.catalog.composioFirst", { name: apps.find((a) => a.slug === composioNote)?.name ?? "" })}</p>
-            <button onClick={() => { setNeedsClient(composioNote); setComposioNote(null); }} className="mt-1 text-accent hover:underline">
+            <button onClick={() => { setNeedsClient(composioNote); setComposioNote(null); }} className="mt-1 text-ink underline underline-offset-3 decoration-line-strong hover:decoration-current">
               {t("settings.catalog.ownKey")}
             </button>
           </div>
         )}
         {viaComposio.length > 0 && (
           <div>
-            <div className="mb-1.5 flex items-center gap-1 text-[12px] font-medium text-muted">
+            <div className="mb-1.5 flex items-center gap-1 text-note font-medium text-muted">
               {t("settings.catalog.viaComposioTitle")}
               <IconButton label={t("settings.catalog.refresh")} onClick={() => void loadTags(true)} className="size-6">
                 <RefreshCw size={12} />
@@ -124,7 +124,7 @@ export function CatalogCard() {
             </div>
             <div className="flex flex-wrap gap-2">
               {viaComposio.map((name) => (
-                <span key={name} className="composio-tag px-2.5 py-0.5 text-[11.5px] font-medium">
+                <span key={name} className="composio-tag px-2.5 py-0.5 text-micro font-medium">
                   {name}
                 </span>
               ))}
@@ -132,8 +132,8 @@ export function CatalogCard() {
           </div>
         )}
         {needsClient && (
-          <div className="space-y-2 rounded-xl border border-line p-3">
-            <p className="text-[12.5px] text-muted">{t("settings.catalog.clientHint", { name: apps.find((a) => a.slug === needsClient)?.name ?? "" })}</p>
+          <div className="space-y-2 rounded-xl border-[1.5px] border-edge p-3">
+            <p className="text-note text-muted">{t("settings.catalog.clientHint", { name: apps.find((a) => a.slug === needsClient)?.name ?? "" })}</p>
             <div className="grid grid-cols-2 gap-2">
               <Field label={t("settings.catalog.clientId")}>
                 <Input value={clientId} onChange={(e) => setClientId(e.target.value)} spellCheck={false} />

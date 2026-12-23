@@ -23,7 +23,7 @@ const hexRgb = (hex: string): [number, number, number] | null => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-const NAMED: Record<string, string> = { red: "#f04848", orange: "#ff7a45", yellow: "#f5b82e", amber: "#f5b82e", green: "#34b27b", teal: "#34b27b", cyan: "#5ec2f2", blue: "#2f86eb", violet: "#a78bfa", purple: "#a78bfa", magenta: "#f472b6", pink: "#f472b6", brown: "#b7713f", gray: "#8e8e93", grey: "#8e8e93" };
+const NAMED: Record<string, string> = { red: "#f04848", orange: "#ff7a45", yellow: "#f5b82e", amber: "#f5b82e", green: "#34b27b", teal: "#34b27b", cyan: "#5ec2f2", blue: "#1f6bff", violet: "#a78bfa", purple: "#a78bfa", magenta: "#f472b6", pink: "#f472b6", brown: "#b7713f", gray: "#8e8e93", grey: "#8e8e93" };
 
 /** The color of ours closest to one from outside (a name like "magenta" or a hex code). */
 export function nearestColor(c: string): string | null {

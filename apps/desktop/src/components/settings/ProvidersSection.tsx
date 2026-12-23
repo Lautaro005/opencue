@@ -28,7 +28,7 @@ function CliUpdateRow({ kind, versions, onDone }: { kind: string; versions: CliV
   const v = versions.find((x) => x.kind === kind);
   if (!v || !v.outdated) return null;
   return (
-    <div className="flex items-center gap-2 border-t border-line px-3.5 py-2 text-[12px]">
+    <div className="flex items-center gap-2 border-t border-line px-3.5 py-2 text-note">
       <span className="min-w-0 flex-1 truncate text-muted">
         {t("settings.providers.newVersion", { from: v.installed, to: v.latest })}
       </span>
@@ -83,10 +83,10 @@ export function ProvidersSection() {
       <div className="space-y-5">
         {groups.map(({ g, items }) => (
           <section key={g} aria-label={t(`settings.providers.group.${g}`)}>
-            <h3 className="mb-2 flex items-center gap-2 text-[11.5px] font-semibold tracking-wide text-faint uppercase">
+            <h2 className="mb-2 flex items-center gap-2 text-micro font-semibold text-faint">
               {t(`settings.providers.group.${g}`)}
-              <span className="rounded-full bg-hover px-1.5 py-px text-[10.5px] font-medium tracking-normal text-muted">{items.length}</span>
-            </h3>
+              <span className="rounded-full bg-hover px-1.5 py-px text-micro font-medium tracking-normal text-muted">{items.length}</span>
+            </h2>
             <div className="grid grid-cols-2 gap-2.5">
               {items.map(({ info, provider, key, ready }) => (
                 <div key={key} className={cx("surface surface-hover flex flex-col rounded-2xl", ready && "ring-1 ring-success/25")}>
@@ -95,10 +95,10 @@ export function ProvidersSection() {
                   className="flex min-h-[92px] flex-1 flex-col items-start gap-2 rounded-2xl p-3.5 text-left"
                 >
                   <span className="flex w-full items-center gap-2.5">
-                    <span className={cx("flex size-9 shrink-0 items-center justify-center rounded-xl border border-line", ready ? "bg-accent-soft" : "bg-sidebar")}>
+                    <span className={cx("flex size-9 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-edge", ready ? "bg-accent-soft" : "bg-sidebar")}>
                       <ProviderLogo kind={info.kind} size={18} />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{provider && provider.kind === "openai_compatible" ? provider.name : info.label}</span>
+                    <span className="min-w-0 flex-1 truncate text-ui font-medium">{provider && provider.kind === "openai_compatible" ? provider.name : info.label}</span>
                     {provider ? (
                       ready ? (
                         <Badge tone="success">
@@ -110,12 +110,12 @@ export function ProvidersSection() {
                         <Badge tone="warning">{t("settings.models.key")}</Badge>
                       )
                     ) : (
-                      <span className="flex items-center gap-1 text-[12px] text-muted">
+                      <span className="flex items-center gap-1 text-note text-muted">
                         <Plus size={13} /> {t("settings.providers.setUp")}
                       </span>
                     )}
                   </span>
-                  <span className="line-clamp-2 text-[12px] text-muted">{info.note}</span>
+                  <span className="line-clamp-2 text-note text-muted">{info.note}</span>
                 </button>
                 {ready && info.api === "cli" && <CliUpdateRow kind={info.kind} versions={versions} onDone={loadVersions} />}
                 </div>
@@ -182,7 +182,7 @@ export function ProviderDialog({ provider, info, onClose, onSaved }: { provider:
     <Modal open onClose={onClose} className="w-[480px]" label={info.label}>
       <DialogHeader title={info.label} subtitle={info.note} onClose={onClose} />
       <div className="max-h-[calc(100vh-170px)] space-y-3.5 overflow-y-auto px-6 pt-2 pb-5">
-        {isCli && <p className="rounded-lg bg-hover px-3 py-2 text-[12.5px] text-muted">{t("settings.models.cliHint")}</p>}
+        {isCli && <p className="rounded-lg bg-hover px-3 py-2 text-note text-muted">{t("settings.models.cliHint")}</p>}
         {info.kind === "openai_compatible" && (
           <Field label={t("dialogs.name")}>
             <Input value={form.name} onChange={(e) => set({ name: e.target.value })} />
@@ -203,11 +203,11 @@ export function ProviderDialog({ provider, info, onClose, onSaved }: { provider:
             </Field>
           </div>
         )}
-        <label className="flex items-center justify-between gap-2 text-[13px]">
+        <label className="flex items-center justify-between gap-2 text-ui">
           {t("settings.models.enabled")}
           <Toggle checked={form.enabled} onChange={(v) => set({ enabled: v })} />
         </label>
-        {result && <p className={cx("selectable text-[12px]", result.ok ? "text-success" : "text-danger")}>{result.text}</p>}
+        {result && <p className={cx("selectable text-note", result.ok ? "text-success" : "text-danger")}>{result.text}</p>}
         <div className="flex items-center gap-2 pt-1">
           {provider && (
             <Button variant="danger" onClick={() => void remove()}>

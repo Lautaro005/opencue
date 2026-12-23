@@ -3,216 +3,233 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OpenCue — personal AI agents on your desktop</title>
-  <meta name="description" content="OpenCue is a free desktop app for macOS, Linux and Windows where you create personal AI agents with their own memory, email, computer, files, automations and group chats. Bring your own model.">
+  <title data-es="OpenCue: agentes de IA en tu escritorio">OpenCue: personal AI agents on your desktop</title>
+  <meta name="description" content="OpenCue is a free desktop app for macOS, Linux and Windows where you create personal AI agents with their own memory, email, computer, files, automations and group chats. Bring your own model." data-es-content="OpenCue es una app de escritorio gratuita para macOS, Linux y Windows donde creás agentes de IA con memoria, correo, computadora, archivos, automatizaciones y chats grupales. Vos ponés el modelo.">
   <meta property="og:title" content="OpenCue">
   <meta property="og:description" content="Personal AI agents on your desktop. Free, local-first, bring your own model.">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#1f6bff">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
+  <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/style.css">
-  <script type="importmap">
-    { "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-    } }
-  </script>
 </head>
 <body>
+  <a class="skip" href="#main" data-es="Ir al contenido">Skip to content</a>
   <header class="nav">
     <div class="wrap">
-      <a class="brand" href="./"><span data-avatar="bubble googly #2f86eb 26"></span>OpenCue</a>
-      <nav class="nav-links">
-        <a href="#install" class="hide-sm">Download</a>
-        <a href="docs/">Docs</a>
-        <a href="changelog/" class="hide-sm">Changelog</a>
-        <a href="privacy/" class="hide-sm">Privacy</a>
-        <a class="icon-link" href="https://github.com/Lautaro005/opencue" aria-label="OpenCue on GitHub">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        </a>
+      <a class="brand" href="./"><img src="assets/logo-white.svg" alt="" width="34" height="34">OpenCue</a>
+      <nav class="nav-links" aria-label="Main" data-es-label="Principal">
+        <a href="#install" data-es="Descargas">Downloads</a>
+        <a href="changelog/" data-es="Novedades">Changelog</a>
+        <a href="docs/" data-es="Docs">Docs</a>
+        <a href="privacy/" data-es="Privacidad">Privacy</a>
+        <a href="https://github.com/Lautaro005/opencue">GitHub</a>
+        <button class="lang" type="button" data-lang></button>
+        <a class="get" href="#install" data-es="Instalar">Install</a>
       </nav>
+      <details class="menu">
+        <summary data-es="Menú">Menu</summary>
+        <nav aria-label="Menu" data-es-label="Menú">
+          <a href="#install" data-es="Descargas">Downloads</a>
+          <a href="changelog/" data-es="Novedades">Changelog</a>
+          <a href="docs/" data-es="Docs">Docs</a>
+          <a href="privacy/" data-es="Privacidad">Privacy</a>
+          <a href="https://github.com/Lautaro005/opencue">GitHub</a>
+          <button class="lang" type="button" data-lang></button>
+        </nav>
+      </details>
     </div>
   </header>
-
-  <main>
-    <div class="hero-stage">
-      <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <canvas id="hero-canvas" aria-hidden="true"></canvas>
-      <div class="wrap hero">
-        <a class="pill" href="changelog/#v0.5.7"><span class="pill-dot"></span>New in 0.5.7 · llama.cpp models, brain folders in agents/ and safer vault access <span aria-hidden="true">→</span></a>
-        <span class="logo" data-avatar="bubble googly #2f86eb 72"></span>
-        <h1>Your own AI agents, <span class="grad">living on your desktop.</span></h1>
-        <p class="lead">Create agents with their own instructions, memory, inbox and computer. Share files, put them in group chats and let automations wake them up. Free, local-first, and you bring the model.</p>
-        <div class="actions">
-          <a class="btn primary" id="download-btn" href="#install">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>
-            <span id="download-label">Download OpenCue</span>
-          </a>
-          <a class="btn" href="docs/">Read the docs</a>
-        </div>
-        <div class="oneliner" id="hero-oneliner">
-          <code id="hero-cmd">curl -fsSL https://lautaro005.github.io/opencue/install.sh | sh</code>
-          <button class="copy" data-copy="#hero-cmd" aria-label="Copy command">Copy</button>
-        </div>
-        <p class="small-note" id="download-note">macOS · Linux · Windows — then run <code>opencue</code></p>
+  <main id="main">
+  <div class="hero">
+    <div class="wrap hero-copy">
+      <h1 data-es="Tus agentes ya están en su puesto">Your agents are already in place</h1>
+      <p class="lead" data-es="Agentes con memoria, correo y computadora propia, que viven en tu escritorio.">Agents with memory, email and a computer of their own, living on your desktop.</p>
+      <div class="get-it">
+        <div class="cmd" id="hero-oneliner"><code id="hero-cmd" tabindex="0">curl -fsSL https://lautaro005.github.io/opencue/install.sh | sh</code><button class="copy" type="button" data-copy="#hero-cmd" data-es="Copiar">Copy</button></div>
+        <a class="btn" id="download-btn" href="#install"><span id="download-label" data-es="Descargar">Download</span></a>
       </div>
     </div>
-
-    <div class="wrap">
-      <div class="window" aria-label="OpenCue app preview">
-        <div class="side">
-          <div class="dots"><i></i><i></i><i></i></div>
-          <div class="thread active"><span data-avatar="square googly #8e8e93 34"></span><div class="meta"><b>Assistant <span>2:05 PM</span></b><small>Here's the hearings sheet.</small></div></div>
-          <div class="thread"><span data-avatar="drop wink #f6ad2b 34"></span><div class="meta"><b>Reminders <span>1:33 PM</span></b><small>Three deadlines this week.</small></div></div>
-          <div class="thread"><span data-avatar="star googly #f7c32f 34"></span><div class="meta"><b>AI Research <span>10:28 AM</span></b><small>I'd test this idea before writing…</small></div></div>
-          <div class="thread"><span data-avatar="bubble curious #2f86eb 34"></span><div class="meta"><b>Dev Helper <span>10:27 AM</span></b><small>Today's notes are in your projects folder.</small></div></div>
-          <div class="thread"><span data-avatar="bot smile #34b27b 34"></span><div class="meta"><b>Finance <span>Yesterday</span></b><small>My two-year plan would keep…</small></div></div>
-          <div class="thread"><span data-avatar="heart dots #f04848 34"></span><div class="meta"><b>Research Assistant <span>Oct 2</span></b><small>The email wasn't sent: you declined.</small></div></div>
-        </div>
-        <div class="chat">
-          <div class="chat-head"><span data-avatar="square googly #8e8e93 26"></span>Assistant</div>
-          <div class="msgs">
-            <div class="bubble ag">I emailed Court 9 about the October 9 hearing, 1:00–1:30 PM, asking whether you and your two colleagues can attend.</div>
-            <div class="file-card me"><span class="file-ico">CSV</span><span><b>courts.csv</b><small>2 KB</small></span></div>
-            <div class="bubble me">send a reminder to every court in this sheet</div>
-            <div class="tool">✉️ <b>Sent 4 emails</b> courts 15, 2, 1 and 9</div>
-            <div class="event">✉️ Received an email ›</div>
-            <div class="bubble ag">Court 9 replied: the October 9 hearing is cancelled. I updated the sheet.</div>
-            <div class="file-card"><span class="file-ico">XLSX</span><span><b>hearings.xlsx</b><small>14 KB</small></span></div>
-          </div>
-          <div class="composer"><span>Message Assistant</span><span></span></div>
-        </div>
-      </div>
+    <div class="cast" id="cast">
+      <svg class="agent a1" viewBox="0 0 100 150" aria-hidden="true"><path class="body" d="M50 0C80 0 100 20 100 50V150H0V50C0 20 20 0 50 0Z" fill="#ffffff"/><circle cx="33" cy="50" r="13" fill="#fff"/><circle cx="67" cy="50" r="13" fill="#fff"/><g class="look iris"><circle cx="36" cy="52" r="5.5"/><circle cx="70" cy="52" r="5.5"/></g></svg>
+      <svg class="agent a2" viewBox="0 0 100 150" aria-hidden="true"><path class="body" d="M50 0C80 0 100 20 100 50V150H0V50C0 20 20 0 50 0Z" fill="#f2549f"/><circle cx="33" cy="50" r="13" fill="#fff"/><circle cx="67" cy="50" r="13" fill="#fff"/><g class="look iris"><circle cx="36" cy="52" r="5.5"/><circle cx="70" cy="52" r="5.5"/></g></svg>
+      <svg class="agent a3" viewBox="0 0 100 150" aria-hidden="true"><path class="body" d="M50 0C80 0 100 20 100 50V150H0V50C0 20 20 0 50 0Z" fill="#ffd21f"/><circle cx="33" cy="50" r="13" fill="#fff"/><circle cx="67" cy="50" r="13" fill="#fff"/><g class="look iris"><circle cx="36" cy="52" r="5.5"/><circle cx="70" cy="52" r="5.5"/></g></svg>
+      <svg class="agent a4" viewBox="0 0 100 150" aria-hidden="true"><path class="body" d="M50 0C80 0 100 20 100 50V150H0V50C0 20 20 0 50 0Z" fill="#17b877"/><circle cx="33" cy="50" r="13" fill="#fff"/><circle cx="67" cy="50" r="13" fill="#fff"/><g class="look iris"><circle cx="36" cy="52" r="5.5"/><circle cx="70" cy="52" r="5.5"/></g></svg>
+      <svg class="agent a5" viewBox="0 0 100 150" aria-hidden="true"><path class="body" d="M50 0C80 0 100 20 100 50V150H0V50C0 20 20 0 50 0Z" fill="#111111"/><circle cx="33" cy="50" r="13" fill="#fff"/><circle cx="67" cy="50" r="13" fill="#fff"/><g class="look iris"><circle cx="36" cy="52" r="5.5"/><circle cx="70" cy="52" r="5.5"/></g></svg>
+      <p class="say" data-es="Listo, te dejé el resumen en brain.">Done. I left the summary in brain.</p>
     </div>
+  </div>
 
-    <section>
+    <section class="shot-sec">
       <div class="wrap">
-        <div class="section-title">
-          <span class="kicker">Agents</span>
-          <h2>Everything an agent needs to get work done</h2>
-          <p>Each agent is a little coworker with a face, a job and the tools to do it.</p>
-        </div>
-        <div class="grid">
-          <div class="card"><span class="av" data-avatar="square googly #8e8e93 40"></span><h3>Instructions &amp; memory</h3><p>Tell each agent who it is. It remembers facts about you in plain Markdown files you can read and edit, plus a shared memory for all agents.</p></div>
-          <div class="card"><span class="av" data-avatar="cloud happy #5ec2f2 40"></span><h3>Group chats</h3><p>Put agents in a group, @mention who should answer and let them hand work to each other — with a turn limit so they don't run forever.</p></div>
-          <div class="card"><span class="av" data-avatar="ghost surprised #c084fc 40"></span><h3>Files, both ways</h3><p>Drop files into any chat. Agents see pictures, read documents from their workspace and send back reports and spreadsheets.</p></div>
-          <div class="card"><span class="av" data-avatar="drop wink #f6ad2b 40"></span><h3>Automations</h3><p>Wake an agent on a schedule, when new email arrives, from a local webhook or when someone writes in a group.</p></div>
-          <div class="card"><span class="av" data-avatar="heart dots #f04848 40"></span><h3>Its own inbox</h3><p>Connect any IMAP/SMTP account. Agents read, search and send — sending waits for your OK.</p></div>
-          <div class="card"><span class="av" data-avatar="bot smile #34b27b 40"></span><h3>A computer of its own</h3><p>A local VM you can watch live and that keeps its state in a folder you pick, Perplexity SPACE microVMs, VMPal machines, WSL or — with your approval — your own machine.</p></div>
-          <div class="card"><span class="av" data-avatar="hexagon stern #ff7a45 40"></span><h3>Apps &amp; MCP</h3><p>Plug in any MCP server, import your mcp.json, or connect Composio, Gmail, Drive, Notion, Trello, GitHub, Supabase, Vercel and Outlook from the catalog with one sign-in.</p></div>
-          <div class="card"><span class="av" data-avatar="star googly #f7c32f 40"></span><h3>Skills</h3><p>Reusable know-how in the Claude Code SKILL.md format. Write them, import them from a URL, or let agents save their own.</p></div>
-          <div class="card"><span class="av" data-avatar="flower sleepy #a78bfa 40"></span><h3>Voice</h3><p>Press the mic and talk. ElevenLabs turns your voice into text and reads the reply back in the voice you pick.</p></div>
+        <h2 class="h2" data-es="Les hablás como a cualquiera">You talk to them like you talk to anyone</h2>
+        <p class="sub" data-es="Un chat por agente, en una app de escritorio. Gratis, en tu computadora, y el modelo lo ponés vos.">One chat per agent, in a desktop app. Free, on your computer, and you bring the model.</p>
+        <figure>
+          <div class="shot">
+            <picture>
+              <source srcset="assets/shots/app-en-dark.webp" media="(prefers-color-scheme: dark)" data-es-srcset="assets/shots/app-es-dark.webp">
+              <img src="assets/shots/app-en.webp" data-es-src="assets/shots/app-es.webp" width="2400" height="1500" loading="lazy" alt="OpenCue: the list of agents on the left and a chat where one of them asks for permission to send an email." data-es-alt="OpenCue: la lista de agentes a la izquierda y un chat donde uno pide permiso para mandar un correo.">
+            </picture>
+          </div>
+          <figcaption data-es="La app real, con conversaciones de ejemplo.">The real app, with sample conversations.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="day">
+      <div class="wrap">
+        <h2 class="h2" data-es="La cara te dice qué está haciendo">The face tells you what it is doing</h2>
+        <div class="day-grid">
+          <div class="stage" data-mood="off" aria-hidden="true">
+          <svg class="agent" viewBox="0 0 100 150" aria-hidden="true"><path class="body" d="M50 0C80 0 100 20 100 50V150H0V50C0 20 20 0 50 0Z" fill="#ffd21f"/>
+            <g class="mood m-off" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"><path d="M22 50q11 8 22 0M56 50q11 8 22 0"/></g>
+            <g class="mood m-work"><circle cx="33" cy="50" r="14" fill="#fff"/><circle cx="67" cy="50" r="14" fill="#fff"/><g class="look iris"><circle cx="33" cy="54" r="6"/><circle cx="67" cy="54" r="6"/></g></g>
+            <g class="mood m-ask"><circle cx="33" cy="52" r="16" fill="#fff"/><circle cx="67" cy="52" r="16" fill="#fff"/><g class="iris"><circle cx="33" cy="50" r="7"/><circle cx="67" cy="50" r="7"/></g><path d="M20 28q12-9 23-3M80 28q-12-9-23-3" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/></g>
+            <g class="mood m-done" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"><path d="M22 54q11-14 22 0M56 54q11-14 22 0M40 74q10 8 20 0"/></g>
+          </svg>
+          </div>
+          <ol class="steps">
+            <li data-step="off"><h3 data-es="Fuera de turno">Off duty</h3><p data-es="Con los ojos cerrados. Guarda sus instrucciones y su memoria, y se despierta con un horario, cuando llega un correo, con un webhook local o si alguien escribe en el grupo.">Eyes closed. It keeps its instructions and its memory, and wakes up on a schedule, when an email arrives, from a local webhook or when someone writes in the group.</p></li>
+            <li data-step="work"><h3 data-es="Trabajando">Working</h3><p data-es="Los ojos van de un lado al otro: está leyendo. Busca en la web, abre archivos, redacta correos y corre comandos en su propia computadora, que podés mirar en vivo.">Its eyes go from side to side: it is reading. It searches the web, opens files, writes emails and runs commands on its own computer, which you can watch live.</p></li>
+            <li data-step="ask"><h3 data-es="Te necesita">It needs you</h3><p data-es="Te mira de frente y es lo único azul de la pantalla. Mandar un correo, borrar algo o tocar tu máquina espera tu permiso.">It looks straight at you, and it is the only blue thing on the screen. Sending an email, deleting something or touching your machine waits for your yes.</p></li>
+            <li data-step="done"><h3 data-es="Listo">Done</h3><p data-es="Te deja el informe, la planilla o la página en el chat, y se acuerda de lo que aprendió para la próxima.">It sends back the report, the spreadsheet or the page in the chat, and remembers what it learned for next time.</p></li>
+          </ol>
         </div>
       </div>
     </section>
 
-    <section class="soft">
+    <section>
       <div class="wrap">
-        <div class="section-title">
-          <span class="kicker">Models</span>
-          <h2>Bring your own model</h2>
-          <p>Use API keys, local models, or the Codex, Claude Code, Grok, Muse Code, Mistral Vibe and Antigravity CLIs you're already signed in to — now with OpenCue's tools through MCP.</p>
+        <h2 class="h2" data-es="Dale a cada uno un trabajo y con qué hacerlo">Give each one a job and the tools for it</h2>
+        <div class="roles">
+          <div class="role wide"><span data-avatar="cloud happy #5ec2f2 130"></span><h3 data-es="Chats grupales">Group chats</h3><p data-es="Juntá a varios agentes, mencioná con @ a quien tenga que responder y dejá que se pasen el trabajo. Con un límite de turnos, para que frenen. ¿Querés una segunda opinión? Convertí el grupo en un consejo que termina en un veredicto.">Put several agents in one room, @mention who should answer and let them hand work to each other. With a turn limit, so they stop. Need a second opinion? Turn the group into a council that ends in a verdict.</p></div>
+          <div class="role"><span data-avatar="square googly #8e8e93 68"></span><h3 data-es="Memoria que podés leer">Memory you can read</h3><p data-es="Lo que sabe de vos vive en archivos Markdown. Abrilos, corregilos o compartilos con todos los agentes.">What it knows about you lives in Markdown files. Open them, fix them, share them with every agent.</p></div>
+          <div class="role"><span data-avatar="ghost surprised #c084fc 68"></span><h3 data-es="Archivos, ida y vuelta">Files, both ways</h3><p data-es="Soltá lo que sea en el chat. Ve imágenes, lee documentos y devuelve informes y planillas.">Drop anything into the chat. It sees pictures, reads documents and sends back reports and spreadsheets.</p></div>
+          <div class="role"><span data-avatar="drop wink #f6ad2b 68"></span><h3 data-es="Automatizaciones">Automations</h3><p data-es="Un horario, un correo nuevo, un webhook o un mensaje en el grupo alcanzan para despertarlo.">A schedule, a new email, a webhook or a message in the group is enough to wake it.</p></div>
+          <div class="role"><span data-avatar="heart dots #f04848 68"></span><h3 data-es="Correo propio">Its own inbox</h3><p data-es="Conectá cualquier cuenta IMAP y SMTP. Lee, busca y redacta. Para enviar espera tu OK.">Connect any IMAP and SMTP account. It reads, searches and writes. Sending waits for your OK.</p></div>
+          <div class="role wide"><span data-avatar="bot smile #34b27b 130"></span><h3 data-es="Una computadora propia">A computer of its own</h3><p data-es="Una máquina virtual local que mirás en vivo y guarda su estado en la carpeta que elijas. O una microVM de Perplexity SPACE, una máquina de VMPal, WSL y, si vos lo permitís, tu propia computadora.">A local VM you watch live and that keeps its state in a folder you choose. Or a Perplexity SPACE microVM, a VMPal machine, WSL and, if you say so, your own computer.</p></div>
+          <div class="role"><span data-avatar="hexagon stern #ff7a45 68"></span><h3 data-es="Apps y MCP">Apps and MCP</h3><p data-es="Cualquier servidor MCP, tu mcp.json, o Composio, Gmail, Drive, Notion, Trello, GitHub, Supabase, Vercel y Outlook desde el catálogo.">Any MCP server, your mcp.json, or Composio, Gmail, Drive, Notion, Trello, GitHub, Supabase, Vercel and Outlook from the catalog.</p></div>
+          <div class="role"><span data-avatar="star googly #f7c32f 68"></span><h3 data-es="Skills">Skills</h3><p data-es="Saber hacer, en el formato SKILL.md de Claude Code. Escribilo, importalo de una URL o dejá que el agente guarde los suyos.">Know-how in the SKILL.md format of Claude Code. Write it, import it from a URL or let the agent save its own.</p></div>
+          <div class="role"><span data-avatar="flower sleepy #a78bfa 68"></span><h3 data-es="Voz">Voice</h3><p data-es="Tocá el micrófono y hablá. Contesta en voz alta con la voz que elijas, o podés llamarlo.">Press the mic and talk. It answers out loud in the voice you pick, or you can call it.</p></div>
+          <div class="role"><span data-avatar="bubble curious #1f6bff 68"></span><h3 data-es="Grupos de código">Coding groups</h3><p data-es="Un equipo sobre un repositorio, cada uno en su branch, con los cambios y los pull requests a la vista.">A team on one repository, each in its own branch, with changes and pull requests in view.</p></div>
         </div>
-        <div class="logos" role="list" aria-label="Supported model providers">
-          <span class="logo" role="listitem" title="OpenAI" aria-label="OpenAI"><img src="assets/providers/openai.webp" alt="" width="30" height="30" loading="lazy"><span class="sr-only">OpenAI</span></span>
-          <span class="logo" role="listitem" title="Anthropic" aria-label="Anthropic"><img src="assets/providers/anthropic.png" alt="" width="30" height="30" loading="lazy"><span class="sr-only">Anthropic</span></span>
-          <span class="logo" role="listitem" title="xAI Grok (API and CLI)" aria-label="xAI Grok (API and CLI)"><img src="assets/providers/grok.png" alt="" width="30" height="30" loading="lazy"><span class="sr-only">xAI Grok</span></span>
-          <span class="logo" role="listitem" title="Google Gemini" aria-label="Google Gemini"><img src="assets/providers/gemini.png" alt="" width="30" height="30" loading="lazy"><span class="sr-only">Google Gemini</span></span>
-          <span class="logo" role="listitem" title="Meta Muse (API and Muse Code)" aria-label="Meta Muse (API and Muse Code)"><img src="assets/providers/muse.png" alt="" width="30" height="30" loading="lazy"><span class="sr-only">Meta Muse (API and Muse Code)</span></span>
-          <span class="logo" role="listitem" title="Mistral (API and Vibe CLI)" aria-label="Mistral (API and Vibe CLI)"><img src="assets/providers/mistral.png" alt="" width="30" height="30" loading="lazy"><span class="sr-only">Mistral (API and Vibe CLI)</span></span>
-          <span class="logo" role="listitem" title="Groq" aria-label="Groq"><img src="assets/providers/groq.png" alt="" width="30" height="30" loading="lazy"><span class="sr-only">Groq</span></span>
-          <span class="logo" role="listitem" title="Google Antigravity (CLI)" aria-label="Google Antigravity (CLI)"><img src="assets/providers/antigravity.png" alt="" width="30" height="30" loading="lazy"><span class="sr-only">Google Antigravity (CLI)</span></span>
-          <span class="logo" role="listitem" title="OpenRouter" aria-label="OpenRouter"><img src="assets/providers/openrouter.svg" alt="" width="30" height="30" loading="lazy"><span class="sr-only">OpenRouter</span></span>
-          <span class="logo" role="listitem" title="Ollama (local and cloud)" aria-label="Ollama (local and cloud)"><img src="assets/providers/ollama.png" alt="" width="30" height="30" loading="lazy"><span class="sr-only">Ollama (local and cloud)</span></span>
-          <span class="logo" role="listitem" title="LM Studio" aria-label="LM Studio"><img src="assets/providers/lmstudio.png" alt="" width="30" height="30" loading="lazy"><span class="sr-only">LM Studio</span></span>
-          <span class="logo" role="listitem" title="llama.cpp" aria-label="llama.cpp"><img src="assets/providers/llamacpp.svg" alt="" width="30" height="30" loading="lazy"><span class="sr-only">llama.cpp</span></span>
-          <span class="logo" role="listitem" title="CheaperInference" aria-label="CheaperInference"><img src="assets/providers/cheaperinference.png" alt="" width="30" height="30" loading="lazy"><span class="sr-only">CheaperInference</span></span>
+      </div>
+    </section>
+
+    <section class="models">
+      <div class="wrap">
+        <div>
+          <h2 class="h2" data-es="El modelo lo ponés vos">You bring the model</h2>
+          <p class="sub" data-es="Una clave de API, un modelo en tu computadora, o los CLI de Codex, Claude Code, Grok, Muse Code, Mistral Vibe y Antigravity que ya usás. Reciben las herramientas de OpenCue por MCP.">An API key, a model on your computer, or the Codex, Claude Code, Grok, Muse Code, Mistral Vibe and Antigravity CLIs you already use. They get OpenCue’s tools through MCP.</p>
         </div>
+        <ul class="logos" aria-label="Supported model providers" data-es-label="Proveedores de modelos">
+          <li title="OpenAI"><img src="assets/providers/openai.webp" alt="OpenAI" width="40" height="40" loading="lazy"></li>
+          <li title="Anthropic"><img src="assets/providers/anthropic.png" alt="Anthropic" width="40" height="40" loading="lazy"></li>
+          <li title="xAI Grok"><img src="assets/providers/grok.png" alt="xAI Grok" width="40" height="40" loading="lazy"></li>
+          <li title="Google Gemini"><img src="assets/providers/gemini.png" alt="Google Gemini" width="40" height="40" loading="lazy"></li>
+          <li title="Meta Muse (API and Muse Code)"><img src="assets/providers/muse.png" alt="Meta Muse (API and Muse Code)" width="40" height="40" loading="lazy"></li>
+          <li title="Mistral (API and Vibe CLI)"><img src="assets/providers/mistral.png" alt="Mistral (API and Vibe CLI)" width="40" height="40" loading="lazy"></li>
+          <li title="Groq"><img src="assets/providers/groq.png" alt="Groq" width="40" height="40" loading="lazy"></li>
+          <li title="Google Antigravity (CLI)"><img src="assets/providers/antigravity.png" alt="Google Antigravity (CLI)" width="40" height="40" loading="lazy"></li>
+          <li title="OpenRouter"><img src="assets/providers/openrouter.svg" alt="OpenRouter" width="40" height="40" loading="lazy"></li>
+          <li title="Ollama (local and cloud)"><img src="assets/providers/ollama.png" alt="Ollama (local and cloud)" width="40" height="40" loading="lazy"></li>
+          <li title="LM Studio"><img src="assets/providers/lmstudio.png" alt="LM Studio" width="40" height="40" loading="lazy"></li>
+          <li title="llama.cpp"><img src="assets/providers/llamacpp.svg" alt="llama.cpp" width="40" height="40" loading="lazy"></li>
+          <li title="CheaperInference"><img src="assets/providers/cheaperinference.png" alt="CheaperInference" width="40" height="40" loading="lazy"></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2 class="h2" data-es="Trabajan con el resto del estudio">They work with the rest of the studio</h2>
+        <p class="sub" data-es="OpenCue encuentra las otras apps de AI WorkStudio en tu computadora y les da sus herramientas a los agentes. Ninguna es obligatoria.">OpenCue finds the other AI WorkStudio apps on your computer and gives their tools to your agents. None of them is required.</p>
+        <ul class="family-list">
+          <li><a href="https://github.com/Lautaro005/brain"><img src="assets/family/brain.png" alt="" width="52" height="52" loading="lazy"><h3>brain</h3><p data-es="Su cuaderno. Los agentes leen y escriben tu vault, buscan en tus fuentes y verifican datos.">Its notebook. Agents read and write your vault, search your sources and check facts.</p></a></li>
+          <li><a href="https://github.com/Lautaro005/lumina"><img src="assets/family/lumina.svg" alt="" width="52" height="52" loading="lazy"><h3>Lumina</h3><p data-es="Sus oídos. Los agentes buscan en tus reuniones, transcripciones y notas.">Its ears. Agents search your meetings, transcripts and notes.</p></a></li>
+          <li><a href="https://github.com/Lautaro005/openblocks"><img src="assets/family/openblocks.svg" alt="" width="52" height="52" loading="lazy"><h3>OpenBlocks</h3><p data-es="Su escritorio. Los agentes buscan, escriben y editan tus páginas, y podés deshacer cada cambio.">Its desk. Agents search, write and edit your pages, and you can undo each change.</p></a></li>
+          <li><a href="https://github.com/Lautaro005/workstudio"><img src="assets/family/workstudio.svg" alt="" width="52" height="52" loading="lazy"><h3>WorkStudio</h3><p data-es="El estudio. Una sola conexión que junta a todos.">The studio. One connection that brings all of them together.</p></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="yours">
+      <div class="wrap">
+        <h2 class="h2" data-es="Sin cuenta. Nada sale sin vos.">No account. Nothing leaves without you.</h2>
+        <dl>
+          <div><dt data-es="Pregunta antes de actuar">It asks before acting</dt><dd data-es="Los correos, los comandos en tu máquina, los borrados y los cambios en tus datos esperan tu aprobación, salvo que le des autonomía a un agente.">Emails, commands on your machine, deletions and changes to your data wait for your approval, unless you make an agent autonomous.</dd></div>
+          <div><dt data-es="Archivos comunes">Plain files</dt><dd data-es="Las instrucciones, la memoria y los skills son Markdown. Las claves quedan en un archivo privado y lo demás es una base SQLite en tu carpeta.">Instructions, memory and skills are Markdown. Keys stay in a private file and everything else is one SQLite database in your folder.</dd></div>
+          <div><dt data-es="Código a la vista, sin telemetría">Open code, no telemetry</dt><dd data-es="Está todo en &lt;a href=&quot;https://github.com/Lautaro005/opencue&quot;&gt;GitHub&lt;/a&gt; con licencia Apache-2.0 y Commons Clause: usalo, cambialo y compartilo, pero no lo vendas.">Everything is on <a href="https://github.com/Lautaro005/opencue">GitHub</a> under Apache-2.0 with the Commons Clause: use it, change it and share it, but do not sell it.</dd></div>
+        </dl>
       </div>
     </section>
 
     <section id="install">
       <div class="wrap">
-        <div class="section-title">
-          <span class="kicker">Install</span>
-          <h2>One line, then <code class="big">opencue</code></h2>
-          <p>Installs for your user — no admin rights — and keeps itself up to date with signed updates.</p>
-        </div>
+        <h2 class="h2" data-es="Una línea y ya están en casa">One line and they are home</h2>
+        <p class="sub" data-es="Se instala para tu usuario, sin permisos de administrador, y se actualiza sola con versiones firmadas.">It installs for your user, without admin rights, and keeps itself up to date with signed updates.</p>
         <div class="install">
-          <div class="tabs" role="tablist" aria-label="Operating system">
-            <button role="tab" data-os="mac" aria-selected="false">macOS</button>
-            <button role="tab" data-os="windows" aria-selected="false">Windows</button>
-            <button role="tab" data-os="linux" aria-selected="false">Linux</button>
+          <div class="tabs" role="tablist" aria-label="Operating system" data-es-label="Sistema operativo">
+            <button role="tab" type="button" id="tab-mac" aria-controls="panel-mac" data-os="mac" aria-selected="true">macOS</button>
+            <button role="tab" type="button" id="tab-windows" aria-controls="panel-windows" data-os="windows" aria-selected="false">Windows</button>
+            <button role="tab" type="button" id="tab-linux" aria-controls="panel-linux" data-os="linux" aria-selected="false">Linux</button>
           </div>
-          <div class="tab-panel" data-panel="mac">
-            <p class="step"><span>1</span>Open Terminal and run:</p>
-            <div class="term"><code id="cmd-mac">curl -fsSL https://lautaro005.github.io/opencue/install.sh | sh</code><button class="copy" data-copy="#cmd-mac">Copy</button></div>
-            <p class="step"><span>2</span>Start it from Applications or type <code>opencue</code>.</p>
-            <p class="alt">Or download the <a data-asset="dmg" href="https://github.com/Lautaro005/opencue/releases/latest">.dmg</a> (Apple silicon and Intel). It isn't notarized yet, so the first time macOS blocks it: open <b>System Settings → Privacy &amp; Security</b> and choose <b>Open Anyway</b>. The terminal install doesn't need this.</p>
+          <div class="tab-panel" role="tabpanel" id="panel-mac" aria-labelledby="tab-mac" data-panel="mac">
+            <p class="step" data-es="Abrí la Terminal y corré:">Open Terminal and run:</p>
+            <div class="term"><code id="cmd-mac" tabindex="0">curl -fsSL https://lautaro005.github.io/opencue/install.sh | sh</code><button class="copy" type="button" data-copy="#cmd-mac" data-es="Copiar">Copy</button></div>
+            <p class="step" data-es="Después abrila desde Aplicaciones o escribí &lt;code&gt;opencue&lt;/code&gt;.">Then start it from Applications or type <code>opencue</code>.</p>
+            <p class="alt" data-es="O descargá el &lt;a data-asset=&quot;dmg&quot; href=&quot;https://github.com/Lautaro005/opencue/releases/latest&quot;&gt;.dmg&lt;/a&gt; (Apple silicon e Intel). Todavía no está notarizado, así que macOS lo bloquea la primera vez: abrí &lt;b&gt;Ajustes del Sistema, Privacidad y seguridad&lt;/b&gt; y elegí &lt;b&gt;Abrir igualmente&lt;/b&gt;. Con la terminal no hace falta.">Or download the <a data-asset="dmg" href="https://github.com/Lautaro005/opencue/releases/latest">.dmg</a> (Apple silicon and Intel). It isn't notarized yet, so the first time macOS blocks it: open <b>System Settings, Privacy &amp; Security</b> and choose <b>Open Anyway</b>. The terminal install doesn't need this.</p>
           </div>
-          <div class="tab-panel" data-panel="windows" hidden>
-            <p class="step"><span>1</span>Open PowerShell and run:</p>
-            <div class="term"><code id="cmd-win">irm https://lautaro005.github.io/opencue/install.ps1 | iex</code><button class="copy" data-copy="#cmd-win">Copy</button></div>
-            <p class="step"><span>2</span>Start it from the Start menu or type <code>opencue</code>.</p>
-            <p class="alt">Or download the <a data-asset="exe" href="https://github.com/Lautaro005/opencue/releases/latest">installer (.exe)</a> or <a data-asset="msi" href="https://github.com/Lautaro005/opencue/releases/latest">.msi</a>. SmartScreen may warn about an unknown publisher: choose <b>More info → Run anyway</b>.</p>
+          <div class="tab-panel" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" data-panel="windows" hidden>
+            <p class="step" data-es="Abrí PowerShell y corré:">Open PowerShell and run:</p>
+            <div class="term"><code id="cmd-win" tabindex="0">irm https://lautaro005.github.io/opencue/install.ps1 | iex</code><button class="copy" type="button" data-copy="#cmd-win" data-es="Copiar">Copy</button></div>
+            <p class="step" data-es="Después abrila desde el menú Inicio o escribí &lt;code&gt;opencue&lt;/code&gt;.">Then start it from the Start menu or type <code>opencue</code>.</p>
+            <p class="alt" data-es="O descargá el &lt;a data-asset=&quot;exe&quot; href=&quot;https://github.com/Lautaro005/opencue/releases/latest&quot;&gt;instalador (.exe)&lt;/a&gt; o el &lt;a data-asset=&quot;msi&quot; href=&quot;https://github.com/Lautaro005/opencue/releases/latest&quot;&gt;.msi&lt;/a&gt;. SmartScreen puede avisar que no conoce al editor: elegí &lt;b&gt;Más información&lt;/b&gt; y &lt;b&gt;Ejecutar de todas formas&lt;/b&gt;.">Or download the <a data-asset="exe" href="https://github.com/Lautaro005/opencue/releases/latest">installer (.exe)</a> or <a data-asset="msi" href="https://github.com/Lautaro005/opencue/releases/latest">.msi</a>. SmartScreen may warn about an unknown publisher: choose <b>More info</b> and <b>Run anyway</b>.</p>
           </div>
-          <div class="tab-panel" data-panel="linux" hidden>
-            <p class="step"><span>1</span>Open a terminal and run:</p>
-            <div class="term"><code id="cmd-linux">curl -fsSL https://lautaro005.github.io/opencue/install.sh | sh</code><button class="copy" data-copy="#cmd-linux">Copy</button></div>
-            <p class="step"><span>2</span>Start it from your app menu or type <code>opencue</code>.</p>
-            <p class="alt">Or download the <a data-asset="appimage" href="https://github.com/Lautaro005/opencue/releases/latest">AppImage</a>, <a data-asset="deb" href="https://github.com/Lautaro005/opencue/releases/latest">.deb</a> or <a data-asset="rpm" href="https://github.com/Lautaro005/opencue/releases/latest">.rpm</a> (x86-64). Needs WebKitGTK 4.1, which current distributions ship.</p>
+          <div class="tab-panel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" data-panel="linux" hidden>
+            <p class="step" data-es="Abrí una terminal y corré:">Open a terminal and run:</p>
+            <div class="term"><code id="cmd-linux" tabindex="0">curl -fsSL https://lautaro005.github.io/opencue/install.sh | sh</code><button class="copy" type="button" data-copy="#cmd-linux" data-es="Copiar">Copy</button></div>
+            <p class="step" data-es="Después abrila desde el menú de apps o escribí &lt;code&gt;opencue&lt;/code&gt;.">Then start it from your app menu or type <code>opencue</code>.</p>
+            <p class="alt" data-es="O descargá el &lt;a data-asset=&quot;appimage&quot; href=&quot;https://github.com/Lautaro005/opencue/releases/latest&quot;&gt;AppImage&lt;/a&gt;, el &lt;a data-asset=&quot;deb&quot; href=&quot;https://github.com/Lautaro005/opencue/releases/latest&quot;&gt;.deb&lt;/a&gt; o el &lt;a data-asset=&quot;rpm&quot; href=&quot;https://github.com/Lautaro005/opencue/releases/latest&quot;&gt;.rpm&lt;/a&gt; (x86-64). Necesita WebKitGTK 4.1, que ya traen las distribuciones actuales.">Or download the <a data-asset="appimage" href="https://github.com/Lautaro005/opencue/releases/latest">AppImage</a>, <a data-asset="deb" href="https://github.com/Lautaro005/opencue/releases/latest">.deb</a> or <a data-asset="rpm" href="https://github.com/Lautaro005/opencue/releases/latest">.rpm</a> (x86-64). Needs WebKitGTK 4.1, which current distributions ship.</p>
           </div>
-          <p class="install-foot" id="release-line">Latest release on <a href="https://github.com/Lautaro005/opencue/releases/latest">GitHub</a> · <a href="docs/#install">all install options</a></p>
+          <p class="install-foot" id="release-line" data-es="Última versión en &lt;a href=&quot;https://github.com/Lautaro005/opencue/releases/latest&quot;&gt;GitHub&lt;/a&gt; · &lt;a href=&quot;docs/#install&quot;&gt;todas las opciones&lt;/a&gt;">Latest release on <a href="https://github.com/Lautaro005/opencue/releases/latest">GitHub</a> · <a href="docs/#install">all install options</a></p>
         </div>
       </div>
     </section>
 
-    <section class="soft">
+    <section class="faq">
       <div class="wrap">
-        <div class="section-title">
-          <span class="kicker">Privacy</span>
-          <h2>Local-first, on purpose</h2>
-          <p>No account, no telemetry. Your chats, files, memory and settings stay on your computer; keys stay in a private file.</p>
-        </div>
-        <div class="grid">
-          <div class="card"><h3>Ask before acting</h3><p>Emails, commands on your machine, deletions and data-changing tools wait for your approval unless you make an agent autonomous.</p></div>
-          <div class="card"><h3>Plain files</h3><p>Instructions, memory and skills are Markdown. Shared files are regular files. Everything else is one SQLite database in your data folder.</p></div>
-          <div class="card"><h3>Source available</h3><p>The code is on GitHub under Apache-2.0 with the Commons Clause: free to use, modify and share — just not to sell.</p></div>
+        <h2 class="h2" data-es="Antes de que preguntes">Before you ask</h2>
+        <div>
+          <details><summary><span data-es="¿De verdad es gratis?">Is it really free?</span></summary><p data-es="Sí. Pagás solo la API del modelo que elijas, o nada si usás modelos locales. La licencia te deja usar, cambiar y compartir OpenCue, pero no venderlo.">Yes. You pay only for the model API you choose, or nothing with local models. The license lets you use, change and share OpenCue, but not sell it.</p></details>
+          <details><summary><span data-es="¿Es seguro que un agente corra comandos?">Is it safe to let agents run commands?</span></summary><p data-es="Conviene Docker o SPACE: están aislados de tus archivos. En tu propia computadora, dejá que el agente pregunte antes y leé cada comando. Los problemas se avisan por la &lt;a href=&quot;https://github.com/Lautaro005/opencue/security/policy&quot;&gt;política de seguridad&lt;/a&gt;.">Prefer Docker or SPACE: they are isolated from your files. On your own computer, keep the agent asking first and read each command before you allow it. Report problems through the <a href="https://github.com/Lautaro005/opencue/security/policy">security policy</a>.</p></details>
+          <details><summary><span data-es="¿Tiene número de teléfono o pagos?">Does it have a phone number or payments?</span></summary><p data-es="No, a propósito: ni teléfono, ni billetera, ni pagos.">No, on purpose: no phone, wallet or payments.</p></details>
+          <details><summary><span data-es="Algo se rompió. ¿Qué hago?">Something broke. What do I do?</span></summary><p data-es="Abrí un &lt;a href=&quot;https://github.com/Lautaro005/opencue/issues&quot;&gt;issue en GitHub&lt;/a&gt; con tu sistema, tu versión (Ajustes, Acerca de) y los pasos para repetirlo.">Open an <a href="https://github.com/Lautaro005/opencue/issues">issue on GitHub</a> with your system, your version (Settings, About) and the steps to repeat it.</p></details>
         </div>
       </div>
     </section>
 
-    <section class="cta">
-      <div class="wrap">
-        <div class="cta-card">
-          <div class="cta-faces"><span data-avatar="drop wink #f6ad2b 44"></span><span data-avatar="bubble googly #2f86eb 52"></span><span data-avatar="heart dots #f04848 44"></span></div>
-          <h2>Meet your agents.</h2>
-          <p>macOS, Linux and Windows. Free forever.</p>
-          <div class="actions">
-            <a class="btn primary light" href="#install">Get OpenCue</a>
-            <a class="btn ghost" href="https://github.com/Lautaro005/opencue">View on GitHub</a>
-          </div>
-        </div>
-      </div>
+    <section class="bye">
+      <div class="wrap"><h2 class="h2" data-es="Andá a conocerlos">Go meet them</h2><a class="btn" href="#install" data-es="Instalar">Install</a></div>
+      <div class="row-of" aria-hidden="true"><svg class="agent " viewBox="0 0 100 150" aria-hidden="true"><path class="body" d="M50 0C80 0 100 20 100 50V150H0V50C0 20 20 0 50 0Z" fill="#17b877"/><circle cx="33" cy="50" r="13" fill="#fff"/><circle cx="67" cy="50" r="13" fill="#fff"/><g class="look iris"><circle cx="36" cy="52" r="5.5"/><circle cx="70" cy="52" r="5.5"/></g></svg><svg class="agent " viewBox="0 0 100 150" aria-hidden="true"><path class="body" d="M50 0C80 0 100 20 100 50V150H0V50C0 20 20 0 50 0Z" fill="#ffffff"/><circle cx="33" cy="50" r="13" fill="#fff"/><circle cx="67" cy="50" r="13" fill="#fff"/><g class="look iris"><circle cx="36" cy="52" r="5.5"/><circle cx="70" cy="52" r="5.5"/></g></svg><svg class="agent " viewBox="0 0 100 150" aria-hidden="true"><path class="body" d="M50 0C80 0 100 20 100 50V150H0V50C0 20 20 0 50 0Z" fill="#ffd21f"/><circle cx="33" cy="50" r="13" fill="#fff"/><circle cx="67" cy="50" r="13" fill="#fff"/><g class="look iris"><circle cx="36" cy="52" r="5.5"/><circle cx="70" cy="52" r="5.5"/></g></svg><svg class="agent " viewBox="0 0 100 150" aria-hidden="true"><path class="body" d="M50 0C80 0 100 20 100 50V150H0V50C0 20 20 0 50 0Z" fill="#111111"/><circle cx="33" cy="50" r="13" fill="#fff"/><circle cx="67" cy="50" r="13" fill="#fff"/><g class="look iris"><circle cx="36" cy="52" r="5.5"/><circle cx="70" cy="52" r="5.5"/></g></svg><svg class="agent " viewBox="0 0 100 150" aria-hidden="true"><path class="body" d="M50 0C80 0 100 20 100 50V150H0V50C0 20 20 0 50 0Z" fill="#f2549f"/><circle cx="33" cy="50" r="13" fill="#fff"/><circle cx="67" cy="50" r="13" fill="#fff"/><g class="look iris"><circle cx="36" cy="52" r="5.5"/><circle cx="70" cy="52" r="5.5"/></g></svg></div>
     </section>
   </main>
 
-  <footer>
+  <footer class="foot">
     <div class="wrap">
       <span>© 2026 OpenCue · Apache-2.0 + Commons Clause</span>
-      <nav>
+      <nav aria-label="Footer" data-es-label="Pie">
         <a href="docs/">Docs</a>
-        <a href="changelog/">Changelog</a>
-        <a href="privacy/">Privacy</a>
+        <a href="changelog/" data-es="Novedades">Changelog</a>
+        <a href="privacy/" data-es="Privacidad">Privacy</a>
         <a href="llms.txt">llms.txt</a>
-        <a href="https://github.com/Lautaro005/opencue/security/policy">Security</a>
+        <a href="https://github.com/Lautaro005/opencue/security/policy" data-es="Seguridad">Security</a>
         <a href="https://github.com/Lautaro005/opencue">GitHub</a>
       </nav>
     </div>
   </footer>
   <script src="assets/avatars.js"></script>
+  <script src="assets/site.js"></script>
   <script src="assets/download.js"></script>
-  <script type="module" src="assets/hero.js"></script>
 </body>
 </html>

@@ -74,7 +74,7 @@ function McpServers() {
   return (
     <>
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-[12.5px] font-semibold tracking-wide text-muted uppercase">{t("settings.apps.mcp")}</h3>
+        <h2 className="text-note font-semibold text-muted">{t("settings.apps.mcp")}</h2>
         <div className="flex gap-1.5">
           <Button size="sm" onClick={() => setMode("stdio")}>
             <TerminalSquare size={13} /> {t("settings.apps.addLocal")}
@@ -91,9 +91,9 @@ function McpServers() {
       {mode && <ServerForm mode={mode} onDone={() => (setMode(null), load())} />}
 
       {servers.length === 0 && !mode ? (
-        <div className="rounded-xl border border-dashed border-line-strong px-4 py-8 text-center text-[13px] text-muted">
+        <div className="rounded-xl border-[1.5px] border-dashed border-line-strong px-4 py-8 text-center text-ui text-muted">
           {t("settings.apps.empty")}{" "}
-          <button className="text-accent hover:underline" onClick={() => setMode("paste")}>
+          <button className="text-ink underline underline-offset-3 decoration-line-strong hover:decoration-current" onClick={() => setMode("paste")}>
             {t("settings.apps.pasteJson")}
           </button>
         </div>
@@ -105,32 +105,32 @@ function McpServers() {
             return (
               <div key={s.id} className="surface rounded-2xl px-4 py-3">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-9 items-center justify-center rounded-xl border border-line bg-sidebar text-muted">{s.transport === "http" ? <Globe size={15} /> : <Plug size={15} />}</span>
+                  <span className="flex size-9 items-center justify-center rounded-xl border-[1.5px] border-edge bg-sidebar text-muted">{s.transport === "http" ? <Globe size={15} /> : <Plug size={15} />}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[13.5px] font-medium">{s.name}</span>
+                      <span className="text-ui font-medium">{s.name}</span>
                       <Badge tone={state === "ready" ? "success" : state === "error" ? "danger" : "neutral"}>
                         <span className={cx("size-1.5 rounded-full", state === "ready" ? "bg-success" : state === "error" ? "bg-danger" : state === "connecting" ? "bg-warning" : "bg-faint")} />
                         {t(`settings.apps.state.${state}`)}
                       </Badge>
-                      {state === "ready" && <span className="text-[11.5px] text-faint">{t("settings.apps.tools", { n: st!.tools.length })}</span>}
+                      {state === "ready" && <span className="text-micro text-faint">{t("settings.apps.tools", { n: st!.tools.length })}</span>}
                     </div>
-                    <div className="selectable truncate font-mono text-[11.5px] text-muted">{s.transport === "http" ? s.url : [s.command, ...s.args].join(" ")}</div>
+                    <div className="selectable truncate font-mono text-micro text-muted">{s.transport === "http" ? s.url : [s.command, ...s.args].join(" ")}</div>
                   </div>
                   <Toggle checked={s.enabled} onChange={(v) => void api.saveMcpServer({ ...s, enabled: v }).then(load)} label={s.name} />
                   <button onClick={() => void api.deleteMcpServer(s.id).then(load)} className="text-faint hover:text-danger" aria-label={t("common.delete")}>
                     <Trash2 size={15} />
                   </button>
                 </div>
-                {st?.error && <p className="selectable mt-2 line-clamp-3 rounded-lg bg-danger-soft px-2.5 py-1.5 text-[12px] text-danger">{st.error}</p>}
+                {st?.error && <p className="selectable mt-2 line-clamp-3 rounded-lg bg-danger-soft px-2.5 py-1.5 text-note text-danger">{st.error}</p>}
                 {state === "ready" && st!.tools.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {st!.tools.slice(0, 14).map((tool) => (
-                      <span key={tool} className="rounded-md bg-hover px-1.5 py-0.5 font-mono text-[11px] text-muted">
+                      <span key={tool} className="rounded-md bg-hover px-1.5 py-0.5 font-mono text-micro text-muted">
                         {tool}
                       </span>
                     ))}
-                    {st!.tools.length > 14 && <span className="px-1 text-[11px] text-faint">+{st!.tools.length - 14}</span>}
+                    {st!.tools.length > 14 && <span className="px-1 text-micro text-faint">+{st!.tools.length - 14}</span>}
                   </div>
                 )}
               </div>
@@ -181,7 +181,7 @@ function ServerForm({ mode, onDone }: { mode: Exclude<Mode, null>; onDone: () =>
   return (
     <div className="animate-pop mb-4 space-y-3 rounded-xl border border-line-strong p-4">
       {mode === "paste" ? (
-        <Textarea value={json} onChange={(e) => setJson(e.target.value)} rows={8} placeholder={t("settings.apps.pastePlaceholder")} className="font-mono text-[12px]" />
+        <Textarea value={json} onChange={(e) => setJson(e.target.value)} rows={8} placeholder={t("settings.apps.pastePlaceholder")} className="font-mono text-note" />
       ) : (
         <>
           <Field label={t("settings.apps.name")}>
@@ -193,10 +193,10 @@ function ServerForm({ mode, onDone }: { mode: Exclude<Mode, null>; onDone: () =>
                 <Input value={command} onChange={(e) => setCommand(e.target.value)} className="font-mono" />
               </Field>
               <Field label={t("settings.apps.args")}>
-                <Textarea value={args} onChange={(e) => setArgs(e.target.value)} rows={3} className="font-mono text-[12px]" placeholder={"-y\n@modelcontextprotocol/server-filesystem\n/home/me/Documents"} />
+                <Textarea value={args} onChange={(e) => setArgs(e.target.value)} rows={3} className="font-mono text-note" placeholder={"-y\n@modelcontextprotocol/server-filesystem\n/home/me/Documents"} />
               </Field>
               <Field label={t("settings.apps.env")}>
-                <Textarea value={env} onChange={(e) => setEnv(e.target.value)} rows={2} className="font-mono text-[12px]" placeholder="API_TOKEN=…" />
+                <Textarea value={env} onChange={(e) => setEnv(e.target.value)} rows={2} className="font-mono text-note" placeholder="API_TOKEN=…" />
               </Field>
             </>
           ) : (
@@ -205,7 +205,7 @@ function ServerForm({ mode, onDone }: { mode: Exclude<Mode, null>; onDone: () =>
                 <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/mcp" className="font-mono" />
               </Field>
               <Field label={t("settings.apps.headers")}>
-                <Textarea value={headers} onChange={(e) => setHeaders(e.target.value)} rows={2} className="font-mono text-[12px]" placeholder="Authorization: Bearer …" />
+                <Textarea value={headers} onChange={(e) => setHeaders(e.target.value)} rows={2} className="font-mono text-note" placeholder="Authorization: Bearer …" />
               </Field>
             </>
           )}

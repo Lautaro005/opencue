@@ -81,7 +81,7 @@ export function SearchDialog() {
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-[var(--overlay)] px-6 pt-[14vh]" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-      <div role="dialog" aria-label={t("search.title")} className="animate-pop w-full max-w-[600px] overflow-hidden rounded-2xl border border-line bg-panel shadow-pop">
+      <div role="dialog" aria-label={t("search.title")} className="animate-pop w-full max-w-[600px] overflow-hidden rounded-2xl border-[1.5px] border-edge bg-panel shadow-pop">
         <div className="flex items-center gap-3 px-4 py-3">
           <Search size={18} className="shrink-0 text-muted" />
           <input
@@ -100,13 +100,13 @@ export function SearchDialog() {
             }}
             placeholder={t("search.placeholder")}
             spellCheck={false}
-            className="min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-faint"
+            className="min-w-0 flex-1 bg-transparent text-lead outline-none placeholder:text-faint"
           />
           {busy && <Spinner size={15} />}
         </div>
         {query.trim() && (
           <ul className="max-h-[52vh] overflow-y-auto border-t border-line p-1.5">
-            {hits.length === 0 && !busy && <li className="px-3 py-6 text-center text-[13px] text-muted">{t("search.none")}</li>}
+            {hits.length === 0 && !busy && <li className="px-3 py-6 text-center text-ui text-muted">{t("search.none")}</li>}
             {hits.map((h, i) => {
               const th = byThread[h.thread_id];
               const who = h.role === "user" ? t("search.you") : h.agent_id ? agents[h.agent_id]?.name : "";
@@ -118,10 +118,10 @@ export function SearchDialog() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline gap-2">
-                        <span className="truncate text-[13.5px] font-medium">{th?.name ?? "—"}</span>
-                        <span className="shrink-0 text-[11px] text-faint">{new Date(h.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
+                        <span className="truncate text-ui font-medium">{th?.name ?? "—"}</span>
+                        <span className="shrink-0 text-micro text-faint">{new Date(h.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
                       </span>
-                      <span className="line-clamp-2 block text-[12.5px] leading-snug text-muted">
+                      <span className="line-clamp-2 block text-note leading-snug text-muted">
                         {who && <span className="font-medium text-ink/80">{who}: </span>}
                         <Snippet text={h.content} query={query.trim()} />
                       </span>

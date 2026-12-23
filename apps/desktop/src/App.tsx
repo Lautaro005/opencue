@@ -101,7 +101,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-full">
+    <div className="relative flex h-full">
       <Sidebar />
       {term ? <TerminalView key={term.id} info={term} /> : <ChatView />}
       {panel === "profile" && agent && <AgentProfile key={selected} agent={agent} />}
@@ -121,7 +121,7 @@ export default function App() {
       <SearchDialog />
       <CallWindow />
       {toast && (
-        <div role="status" className="animate-pop fixed bottom-24 left-1/2 z-[60] flex max-w-[560px] -translate-x-1/2 items-start gap-3 rounded-xl border border-line bg-elevated px-4 py-2.5 text-[13px] shadow-pop">
+        <div role="status" className="animate-pop fixed bottom-24 left-1/2 z-[60] flex max-w-[560px] -translate-x-1/2 items-start gap-3 rounded-xl border-[1.5px] border-edge bg-elevated px-4 py-2.5 text-ui shadow-pop">
           <span className="selectable line-clamp-4 flex-1">{toast}</span>
           <button onClick={() => useStore.setState({ toast: null })} className="text-faint hover:text-ink" aria-label="Dismiss">
             <X size={14} />

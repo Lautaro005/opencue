@@ -32,7 +32,7 @@ export function FloatApp() {
       {f.kind === "computer" ? agent && <ComputerPanel agent={agent} /> : <ArtifactPanel />}
       <ConfirmHost />
       <TooltipHost />
-      {toast && <div role="status" className="fixed bottom-4 left-1/2 z-[60] max-w-[90%] -translate-x-1/2 rounded-xl border border-line bg-elevated px-4 py-2 text-[13px] shadow-pop">{toast}</div>}
+      {toast && <div role="status" className="fixed bottom-4 left-1/2 z-[60] max-w-[90%] -translate-x-1/2 rounded-xl border-[1.5px] border-edge bg-elevated px-4 py-2 text-ui shadow-pop">{toast}</div>}
     </div>
   );
 }

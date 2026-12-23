@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { useTranslation } from "react-i18next";
 import { api } from "../../lib/api";
 import { useStore } from "../../lib/store";
@@ -8,8 +9,14 @@ import { frameBase } from "../panel/ArtifactPanel";
 import { SlidersHorizontal, Undo2 } from "lucide-react";
 import { Button } from "../ui";
 import { CustomizeDashboard } from "./CustomizeDashboard";
+import { AvatarView } from "../AvatarView";
+import archivoUrl from "@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url";
 
 const REFRESH_MS = 5000;
+
+/** The page has no network access, so its letter travels as a message. Read once per launch. */
+let font: Promise<ArrayBuffer> | null = null;
+const loadFont = () => (font ??= fetch(archivoUrl).then((r) => r.arrayBuffer()));
 
 /**
  * The home screen. The page is HTML (the built-in one, or one the user's agent wrote with
@@ -48,9 +55,27 @@ export function Dashboard() {
   const push = useCallback(() => {
     const d = data.current;
     if (!d) return;
+    // The page draws each agent with its face, and the face says what it is doing.
+    const st = useStore.getState();
+    const asking = new Set([...Object.values(st.questions), ...Object.values(st.approvals)].map((q) => q.agent_id));
+    const list = d.agents.list.map((a) => {
+      const needs_you = asking.has(a.id);
+      return { ...a, needs_you, svg: renderToStaticMarkup(<AvatarView avatar={a.avatar} size={84} mood={needs_you ? "waiting" : a.busy ? "working" : undefined} />) };
+    });
     const dark = document.documentElement.classList.contains("dark");
-    frame.current?.contentWindow?.postMessage({ type: "opencue:data", data: { ...d, theme: dark ? "dark" : "light", lang } }, "*");
+    frame.current?.contentWindow?.postMessage({ type: "opencue:data", data: { ...d, agents: { ...d.agents, list }, theme: dark ? "dark" : "light", lang } }, "*");
   }, [lang]);
+
+  const sendFont = useCallback(() => {
+    void loadFont()
+      .then((data) => frame.current?.contentWindow?.postMessage({ type: "opencue:font", family: "Archivo", data }, "*"))
+      .catch(() => {});
+  }, []);
+
+  // Someone asks for you, or gets the answer: show it at once.
+  const questions = useStore((s) => s.questions);
+  const approvals = useStore((s) => s.approvals);
+  useEffect(push, [push, questions, approvals]);
 
   // The language can change in Settings while the page is open.
   useEffect(push, [push]);
@@ -84,12 +109,15 @@ export function Dashboard() {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
       const m = e.data as { type?: string; agent_id?: string };
-      if (m?.type === "opencue:ready") void refresh();
+      if (m?.type === "opencue:ready") {
+        sendFont();
+        void refresh();
+      }
       if (m?.type === "opencue:open" && typeof m.agent_id === "string" && useStore.getState().threads.some((th) => th.id === m.agent_id)) select(m.agent_id);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [refresh, select]);
+  }, [refresh, select, sendFont]);
 
   // The theme can change while the page is open.
   useEffect(() => {
@@ -101,10 +129,10 @@ export function Dashboard() {
   if (!hasAgents) {
     return (
       <main className="flex flex-1 flex-col items-center justify-center gap-3 bg-bg text-center" data-tauri-drag-region>
-        <Logo size={48} />
-        <h1 className="text-[19px] font-semibold tracking-tight">{t("chat.selectTitle")}</h1>
-        <p className="max-w-xs text-[13.5px] text-muted">{t("chat.selectHint")}</p>
-        <button onClick={() => setDialog("create-agent")} className="mt-1 rounded-lg btn-primary px-3.5 py-1.5 text-[13px] font-medium text-white">
+        <Logo size={128} />
+        <h1 className="text-hero display">{t("chat.selectTitle")}</h1>
+        <p className="max-w-xs text-read text-muted">{t("chat.selectHint")}</p>
+        <button onClick={() => setDialog("create-agent")} className="mt-1 rounded-full btn-primary px-3.5 py-1.5 text-ui font-medium">
           {t("sidebar.createAgent")}
         </button>
       </main>
@@ -113,8 +141,8 @@ export function Dashboard() {
 
   return (
     <main className="flex min-w-0 flex-1 flex-col bg-bg">
-      <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line px-4" data-tauri-drag-region>
-        <h1 className="flex-1 text-[14px] font-semibold" data-tauri-drag-region>
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4" data-tauri-drag-region>
+        <h1 className="flex-1 text-read font-semibold" data-tauri-drag-region>
           {t("dashboard.title")}
         </h1>
         {canUndo && (
@@ -133,7 +161,10 @@ export function Dashboard() {
           ref={frame}
           title={t("dashboard.title")}
           sandbox="allow-scripts"
-          onLoad={push}
+          onLoad={() => {
+            sendFont();
+            push();
+          }}
           {...(base ? { src: `${base}/dashboard?v=${nonce}` } : { srcDoc })}
           className="min-h-0 w-full flex-1 border-0 bg-bg"
         />

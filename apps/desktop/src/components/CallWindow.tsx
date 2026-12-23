@@ -80,7 +80,7 @@ function CallView({ agentId, threadId }: { agentId: string; threadId: string }) 
       role="dialog"
       aria-label={t("call.title", { name: agent.name })}
       style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
-      className="animate-pop fixed right-6 bottom-6 z-[80] flex h-[min(700px,calc(100vh-48px))] w-[360px] flex-col overflow-hidden rounded-[42px] border-[7px] border-[#1c1d21] bg-gradient-to-b from-[#26334d] via-[#1b2236] to-[#11131c] text-white shadow-pop"
+      className="animate-pop fixed right-6 bottom-6 z-[80] flex h-[min(700px,calc(100vh-48px))] w-[360px] flex-col overflow-hidden rounded-[40px] border-[6px] border-[#111] bg-brand text-white shadow-pop"
     >
       <div
         className="flex h-9 shrink-0 cursor-grab items-start justify-center active:cursor-grabbing"
@@ -91,24 +91,24 @@ function CallView({ agentId, threadId }: { agentId: string; threadId: string }) 
         onPointerMove={(e) => drag.current && setPos({ x: drag.current.px + e.clientX - drag.current.x, y: drag.current.py + e.clientY - drag.current.y })}
         onPointerUp={() => (drag.current = null)}
       >
-        <div className="mt-2 h-5 w-24 rounded-full bg-black/70" />
+        <div className="mt-2 h-5 w-24 rounded-full bg-[#111]" />
       </div>
 
       <div className="flex flex-col items-center px-6 pt-4">
         <div className="relative flex size-36 items-center justify-center">
           <span className="absolute inset-0 rounded-full bg-white/10 transition-transform duration-100" style={{ transform: `scale(${1 + (active ? 0.18 + level * 0.25 : 0.04)})` }} />
           <span className="absolute inset-3 rounded-full bg-white/10 transition-transform duration-100" style={{ transform: `scale(${1 + (active ? 0.08 + level * 0.15 : 0.02)})` }} />
-          <div className="relative rounded-full ring-4 ring-white/20">
-            <AvatarView avatar={agent.avatar} name={agent.name} size={104} />
+          <div className="relative">
+            <AvatarView avatar={agent.avatar} name={agent.name} size={128} mood={active ? undefined : state === "connecting" ? "off" : undefined} />
           </div>
         </div>
-        <h2 className="mt-4 text-[22px] font-semibold tracking-tight">{agent.name}</h2>
-        <p className="mt-0.5 h-5 text-[13px] text-white/70">{problem ? "" : state === "connecting" ? t("call.state.connecting") : `${label} · ${clock(seconds)}`}</p>
+        <h2 className="mt-4 text-hero display">{agent.name}</h2>
+        <p className="mt-0.5 h-5 text-ui">{problem ? "" : state === "connecting" ? t("call.state.connecting") : `${label} · ${clock(seconds)}`}</p>
       </div>
 
       <div ref={scroller} className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto px-5 pb-3">
         {problem ? (
-          <div className="rounded-2xl bg-white/10 px-4 py-3 text-[13px] leading-relaxed">
+          <div className="rounded-2xl bg-[#111] px-4 py-3 text-ui leading-relaxed">
             {problem === "noVoice" ? t("call.noVoice") : problem === "mic" ? t("call.micBlocked") : problem}
             {problem === "noVoice" && (
               <button
@@ -116,17 +116,17 @@ function CallView({ agentId, threadId }: { agentId: string; threadId: string }) 
                   endCall();
                   openSettings("voice");
                 }}
-                className="mt-2 block font-medium text-[#8fc2ff] hover:underline"
+                className="mt-2 block font-medium underline underline-offset-3"
               >
                 {t("call.openVoice")}
               </button>
             )}
           </div>
         ) : lines.length === 0 ? (
-          <p className="pt-6 text-center text-[13px] text-white/50">{t("call.speakNow")}</p>
+          <p className="pt-6 text-center text-ui">{t("call.speakNow")}</p>
         ) : (
           lines.slice(-6).map((l, i) => (
-            <p key={i} className={cx("max-w-[88%] rounded-2xl px-3.5 py-2 text-[13.5px] leading-snug", l.who === "me" ? "ml-auto bg-[#2f86eb] text-white" : "bg-white/12 text-white/95")}>
+            <p key={i} className={cx("max-w-[88%] rounded-2xl px-3.5 py-2 text-ui leading-snug", l.who === "me" ? "ml-auto bg-[#111] text-white" : "bg-white text-[#111]")}>
               {l.text}
             </p>
           ))
@@ -144,7 +144,7 @@ function CallView({ agentId, threadId }: { agentId: string; threadId: string }) 
         >
           {muted ? <MicOff size={22} /> : <Mic size={22} />}
         </RoundButton>
-        <button onClick={endCall} aria-label={t("call.end")} data-tip={t("call.end")} className="flex size-16 items-center justify-center rounded-full bg-[#e5484d] shadow-lg hover:bg-[#f2555a]">
+        <button onClick={endCall} aria-label={t("call.end")} data-tip={t("call.end")} className="flex size-16 items-center justify-center rounded-full press bg-[#c4281c] hover:bg-[#a82015]">
           <PhoneOff size={26} />
         </button>
         <RoundButton
@@ -164,7 +164,7 @@ function CallView({ agentId, threadId }: { agentId: string; threadId: string }) 
 
 function RoundButton({ label, on, onClick, children }: { label: string; on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} aria-label={label} aria-pressed={on} data-tip={label} className={cx("flex size-14 items-center justify-center rounded-full transition-colors", on ? "bg-white text-[#11131c]" : "bg-white/15 hover:bg-white/25")}>
+    <button onClick={onClick} aria-label={label} aria-pressed={on} data-tip={label} className={cx("flex size-14 items-center justify-center rounded-full transition-colors", on ? "bg-white text-[#111]" : "bg-[#111] hover:bg-[#2c2c2a]")}>
       {children}
     </button>
   );

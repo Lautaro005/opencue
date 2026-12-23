@@ -57,8 +57,8 @@ export function LocalModels() {
 
   return (
     <>
-      <p className="mb-5 text-[13px] text-muted">{t("settings.local.hint")}</p>
-      {!supported && <p className="mb-4 rounded-lg bg-warning-soft px-3 py-2 text-[12.5px]">{t("settings.local.unsupported")}</p>}
+      <p className="mb-5 text-ui text-muted">{t("settings.local.hint")}</p>
+      {!supported && <p className="mb-4 rounded-lg bg-warning-soft px-3 py-2 text-note">{t("settings.local.unsupported")}</p>}
 
       <Card title={t("settings.local.stt")}>
         {stt.map((m) => (
@@ -127,14 +127,14 @@ function ModelRow({ m, p, chosen, onUse, onChange, runtimeRow }: { m: LocalModel
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[13.5px] font-medium">{m.label}</span>
+            <span className="text-ui font-medium">{m.label}</span>
             <Badge>{formatBytes(m.size)}</Badge>
             <Badge>{m.license}</Badge>
             {m.installed && !runtimeRow && chosen && <Badge tone="success"><Check size={11} strokeWidth={3} /> {t("settings.local.inUse")}</Badge>}
             {m.installed && (runtimeRow || !chosen) && <Badge tone="success">{t("settings.local.downloaded")}</Badge>}
           </div>
-          <p className="mt-0.5 text-[12px] text-muted">{m.note}</p>
-          {m.languages.length > 0 && <p className="mt-0.5 truncate text-[11.5px] text-faint">{m.languages.length > 8 ? t("settings.local.languages", { n: m.languages.length }) : m.languages.join(" · ")} · {t("settings.local.ram", { gb: m.ram_gb })}</p>}
+          <p className="mt-0.5 text-note text-muted">{m.note}</p>
+          {m.languages.length > 0 && <p className="mt-0.5 truncate text-micro text-faint">{m.languages.length > 8 ? t("settings.local.languages", { n: m.languages.length }) : m.languages.join(" · ")} · {t("settings.local.ram", { gb: m.ram_gb })}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {working ? (
@@ -164,10 +164,10 @@ function ModelRow({ m, p, chosen, onUse, onChange, runtimeRow }: { m: LocalModel
           <div className="h-1.5 overflow-hidden rounded-full bg-hover">
             <div className={cx("h-full rounded-full bg-accent transition-[width]", p?.phase === "extracting" && "animate-pulse")} style={{ width: `${p?.phase === "extracting" ? 100 : pct}%` }} />
           </div>
-          <p className="mt-1 text-[11.5px] text-muted">{p?.phase === "extracting" ? t("settings.local.unpacking") : `${formatBytes(p?.done ?? 0)} / ${formatBytes(p?.total ?? m.size)} · ${pct}%`}</p>
+          <p className="mt-1 text-micro text-muted">{p?.phase === "extracting" ? t("settings.local.unpacking") : `${formatBytes(p?.done ?? 0)} / ${formatBytes(p?.total ?? m.size)} · ${pct}%`}</p>
         </div>
       )}
-      {p?.phase === "error" && p.error && <p className="selectable mt-2 line-clamp-3 text-[12px] text-danger">{p.error}</p>}
+      {p?.phase === "error" && p.error && <p className="selectable mt-2 line-clamp-3 text-note text-danger">{p.error}</p>}
     </div>
   );
 }
@@ -210,7 +210,7 @@ function PersonaPlex() {
     <Card
       title={t("settings.local.persona.title")}
       action={
-        <button onClick={() => void openUrl(mlx ? "https://github.com/kyutai-labs/moshi" : "https://github.com/NVIDIA/personaplex")} className="flex items-center gap-1 text-[12px] text-muted hover:text-accent">
+        <button onClick={() => void openUrl(mlx ? "https://github.com/kyutai-labs/moshi" : "https://github.com/NVIDIA/personaplex")} className="flex items-center gap-1 text-note text-muted hover:text-ink">
           GitHub <ExternalLink size={12} />
         </button>
       }
@@ -227,14 +227,14 @@ function PersonaPlex() {
               onClick={() => s.engine !== k && void configure({ engine: k })}
               className={`rounded-xl border px-3 py-2 text-left transition-colors ${s.engine === k ? "border-accent bg-accent-soft" : "border-line hover:bg-hover"} ${off ? "opacity-50" : ""}`}
             >
-              <span className="block text-[13px] font-medium">{t(`settings.local.persona.engines.${k}`)}</span>
-              <span className="block text-[11.5px] leading-snug text-muted">{off ? t("settings.local.persona.needsMac") : t(`settings.local.persona.engines.${k}Hint`)}</span>
+              <span className="block text-ui font-medium">{t(`settings.local.persona.engines.${k}`)}</span>
+              <span className="block text-micro leading-snug text-muted">{off ? t("settings.local.persona.needsMac") : t(`settings.local.persona.engines.${k}Hint`)}</span>
             </button>
           );
         })}
       </div>
       <div className="px-4 py-3">
-        <p className="text-[12.5px] text-muted">{mlx ? t("settings.local.persona.aboutMlx") : t("settings.local.persona.about")}</p>
+        <p className="text-note text-muted">{mlx ? t("settings.local.persona.aboutMlx") : t("settings.local.persona.about")}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {!mlx && <Badge tone={s.gpu ? "success" : "warning"}>{s.gpu ? s.gpu : t("settings.local.persona.noGpu")}</Badge>}
           <Badge tone={s.python ? "success" : "warning"}>{s.python ? `Python ${s.python}` : t("settings.local.persona.noPython")}</Badge>
@@ -293,14 +293,14 @@ function PersonaPlex() {
         <div className="flex items-center gap-4 px-4 py-3">
           {s.qr_svg && <div className="size-28 shrink-0 overflow-hidden rounded-lg bg-white [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: s.qr_svg }} />}
           <div className="min-w-0">
-            <p className="text-[13px] font-medium">{t("settings.local.persona.phone")}</p>
-            <p className="selectable mt-0.5 truncate font-mono text-[12px] text-muted">{s.lan_url}</p>
-            <p className="mt-1 text-[11.5px] text-faint">{t("settings.local.persona.phoneHint")}</p>
+            <p className="text-ui font-medium">{t("settings.local.persona.phone")}</p>
+            <p className="selectable mt-0.5 truncate font-mono text-note text-muted">{s.lan_url}</p>
+            <p className="mt-1 text-micro text-faint">{t("settings.local.persona.phoneHint")}</p>
           </div>
         </div>
       )}
       {s.log && (
-        <pre ref={log} className="selectable max-h-40 overflow-auto bg-hover/50 px-4 py-2.5 font-mono text-[11px] leading-[1.5] whitespace-pre-wrap text-muted">
+        <pre ref={log} className="selectable max-h-40 overflow-auto bg-hover/50 px-4 py-2.5 font-mono text-micro leading-[1.5] whitespace-pre-wrap text-muted">
           {s.log}
         </pre>
       )}

@@ -51,8 +51,8 @@ const agents: Agent[] = [
   agent("a1", "Asistente", "square", "googly", "#8e8e93", { computer: "docker" }),
   agent("a2", "Recordatorios", "drop", "wink", "#f6ad2b"),
   agent("a3", "IA Research", "star", "googly", "#f7c32f"),
-  agent("a4", "Asistente Dev", "bubble", "curious", "#2f86eb", { computer: "host" }),
-  agent("a5", "Finance", "bot", "smile", "#2f86eb"),
+  agent("a4", "Asistente Dev", "bubble", "curious", "#1f6bff", { computer: "host" }),
+  agent("a5", "Finance", "bot", "smile", "#1f6bff"),
   agent("a6", "Research Assistant", "heart", "dots", "#f04848"),
 ];
 
@@ -346,7 +346,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
   list_agents: () => agents,
   get_agent: ({ id }) => agents.find((a) => a.id === id),
   create_agent: ({ agent }) => {
-    const a: Agent = { id: id(), name: agent.name, avatar: agent.avatar ?? { face: "smile", color: "#2f86eb", shape: "bubble" }, provider_id: agent.provider_id ?? providers[0].id, model: agent.model ?? null, settings: agent.settings ?? { ...defaults }, created_at: ago(0), updated_at: ago(0) };
+    const a: Agent = { id: id(), name: agent.name, avatar: agent.avatar ?? { face: "smile", color: "#1f6bff", shape: "bubble" }, provider_id: agent.provider_id ?? providers[0].id, model: agent.model ?? null, settings: agent.settings ?? { ...defaults }, created_at: ago(0), updated_at: ago(0) };
     agents.push(a);
     instructions[a.id] = agent.instructions ?? "";
     emit({ type: "threads_changed" });

@@ -38,17 +38,17 @@ export function AskCard({
   };
   if (permission) {
     return (
-      <div role="alertdialog" aria-label={title} className="ask-card animate-pop w-full max-w-[520px] px-4 py-3.5 text-[13.5px]">
-        <div className="flex items-center gap-2 font-semibold text-ink">
-          <ShieldAlert size={16} className="shrink-0 text-warning" />
-          <span className="min-w-0 truncate">{title}</span>
+      <div role="alertdialog" aria-label={title} className="ask-card animate-pop w-full max-w-[520px] px-5 py-4 text-ui">
+        <div className="flex items-center gap-2 text-read font-bold">
+          <ShieldAlert size={18} className="shrink-0" />
+          <span className="min-w-0">{title}</span>
         </div>
-        <p className="selectable mt-1.5 whitespace-pre-wrap break-words leading-relaxed text-ink/90">{body}</p>
+        <p className="selectable mt-1.5 whitespace-pre-wrap break-words leading-relaxed">{body}</p>
         <div className="mt-3 flex gap-2">
-          <button onClick={onAccept} className="inline-flex items-center gap-1 rounded-lg btn-primary px-3.5 py-1.5 text-[13px] font-medium text-white">
+          <button onClick={onAccept} className="inline-flex items-center gap-1 rounded-full press bg-white px-4 py-2 text-ui font-semibold text-[#111]">
             <Check size={14} /> {t("ask.accept")}
           </button>
-          <button onClick={onReject} className="inline-flex items-center gap-1 rounded-lg border border-line bg-elevated px-3.5 py-1.5 text-[13px] font-medium hover:bg-hover">
+          <button onClick={onReject} className="inline-flex items-center gap-1 press rounded-full border-[1.5px] border-white px-4 py-2 text-ui font-semibold hover:bg-white/15">
             <X size={14} /> {t("ask.reject")}
           </button>
         </div>
@@ -56,21 +56,21 @@ export function AskCard({
     );
   }
   return (
-    <div role="alertdialog" aria-label={title} className="ask-card animate-pop w-full max-w-[560px] px-4 py-4 text-[13.5px]">
+    <div role="alertdialog" aria-label={title} className="ask-card animate-pop w-full max-w-[560px] px-5 py-4.5 text-ui">
       <div className="flex items-start gap-2.5">
-        <CircleHelp size={18} className="mt-0.5 shrink-0 text-warning" />
+        <CircleHelp size={18} className="mt-0.5 shrink-0" />
         <div className="min-w-0">
-          <p className="selectable text-[15px] leading-snug font-semibold text-ink">{title}</p>
-          {body && <p className="selectable mt-1 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-muted">{body}</p>}
+          <p className="selectable text-lead leading-snug font-bold tracking-[-0.01em]">{title}</p>
+          {body && <p className="selectable mt-1 whitespace-pre-wrap break-words text-ui leading-relaxed">{body}</p>}
         </div>
       </div>
       <div className="mt-3.5 space-y-1.5">
         {options.slice(0, 3).map((o, i) => (
-          <button key={o.title} onClick={() => submit(o.title)} className="group/opt flex w-full items-start gap-3 rounded-xl border border-line bg-elevated px-3.5 py-2.5 text-left transition-colors hover:border-warning/70 hover:bg-hover">
-            <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-hover text-[11px] font-semibold text-muted group-hover/opt:bg-warning/20 group-hover/opt:text-ink">{i + 1}</span>
+          <button key={o.title} onClick={() => submit(o.title)} className="group/opt flex w-full items-start gap-3 press rounded-xl bg-white px-3.5 py-2.5 text-left text-[#111] hover:bg-[#ececea]">
+            <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-[#111] text-micro font-semibold text-white">{i + 1}</span>
             <span className="min-w-0">
-              <span className="block text-[13.5px] font-medium text-ink">{o.title}</span>
-              {o.description && <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{o.description}</span>}
+              <span className="block text-ui font-semibold">{o.title}</span>
+              {o.description && <span className="mt-0.5 block text-note leading-snug text-[#5a5a58]">{o.description}</span>}
             </span>
           </button>
         ))}
@@ -88,14 +88,14 @@ export function AskCard({
                 }
               }}
               placeholder={t("ask.other")}
-              className="min-h-9 flex-1 resize-none rounded-lg border border-line bg-elevated px-3 py-2 text-[13.5px] outline-none focus:border-warning"
+              className="min-h-9 flex-1 resize-none rounded-2xl bg-white px-3.5 py-2 text-ui text-[#111] outline-none placeholder:text-[#5a5a58]"
             />
-            <button onClick={() => submit(text)} disabled={!text.trim()} className="inline-flex h-9 items-center gap-1 rounded-lg btn-primary px-3 text-[13px] font-medium text-white disabled:opacity-40">
+            <button onClick={() => submit(text)} disabled={!text.trim()} className="inline-flex h-9 items-center gap-1 press rounded-full bg-[#111] px-4 text-ui font-semibold text-white disabled:opacity-50">
               <Send size={14} /> {t("ask.send")}
             </button>
           </div>
         ) : (
-          <button onClick={() => setOther(true)} className="flex w-full items-center gap-3 rounded-xl border border-dashed border-line-strong px-3.5 py-2.5 text-left text-[13.5px] text-muted hover:bg-hover hover:text-ink">
+          <button onClick={() => setOther(true)} className="flex w-full items-center gap-3 rounded-xl border-[1.5px] border-dashed border-white px-3.5 py-2.5 text-left text-ui hover:bg-white/15">
             <Pencil size={14} className="shrink-0" /> {t("ask.other")}
           </button>
         )}
@@ -126,7 +126,7 @@ export function QuestionCards({ threadId, isGroup }: { threadId: string; isGroup
         return (
           // Lined up with the agent's replies: under their avatar column in groups, not starting at it.
           <div key={q.id} className="flex items-start gap-2.5">
-            {isGroup && <div className="w-8 shrink-0">{asker && <AvatarView avatar={asker.avatar} name={asker.name} size={30} />}</div>}
+            {isGroup && <div className="w-8 shrink-0">{asker && <AvatarView avatar={asker.avatar} name={asker.name} size={32} mood="waiting" />}</div>}
             <div className="min-w-0 max-w-[85%] flex-1">
               <AskCard
                 permission={permission}

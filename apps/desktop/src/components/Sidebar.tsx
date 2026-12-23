@@ -7,7 +7,7 @@ import { cx, shortTime, splitThink } from "../lib/format";
 import { api } from "../lib/api";
 import { confirmDialog } from "../lib/confirm";
 import { AvatarView, GroupAvatar, UserAvatar } from "./AvatarView";
-import { IconButton, Typing, useClickOutside } from "./ui";
+import { IconButton, useClickOutside } from "./ui";
 import { useResizable } from "./ui/Resizer";
 
 export function Sidebar() {
@@ -22,6 +22,11 @@ export function Sidebar() {
   const settings = useStore((s) => s.settings);
   const working = useStore((s) => s.working);
   const agents = useStore((s) => s.agents);
+  const questions = useStore((s) => s.questions);
+  const approvals = useStore((s) => s.approvals);
+  // Someone in this chat is waiting for an answer or a permission.
+  const asking = (threadId: string) =>
+    Object.values(questions).some((q) => q.thread_id === threadId) || Object.values(approvals).some((a) => a.thread_id === threadId);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useClickOutside(menuRef, () => setMenu(false), menu);
@@ -99,13 +104,22 @@ export function Sidebar() {
     };
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [collapsed, setCollapsed] = useState(() => {
+  // In a narrow window the list folds to its faces by itself.
+  const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 760px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 760px)");
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const [folded, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem("opencue:sidebar-collapsed") === "1";
     } catch {
       return false;
     }
   });
+  const collapsed = folded || narrow;
   const toggleCollapsed = () =>
     setCollapsed((v) => {
       try {
@@ -131,7 +145,7 @@ export function Sidebar() {
   const { width, handle } = useResizable("opencue:sidebar-width", 280, 220, 460, "right");
 
   return (
-    <aside style={{ width: collapsed ? 64 : width }} className="relative flex h-full shrink-0 flex-col border-r border-line bg-sidebar transition-[width] duration-150">
+    <aside style={{ width: collapsed ? 64 : width }} className="relative flex h-full shrink-0 flex-col border-r border-line bg-sidebar ">
       {!collapsed && handle}
       <div className={cx("flex items-center", collapsed ? "flex-col gap-1 pt-2.5 pb-1" : "h-13 justify-between pl-4 pr-2.5")} data-tauri-drag-region>
         <div className={cx("flex min-w-0 items-center gap-0.5", collapsed && "flex-col gap-1")}>
@@ -148,7 +162,7 @@ export function Sidebar() {
             className="flex items-center gap-2 rounded-lg py-1 pr-2 pl-1 -ml-1 hover:bg-hover"
           >
             <Logo />
-            {!collapsed && <span className="text-[15px] font-semibold tracking-tight">OpenCue</span>}
+            {!collapsed && <span className="text-lead display">OpenCue</span>}
           </a>
           <IconButton label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")} onClick={toggleCollapsed} className="size-7">
             {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
@@ -162,7 +176,7 @@ export function Sidebar() {
             <Plus size={18} />
           </IconButton>
           {menu && (
-            <div className={cx("animate-pop absolute top-9 z-30 w-56 rounded-xl border border-line bg-elevated p-1 shadow-pop", collapsed ? "left-0" : "right-0")}>
+            <div className={cx("animate-pop absolute top-9 z-30 w-56 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop", collapsed ? "left-0" : "right-0")}>
               <MenuItem
                 icon={<Bot size={16} />}
                 label={t("sidebar.createAgent")}
@@ -202,12 +216,12 @@ export function Sidebar() {
 
       <nav className={cx("flex-1 overflow-y-auto pb-2", collapsed ? "px-1.5" : "px-2")} aria-label="Agents">
         {threads.length === 0 ? (
-          <div className="mx-2 mt-6 rounded-xl border border-dashed border-line-strong px-4 py-6 text-center">
+          <div className="mx-2 mt-6 rounded-xl border-[1.5px] border-dashed border-line-strong px-4 py-6 text-center">
             <p className="font-medium">{t("sidebar.empty")}</p>
-            <p className="mt-1 text-[12.5px] text-muted">{t("sidebar.emptyHint")}</p>
+            <p className="mt-1 text-note text-muted">{t("sidebar.emptyHint")}</p>
             <button
               onClick={() => setDialog("create-agent")}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg btn-primary px-3 py-1.5 text-[13px] font-medium text-white"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full btn-primary px-3 py-1.5 text-ui font-medium"
             >
               <MessageSquarePlus size={15} /> {t("sidebar.createAgent")}
             </button>
@@ -241,12 +255,12 @@ export function Sidebar() {
                     className={cx(
                       "group flex w-full items-center rounded-xl py-2 text-left transition-colors",
                       collapsed ? "justify-center px-0" : "gap-3 px-2.5",
-                      selected === th.id ? "bg-elevated shadow-card" : "hover:bg-hover",
+                      selected === th.id ? "bg-ink text-elevated" : "hover:bg-hover",
                     )}
                   >
                     <span className="relative shrink-0">
-                      {th.kind === "group" ? <GroupAvatar avatars={th.avatars} size={40} /> : <AvatarView avatar={th.avatars[0]} name={th.name} size={40} />}
-                      {isWorking && <span className="absolute -right-0.5 -bottom-0.5 size-3 animate-pulse rounded-full bg-accent ring-2 ring-sidebar" />}
+                      {th.kind === "group" ? <GroupAvatar avatars={th.avatars} size={40} /> : <AvatarView avatar={th.avatars[0]} name={th.name} size={40} mood={asking(th.id) ? "waiting" : isWorking ? "working" : undefined} />}
+                      {asking(th.id) && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-brand ring-2 ring-sidebar" />}
                     </span>
                     {!collapsed && (
                       <span className="min-w-0 flex-1">
@@ -261,25 +275,27 @@ export function Sidebar() {
                                 if (e.key === "Enter") e.currentTarget.blur();
                                 if (e.key === "Escape") setRenaming(null);
                               }}
-                              className="min-w-0 flex-1 rounded-md border border-accent bg-elevated px-1.5 py-0.5 text-[14px] font-medium outline-none"
+                              className="min-w-0 flex-1 rounded-md border border-accent bg-elevated px-1.5 py-0.5 text-read font-medium outline-none"
                             />
                           ) : (
                             <span className="flex min-w-0 items-center gap-1.5">
-                              {pinned.includes(th.id) && <Pin size={11} className="shrink-0 text-faint" aria-label={t("sidebar.menu.pinned")} />}
-                              <span className="truncate text-[14px] font-medium">{th.name}</span>
+                              {pinned.includes(th.id) && <Pin size={11} className="shrink-0 opacity-60" aria-label={t("sidebar.menu.pinned")} />}
+                              <span className="truncate text-read font-medium">{th.name}</span>
                             </span>
                           )}
-                          <span className="shrink-0 text-[11.5px] text-faint">{shortTime(th.last_at)}</span>
+                          <span className={cx("shrink-0 text-micro", selected === th.id ? "text-elevated/70" : "text-faint")}>{shortTime(th.last_at)}</span>
                         </span>
-                        <span className="mt-0.5 block truncate text-[12.5px] text-muted">
-                          {isWorking ? (
-                            <span className="inline-flex max-w-full items-center gap-1.5 text-accent">
+                        <span className={cx("mt-0.5 block truncate text-note", selected === th.id ? "text-elevated/75" : "text-muted")}>
+                          {asking(th.id) ? (
+                            <span className="font-bold">{t("sidebar.needsYou")}</span>
+                          ) : isWorking ? (
+                            <span className="inline-flex max-w-full items-center gap-1.5">
                               {th.kind === "group" && workerAgents.length > 0 ? (
                                 <>
                                   <span className="flex shrink-0 -space-x-1">
                                     {workerAgents.slice(0, 3).map((a) => (
-                                      <span key={a.id} className="animate-bounce rounded-full ring-2 ring-sidebar" style={{ animationDuration: "1.1s", animationDelay: `${(a.name.length % 5) * 90}ms` }}>
-                                        <AvatarView avatar={a.avatar} name={a.name} size={15} />
+                                      <span key={a.id} className="rounded-full">
+                                        <AvatarView avatar={a.avatar} name={a.name} size={17} mood="working" />
                                       </span>
                                     ))}
                                   </span>
@@ -287,7 +303,7 @@ export function Sidebar() {
                                 </>
                               ) : (
                                 <>
-                                  <Typing /> {t("sidebar.working")}
+                                  <span className="state-dot" data-on="true" /> {t("sidebar.working")}
                                 </>
                               )}
                             </span>
@@ -340,7 +356,7 @@ export function Sidebar() {
         />
       )}
       {update && !collapsed && (
-        <button onClick={() => openSettings("about")} className="mx-3 mb-2 flex items-center gap-2 rounded-xl bg-accent-soft px-3 py-2 text-left text-[12.5px] font-medium text-accent hover:opacity-90">
+        <button onClick={() => openSettings("about")} className="mx-3 mb-2 flex items-center gap-2 press rounded-full bg-brand px-3.5 py-2 text-left text-note font-semibold text-on-brand">
           <Sparkles size={14} /> {t("update.available", { version: update.version })}
         </button>
       )}
@@ -349,7 +365,7 @@ export function Sidebar() {
           <UserAvatar name={userName} size={30} />
           {!collapsed && (
             <span className="min-w-0">
-              <span className="block truncate text-[13px] font-medium">{userName}</span>
+              <span className="block truncate text-ui font-medium">{userName}</span>
             </span>
           )}
         </button>
@@ -363,7 +379,7 @@ export function Sidebar() {
 
 function MenuItem({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] hover:bg-hover">
+    <button onClick={onClick} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-ui hover:bg-hover">
       <span className="text-muted">{icon}</span>
       {label}
     </button>
@@ -371,7 +387,7 @@ function MenuItem({ icon, label, onClick }: { icon: React.ReactNode; label: stri
 }
 
 export function Logo({ size = 22 }: { size?: number }) {
-  return <AvatarView avatar={{ face: "googly", shape: "bubble", color: "#2f86eb" }} size={size} />;
+  return <AvatarView avatar={{ face: "googly", shape: "bubble", color: "#1f6bff" }} size={size} />;
 }
 
 /** The right-click menu of an agent or group in the list. */
@@ -426,7 +442,7 @@ function ThreadMenu({
     { label: t("sidebar.menu.delete"), icon: <Trash2 size={14} />, run: onDelete, danger: true },
   ];
   return createPortal(
-    <div ref={ref} role="menu" style={{ position: "fixed", left: x, top: y }} className="animate-pop z-[95] w-48 rounded-xl border border-line bg-elevated p-1 shadow-pop">
+    <div ref={ref} role="menu" style={{ position: "fixed", left: x, top: y }} className="animate-pop z-[95] w-48 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
       {items.map((i) => (
         <button
           key={i.label}
@@ -435,7 +451,7 @@ function ThreadMenu({
             onClose();
             i.run();
           }}
-          className={cx("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-hover", i.danger && "text-danger")}
+          className={cx("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-ui hover:bg-hover", i.danger && "text-danger")}
         >
           <span className={i.danger ? "" : "text-muted"}>{i.icon}</span>
           {i.label}

@@ -191,7 +191,7 @@ export function Composer({
 
   return (
     <div
-      className="px-4 pb-4"
+      className="mx-auto w-full max-w-[860px] px-4 pb-4"
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes("Files")) {
           e.preventDefault();
@@ -208,7 +208,7 @@ export function Composer({
       <input ref={fileInput} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
       <div className="relative">
         {slashOpen && (
-          <div className="animate-pop absolute bottom-full left-0 z-20 mb-2 max-h-72 w-[min(440px,100%)] overflow-y-auto rounded-xl border border-line bg-elevated p-1 shadow-pop">
+          <div className="animate-pop absolute bottom-full left-0 z-20 mb-2 max-h-72 w-[min(440px,100%)] overflow-y-auto rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
             {slashItems.map((c, i) => (
               <button
                 key={c.name}
@@ -221,18 +221,18 @@ export function Composer({
               >
                 <span className="mt-0.5 text-muted">{c.kind === "builtin" ? <SkillIcon name={c.icon ?? ""} /> : <Sparkles size={14} />}</span>
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 text-[13px] font-medium">
+                  <span className="flex items-center gap-1.5 text-ui font-medium">
                     /{c.name}
-                    {c.source && <span className="rounded-full bg-hover px-1.5 py-px text-[10px] font-normal text-muted">{t(`chat.cliSource.${c.source}`)}</span>}
+                    {c.source && <span className="rounded-full bg-hover px-1.5 py-px text-micro font-normal text-muted">{t(`chat.cliSource.${c.source}`)}</span>}
                   </span>
-                  <span className="line-clamp-1 block text-[11.5px] text-muted">{c.description}</span>
+                  <span className="line-clamp-1 block text-micro text-muted">{c.description}</span>
                 </span>
               </button>
             ))}
           </div>
         )}
         {mention && candidates.length > 0 && (
-          <div className="animate-pop absolute bottom-full left-10 z-20 mb-2 w-60 rounded-xl border border-line bg-elevated p-1 shadow-pop">
+          <div className="animate-pop absolute bottom-full left-10 z-20 mb-2 w-60 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
             {candidates.map((a, i) => (
               <button
                 key={a.id}
@@ -240,7 +240,7 @@ export function Composer({
                   e.preventDefault();
                   insertMention(a);
                 }}
-                className={cx("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px]", i === mention.index ? "bg-hover" : "hover:bg-hover")}
+                className={cx("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-ui", i === mention.index ? "bg-hover" : "hover:bg-hover")}
               >
                 <AvatarView avatar={a.avatar} name={a.name} size={22} /> {a.name}
               </button>
@@ -250,8 +250,8 @@ export function Composer({
 
         {/* The message being answered sits on top of the box, like a tab, not inside it. */}
         {reply && (
-          <div className="animate-rise relative mx-4 flex items-start gap-2.5 rounded-t-[16px] border border-b-0 border-line bg-sidebar px-3.5 pt-2.5 pb-3 text-[12.5px]">
-            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+          <div className="animate-rise relative mx-4 flex items-start gap-2.5 rounded-t-[16px] border border-b-0 border-edge bg-sidebar px-3.5 pt-2.5 pb-3 text-note">
+            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-ink text-elevated">
               <Reply size={12} />
             </span>
             <span className="min-w-0 flex-1">
@@ -265,15 +265,15 @@ export function Composer({
         )}
         <div
           className={cx(
-            "composer-box relative rounded-[24px] border py-1.5 pr-1.5 pl-1.5 transition-[border-color,box-shadow] focus-within:border-line-strong",
+            "composer-box relative rounded-[24px] border-[1.5px] border-edge p-1.5",
             reply && "-mt-2",
-            dragging ? "border-accent ring-2 ring-accent/20" : "border-line",
+            dragging && "ring-4 ring-brand",
           )}
         >
           {files.length > 0 && (
             <div className="flex flex-wrap gap-1.5 px-1.5 pt-1 pb-1.5">
               {files.map((f, i) => (
-                <span key={i} className="flex max-w-[220px] items-center gap-1.5 rounded-lg bg-hover py-1 pr-1 pl-2 text-[12px]">
+                <span key={i} className="flex max-w-[220px] items-center gap-1.5 rounded-lg bg-hover py-1 pr-1 pl-2 text-note">
                   <FileText size={13} className="shrink-0 text-muted" />
                   <span className="truncate">{f.name}</span>
                   <span className="shrink-0 text-faint">{formatBytes(f.size)}</span>
@@ -290,19 +290,19 @@ export function Composer({
               aria-label={t("chat.add")}
               data-tip={t("chat.add")}
               onClick={() => setPlus((v) => !v)}
-              className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink"
+              className="press flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink"
             >
               <Plus size={19} />
             </button>
             {plus && (
-              <div className="animate-pop absolute bottom-10 left-0 z-20 w-52 rounded-xl border border-line bg-elevated p-1 shadow-pop">
+              <div className="animate-pop absolute bottom-10 left-0 z-20 w-52 rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
                 <button
                   onMouseEnter={() => setSub(null)}
                   onClick={() => {
                     setPlus(false);
                     fileInput.current?.click();
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-hover"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ui hover:bg-hover"
                 >
                   <Paperclip size={14} className="text-muted" /> {t("chat.files")}
                 </button>
@@ -311,12 +311,12 @@ export function Composer({
                   { key: "skills" as const, label: t("chat.skills"), icon: <Sparkles size={14} className="text-muted" />, count: skills.length + system.length + cliSkills.length },
                 ]).filter((g) => g.count > 0).map((g) => (
                   <div key={g.key} className="relative" onMouseEnter={() => setSub(g.key)}>
-                    <button onClick={() => setSub(sub === g.key ? null : g.key)} className={cx("flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-hover", sub === g.key && "bg-hover")}>
+                    <button onClick={() => setSub(sub === g.key ? null : g.key)} className={cx("flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ui hover:bg-hover", sub === g.key && "bg-hover")}>
                       {g.icon} {g.label}
                       <ChevronRight size={14} className="ml-auto text-faint" />
                     </button>
                     {sub === g.key && (
-                      <div className="animate-pop absolute bottom-0 left-full z-30 ml-1 max-h-80 w-64 overflow-y-auto rounded-xl border border-line bg-elevated p-1 shadow-pop">
+                      <div className="animate-pop absolute bottom-0 left-full z-30 ml-1 max-h-80 w-64 overflow-y-auto rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
                         {g.key === "agents"
                           ? pool?.map((a) => (
                               <button
@@ -325,7 +325,7 @@ export function Composer({
                                   setPlus(false);
                                   insertMention(a);
                                 }}
-                                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-hover"
+                                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ui hover:bg-hover"
                               >
                                 <AvatarView avatar={a.avatar} name={a.name} size={20} />
                                 <span className="truncate">{a.name}</span>
@@ -333,7 +333,7 @@ export function Composer({
                             ))
                           : (
                               <>
-                                <p className="px-2.5 pt-1 pb-0.5 text-[10.5px] font-semibold tracking-wide text-faint uppercase">{t("chat.skillsSystem")}</p>
+                                <p className="px-2.5 pt-1 pb-0.5 text-micro font-semibold text-faint">{t("chat.skillsSystem")}</p>
                                 {system.map((k) => (
                                   <button
                                     key={k.name}
@@ -347,13 +347,13 @@ export function Composer({
                                       <SkillIcon name={k.icon} />
                                     </span>
                                     <span className="min-w-0">
-                                      <span className="block text-[13px] font-medium">/{k.name}</span>
-                                      <span className="line-clamp-1 block text-[11.5px] text-muted">{t(k.desc)}</span>
+                                      <span className="block text-ui font-medium">/{k.name}</span>
+                                      <span className="line-clamp-1 block text-micro text-muted">{t(k.desc)}</span>
                                     </span>
                                   </button>
                                 ))}
-                                <p className="mt-1 border-t border-line px-2.5 pt-2 pb-0.5 text-[10.5px] font-semibold tracking-wide text-faint uppercase">{t("chat.skillsYours")}</p>
-                                {skills.length === 0 && <p className="px-2.5 py-1.5 text-[11.5px] text-faint">{t("chat.skillsNone")}</p>}
+                                <p className="mt-1 border-t border-line px-2.5 pt-2 pb-0.5 text-micro font-semibold text-faint">{t("chat.skillsYours")}</p>
+                                {skills.length === 0 && <p className="px-2.5 py-1.5 text-micro text-faint">{t("chat.skillsNone")}</p>}
                                 {skills.map((k) => (
                                   <button
                                     key={k.name}
@@ -363,8 +363,8 @@ export function Composer({
                                     }}
                                     className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-hover"
                                   >
-                                    <span className="text-[13px] font-medium">/{k.name}</span>
-                                    <span className="line-clamp-1 text-[11.5px] text-muted">{k.description}</span>
+                                    <span className="text-ui font-medium">/{k.name}</span>
+                                    <span className="line-clamp-1 text-micro text-muted">{k.description}</span>
                                   </button>
                                 ))}
                                 {Object.entries(
@@ -373,7 +373,7 @@ export function Composer({
                                     .reduce<Record<string, CliSkill[]>>((acc, k) => ((acc[k.source] ??= []).push(k), acc), {}),
                                 ).map(([source, list]) => (
                                   <div key={source}>
-                                    <p className="mt-1 border-t border-line px-2.5 pt-2 pb-0.5 text-[10.5px] font-semibold tracking-wide text-faint uppercase">{t(`chat.cliSource.${source}`)}</p>
+                                    <p className="mt-1 border-t border-line px-2.5 pt-2 pb-0.5 text-micro font-semibold text-faint">{t(`chat.cliSource.${source}`)}</p>
                                     {list.map((k) => (
                                       <button
                                         key={k.name}
@@ -383,8 +383,8 @@ export function Composer({
                                         }}
                                         className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-hover"
                                       >
-                                        <span className="text-[13px] font-medium">/{k.name}</span>
-                                        <span className="line-clamp-1 text-[11.5px] text-muted">{k.description}</span>
+                                        <span className="text-ui font-medium">/{k.name}</span>
+                                        <span className="line-clamp-1 text-micro text-muted">{k.description}</span>
                                       </button>
                                     ))}
                                   </div>
@@ -454,7 +454,7 @@ export function Composer({
                 submit();
               }
             }}
-            className="max-h-[220px] min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[14px] leading-[1.45] text-ink placeholder:text-faint outline-none focus-visible:outline-none"
+            className="max-h-[220px] min-h-9 flex-1 resize-none bg-transparent py-[7px] text-read leading-[1.45] text-ink placeholder:text-faint outline-none focus-visible:outline-none"
           />
 
           <button
@@ -462,8 +462,8 @@ export function Composer({
             data-tip={voice === "recording" ? t("chat.voiceStop") : t("chat.voice")}
             onClick={() => void toggleVoice()}
             className={cx(
-              "flex size-8 items-center justify-center rounded-full",
-              voice === "recording" ? "animate-pulse bg-danger text-white" : "text-muted hover:bg-hover hover:text-ink",
+              "press flex size-9 items-center justify-center rounded-full",
+              voice === "recording" ? "animate-pulse bg-danger text-white dark:text-[#131312]" : "text-muted hover:bg-hover hover:text-ink",
             )}
           >
             {voice === "transcribing" ? <Loader2 size={17} className="animate-spin" /> : <Mic size={18} />}
@@ -473,7 +473,7 @@ export function Composer({
               aria-label={t("chat.stop")}
               data-tip={t("chat.stop")}
               onClick={onStop}
-              className="flex size-8 items-center justify-center rounded-full bg-ink text-bg hover:opacity-85"
+              className="press flex size-9 items-center justify-center rounded-full bg-ink text-elevated"
             >
               <Square size={12} fill="currentColor" />
             </button>
@@ -483,7 +483,7 @@ export function Composer({
               data-tip={busy ? t("chat.queue") : t("chat.send")}
               onClick={submit}
               disabled={!text.trim() && files.length === 0}
-              className="btn-primary flex size-8 items-center justify-center rounded-full text-white transition-[opacity,filter] disabled:opacity-30 disabled:shadow-none"
+              className="btn-primary flex size-9 items-center justify-center rounded-full disabled:opacity-30 disabled:shadow-none"
             >
               <ArrowUp size={18} strokeWidth={2.4} />
             </button>

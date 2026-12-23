@@ -57,11 +57,11 @@ export function WorkStudioApps() {
               <div className="flex items-center gap-3">
                 <FamilyLogo id={a.id} />
                 <div className="min-w-0 flex-1">
-                  <h3 className="flex items-center gap-2 text-[14.5px] font-semibold">
+                  <h2 className="flex items-center gap-2 text-read font-semibold">
                     {a.name}
-                    {a.version && <span className="font-mono text-[11.5px] font-normal text-faint">v{a.version}</span>}
-                  </h3>
-                  <p className="text-[12.5px] text-muted">{t(`settings.workstudio.${a.id}.what`)}</p>
+                    {a.version && <span className="font-mono text-micro font-normal text-faint">v{a.version}</span>}
+                  </h2>
+                  <p className="text-note text-muted">{t(`settings.workstudio.${a.id}.what`)}</p>
                 </div>
                 {!a.installed ? (
                   <Badge>{t("settings.workstudio.notInstalled")}</Badge>
@@ -78,8 +78,8 @@ export function WorkStudioApps() {
                 <>
                   <div className="mt-3 flex items-center gap-3 rounded-xl bg-hover/60 px-3 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium">{t("settings.workstudio.tools")}</p>
-                      <p className="text-[11.5px] text-muted">
+                      <p className="text-ui font-medium">{t("settings.workstudio.tools")}</p>
+                      <p className="text-micro text-muted">
                         {via ? t("settings.workstudio.viaWorkstudio") : a.id === "workstudio" ? t("settings.workstudio.toolsHub") : t(`settings.workstudio.${a.id}.tools`)}
                       </p>
                     </div>
@@ -103,15 +103,15 @@ export function WorkStudioApps() {
                     <Button size="sm" variant="ghost" onClick={() => void openUrl(a.repo_url)}>
                       GitHub
                     </Button>
-                    {a.id !== "workstudio" && ws?.installed && a.mcp !== "on" && !via && ws.mcp !== "on" && <span className="text-[11.5px] text-faint">{t("settings.workstudio.tipWorkstudio")}</span>}
+                    {a.id !== "workstudio" && ws?.installed && a.mcp !== "on" && !via && ws.mcp !== "on" && <span className="text-micro text-faint">{t("settings.workstudio.tipWorkstudio")}</span>}
                   </div>
                   {a.id === "brain" && <BrainNotebook connected={a.mcp === "on" || via} />}
                 </>
               ) : (
                 <div className="mt-3">
-                  <p className="mb-1.5 text-[12px] text-muted">{t("settings.workstudio.installHint")}</p>
+                  <p className="mb-1.5 text-note text-muted">{t("settings.workstudio.installHint")}</p>
                   <div className="flex items-center gap-2 rounded-xl bg-hover/60 px-3 py-2">
-                    <code className="selectable min-w-0 flex-1 truncate font-mono text-[11.5px]">{a.install_command}</code>
+                    <code className="selectable min-w-0 flex-1 truncate font-mono text-micro">{a.install_command}</code>
                     <Button
                       size="sm"
                       onClick={() => void navigator.clipboard.writeText(a.install_command).then(() => showToast(t("settings.workstudio.copied")))}
@@ -128,7 +128,7 @@ export function WorkStudioApps() {
           );
         })}
       </div>
-      <p className="mt-4 text-[12px] text-faint">{t("settings.workstudio.note")}</p>
+      <p className="mt-4 text-note text-faint">{t("settings.workstudio.note")}</p>
     </>
   );
 }
@@ -172,12 +172,12 @@ function BrainNotebook({ connected }: { connected: boolean }) {
   };
 
   return (
-    <div className="mt-3 rounded-xl border border-line p-3">
+    <div className="mt-3 rounded-xl border-[1.5px] border-edge p-3">
       <div className="flex items-start gap-3">
         <FolderTree size={16} className="mt-0.5 shrink-0 text-accent" />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium">{t("settings.workstudio.notebook.title")}</p>
-          <p className="text-[11.5px] text-muted">{t("settings.workstudio.notebook.hint")}</p>
+          <p className="text-ui font-medium">{t("settings.workstudio.notebook.title")}</p>
+          <p className="text-micro text-muted">{t("settings.workstudio.notebook.hint")}</p>
         </div>
         <Toggle
           checked={info.enabled}
@@ -189,13 +189,13 @@ function BrainNotebook({ connected }: { connected: boolean }) {
           label={t("settings.workstudio.notebook.title")}
         />
       </div>
-      {!connected && !info.enabled && <p className="mt-2 text-[11.5px] text-faint">{t("settings.workstudio.notebook.needsTools")}</p>}
+      {!connected && !info.enabled && <p className="mt-2 text-micro text-faint">{t("settings.workstudio.notebook.needsTools")}</p>}
       {info.enabled && (
         <div className="mt-3 space-y-2.5 border-t border-line pt-3">
           <label className="block">
-            <span className="text-[12px] text-muted">{t("settings.workstudio.notebook.root")}</span>
+            <span className="text-note text-muted">{t("settings.workstudio.notebook.root")}</span>
             <div className="mt-1 flex gap-2">
-              <Input value={root} onChange={(e) => setRoot(e.target.value)} placeholder="agents" className="h-8 font-mono text-[12px]" />
+              <Input value={root} onChange={(e) => setRoot(e.target.value)} placeholder="agents" className="h-8 font-mono text-note" />
               <Button size="sm" disabled={!root.trim() || root.trim() === info.root} onClick={() => void set("brain_root", root.trim())}>
                 {t("common.save")}
               </Button>
@@ -203,17 +203,17 @@ function BrainNotebook({ connected }: { connected: boolean }) {
           </label>
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-[12.5px]">{t("settings.workstudio.notebook.shared")}</p>
-              <p className="truncate font-mono text-[11px] text-faint">{info.shared_folder || `${info.root}/shared`}</p>
+              <p className="text-note">{t("settings.workstudio.notebook.shared")}</p>
+              <p className="truncate font-mono text-micro text-faint">{info.shared_folder || `${info.root}/shared`}</p>
             </div>
             <Toggle checked={info.shared} onChange={(v) => void set("brain_shared", String(v))} label={t("settings.workstudio.notebook.shared")} />
           </div>
-          <p className="text-[11.5px] text-faint">{t("settings.workstudio.notebook.perAgent")}</p>
+          <p className="text-micro text-faint">{t("settings.workstudio.notebook.perAgent")}</p>
           <div className="flex items-center gap-2">
             <Button size="sm" disabled={busy} onClick={() => void sync()}>
               <RefreshCw size={12} className={busy ? "animate-spin" : undefined} /> {t("settings.workstudio.notebook.syncNow")}
             </Button>
-            {info.vault && <span className="truncate font-mono text-[11px] text-faint">{info.vault}</span>}
+            {info.vault && <span className="truncate font-mono text-micro text-faint">{info.vault}</span>}
           </div>
         </div>
       )}

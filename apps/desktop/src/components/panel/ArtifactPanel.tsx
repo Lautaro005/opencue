@@ -127,7 +127,7 @@ export function ArtifactPanel() {
       subtitle={artifact ? `${artifact.canvas ? t("artifact.canvas") : KIND_LABEL[artifact.kind]}${artifact.language ? ` · ${artifact.language}` : ""}` : undefined}
       icon={
         artifact && (
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink text-elevated">
             <ArtifactIcon kind={artifact.kind} size={15} />
           </span>
         )
@@ -137,7 +137,7 @@ export function ArtifactPanel() {
       initial={520}
     >
       {error ? (
-        <p className="px-6 py-8 text-center text-[13px] text-muted">{error}</p>
+        <p className="px-6 py-8 text-center text-ui text-muted">{error}</p>
       ) : !artifact || !current ? (
         <div className="flex flex-1 items-center justify-center">
           <Spinner />
@@ -148,7 +148,7 @@ export function ArtifactPanel() {
             {(!textOnly || artifact.canvas) && (
               <div className="flex rounded-lg bg-hover p-0.5">
                 {tabs.map((m) => (
-                  <button key={m} onClick={() => setMode(m)} className={cx("inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium", mode === m ? "bg-panel text-ink shadow-sm" : "text-muted hover:text-ink")}>
+                  <button key={m} onClick={() => setMode(m)} className={cx("inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-note font-medium", mode === m ? "bg-panel text-ink" : "text-muted hover:text-ink")}>
                     {m === "preview" ? <Eye size={12} /> : m === "edit" ? <Pencil size={12} /> : <Code2 size={12} />}
                     {t(`artifact.${m}`)}
                   </button>
@@ -177,7 +177,7 @@ export function ArtifactPanel() {
                 }}
                 spellCheck={artifact.kind === "markdown" || artifact.kind === "text"}
                 aria-label={artifact.title}
-                className="block size-full min-h-[360px] resize-none bg-transparent p-4 font-mono text-[12.5px] leading-[1.6] outline-none"
+                className="block size-full min-h-[360px] resize-none bg-transparent p-4 font-mono text-note leading-[1.6] outline-none"
               />
             ) : mode === "code" || (textOnly && !artifact.canvas) || (textOnly && mode !== "preview") ? (
               <Source text={current.source} />
@@ -185,7 +185,7 @@ export function ArtifactPanel() {
               <Preview artifact={artifact} version={current} />
             )}
           </div>
-          <p className="shrink-0 truncate border-t border-line px-4 py-1.5 text-[11.5px] text-muted">
+          <p className="shrink-0 truncate border-t border-line px-4 py-1.5 text-micro text-muted">
             {editing && (saving ? t("artifact.saving") : dirty ? "…" : saved ? t("artifact.saveCanvas", { n: saved }) : current.by === "user" ? t("artifact.youEdited") : current.attachment.name)}
             {!editing && current.attachment.name}
             {!editing && RENDERED_FROM_SOURCE.includes(artifact.kind) ? ` · ${t("artifact.previewNote")}` : ""}
@@ -197,7 +197,7 @@ export function ArtifactPanel() {
 }
 
 function Source({ text }: { text: string }) {
-  return <pre className="selectable min-h-full p-4 font-mono text-[12px] leading-[1.6] break-words whitespace-pre-wrap">{text}</pre>;
+  return <pre className="selectable min-h-full p-4 font-mono text-note leading-[1.6] break-words whitespace-pre-wrap">{text}</pre>;
 }
 
 function Preview({ artifact, version }: { artifact: Artifact; version: ArtifactVersion }) {
@@ -213,7 +213,7 @@ function Preview({ artifact, version }: { artifact: Artifact; version: ArtifactV
       );
     case "markdown":
       return (
-        <div className="selectable p-5 text-[14px] leading-relaxed">
+        <div className="selectable p-5 text-read leading-relaxed">
           <Markdown text={src} />
         </div>
       );
@@ -221,7 +221,7 @@ function Preview({ artifact, version }: { artifact: Artifact; version: ArtifactV
     case "pdf":
       return (
         <div className="min-h-full bg-hover p-4">
-          <div className="selectable mx-auto max-w-[680px] rounded-sm bg-white px-8 py-9 text-[13.5px] leading-relaxed text-[#1c1d21] shadow-md [&_a]:text-blue-700 [&_h1]:mb-2 [&_h1]:text-[22px] [&_h2]:mb-1.5 [&_h2]:text-[17px] [&_table]:text-[12.5px]">
+          <div className="selectable mx-auto max-w-[680px] rounded-sm bg-white px-8 py-9 text-ui leading-relaxed text-[#1c1d21] [&_a]:text-blue-700 [&_h1]:mb-2 [&_h1]:text-title [&_h2]:mb-1.5 [&_h2]:text-lead [&_table]:text-note">
             <Markdown text={src} />
           </div>
         </div>
@@ -290,7 +290,7 @@ function MermaidView({ source }: { source: string }) {
   if (error) {
     return (
       <div className="p-4">
-        <p className="mb-2 text-[12.5px] text-danger">{t("artifact.diagramError")}</p>
+        <p className="mb-2 text-note text-danger">{t("artifact.diagramError")}</p>
         <Source text={source} />
       </div>
     );
@@ -308,13 +308,13 @@ function MermaidView({ source }: { source: string }) {
 function Table({ rows, header }: { rows: (string | number | boolean | null)[][]; header: boolean }) {
   const cols = Math.max(1, ...rows.map((r) => r.length));
   return (
-    <table className="selectable w-full border-collapse text-[12.5px]">
+    <table className="selectable w-full border-collapse text-note">
       <tbody>
         {rows.map((r, i) => (
           <tr key={i} className={cx(header && i === 0 && "sticky top-0 bg-hover font-semibold")}>
-            <td className="w-8 border border-line bg-hover px-1.5 py-1 text-center text-[11px] text-faint">{i + 1}</td>
+            <td className="w-8 border-[1.5px] border-edge bg-hover px-1.5 py-1 text-center text-micro text-faint">{i + 1}</td>
             {Array.from({ length: cols }, (_, c) => (
-              <td key={c} className={cx("max-w-[260px] border border-line px-2 py-1 align-top break-words", typeof r[c] === "number" && "text-right tabular-nums")}>
+              <td key={c} className={cx("max-w-[260px] border-[1.5px] border-edge px-2 py-1 align-top break-words", typeof r[c] === "number" && "text-right tabular-nums")}>
                 {r[c] === null || r[c] === undefined ? "" : String(r[c])}
               </td>
             ))}
@@ -337,7 +337,7 @@ function Sheets({ source }: { source: string }) {
       </div>
       <div className="sticky bottom-0 flex gap-1 border-t border-line bg-panel px-3 py-1.5">
         {sheets.map((s, n) => (
-          <button key={n} onClick={() => setI(n)} className={cx("rounded-md px-2.5 py-1 text-[12px]", n === i ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-hover")}>
+          <button key={n} onClick={() => setI(n)} className={cx("rounded-md px-2.5 py-1 text-note", n === i ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-hover")}>
             {s.name}
           </button>
         ))}
@@ -355,7 +355,7 @@ function Slides({ source }: { source: string }) {
   const onlyTitle = slide.lines.length === 0;
   return (
     <div className="flex min-h-full flex-col gap-3 bg-hover p-4">
-      <div className="@container aspect-video w-full overflow-hidden rounded-lg bg-white shadow-md">
+      <div className="@container aspect-video w-full overflow-hidden rounded-lg bg-white">
         <div className={cx("flex h-full flex-col px-[6%] py-[5%] text-[#1f2328]", onlyTitle && "items-center justify-center text-center")}>
           <h3 className={cx("font-bold", onlyTitle ? "text-[7cqw]" : "mb-[3%] text-[4.6cqw] leading-tight")}>{slide.title}</h3>
           <ul className="space-y-[1.4cqw] text-[2.7cqw] leading-snug">
@@ -374,7 +374,7 @@ function Slides({ source }: { source: string }) {
           </ul>
         </div>
       </div>
-      <div className="flex items-center justify-center gap-3 text-[12.5px] text-muted">
+      <div className="flex items-center justify-center gap-3 text-note text-muted">
         <IconButton label={t("artifact.prevSlide")} onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0} className="size-7">
           <ChevronLeft size={15} />
         </IconButton>
@@ -384,7 +384,7 @@ function Slides({ source }: { source: string }) {
         </IconButton>
       </div>
       {slide.notes && (
-        <p className="selectable rounded-lg border border-line bg-panel px-3 py-2 text-[12.5px] text-muted">
+        <p className="selectable rounded-lg border-[1.5px] border-edge bg-panel px-3 py-2 text-note text-muted">
           <b className="text-ink">{t("artifact.notes")}:</b> {slide.notes}
         </p>
       )}

@@ -30,10 +30,10 @@ export function GroupDetails({ group }: { group: Group }) {
   const { width, handle } = useResizable("opencue:panel-width", 360, 300, 640, "left");
 
   return (
-    <aside style={{ width }} className="animate-slide relative flex h-full shrink-0 flex-col border-l border-line bg-panel">
+    <aside style={{ width }} className="side-panel animate-slide flex h-full shrink-0 flex-col border-l border-line bg-panel">
       {handle}
-      <div className="flex h-13 shrink-0 items-center justify-between px-4">
-        <h2 className="text-[14px] font-semibold">{t("group.details")}</h2>
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
+        <h2 className="text-read font-bold">{t("group.details")}</h2>
         <IconButton label={t("common.close")} onClick={() => setPanel(null)}>
           <X size={17} />
         </IconButton>
@@ -47,7 +47,7 @@ export function GroupDetails({ group }: { group: Group }) {
             onBlur={() => name.trim() && name !== group.name && void api.updateGroup(group.id, name).then(refresh)}
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
             aria-label={t("group.name")}
-            className="mt-3 w-full rounded-lg bg-transparent px-2 py-1 text-center text-[18px] font-semibold tracking-tight outline-none hover:bg-hover focus:bg-hover"
+            className="mt-3 w-full rounded-lg bg-transparent px-2 py-1 text-center text-title display outline-none hover:bg-hover focus:bg-hover"
           />
         </div>
 
@@ -57,7 +57,7 @@ export function GroupDetails({ group }: { group: Group }) {
               <li key={agent.id} className="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-hover">
                 <button onClick={() => select(agent.id)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
                   <AvatarView avatar={agent.avatar} name={agent.name} size={30} />
-                  <span className="truncate text-[13.5px] font-medium">{agent.name}</span>
+                  <span className="truncate text-ui font-medium">{agent.name}</span>
                   {is_owner && <Badge tone="accent">{t("group.owner")}</Badge>}
                 </button>
                 {!is_owner && (
@@ -74,16 +74,16 @@ export function GroupDetails({ group }: { group: Group }) {
             ))}
           </ul>
           <div className="relative mt-1" ref={addRef}>
-            <button onClick={() => setAdding((v) => !v)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13.5px] text-accent hover:bg-hover">
+            <button onClick={() => setAdding((v) => !v)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui text-accent hover:bg-hover">
               <span className="flex size-7.5 items-center justify-center rounded-full bg-accent-soft">
                 <UserPlus size={15} />
               </span>
               {t("group.addMember")}
             </button>
             {adding && (
-              <div className="animate-pop absolute left-0 top-full z-30 mt-1 w-full rounded-xl border border-line bg-elevated p-1 shadow-pop">
+              <div className="animate-pop absolute left-0 top-full z-30 mt-1 w-full rounded-xl border-[1.5px] border-edge bg-elevated p-1 shadow-pop">
                 {candidates.length === 0 ? (
-                  <p className="px-2.5 py-2 text-[12.5px] text-muted">{t("group.noOneToAdd")}</p>
+                  <p className="px-2.5 py-2 text-note text-muted">{t("group.noOneToAdd")}</p>
                 ) : (
                   candidates.map((a) => (
                     <button
@@ -92,7 +92,7 @@ export function GroupDetails({ group }: { group: Group }) {
                         setAdding(false);
                         void api.addGroupMember(group.id, a.id).then(refresh);
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-hover"
+                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-ui hover:bg-hover"
                     >
                       <AvatarView avatar={a.avatar} name={a.name} size={22} /> {a.name}
                     </button>
@@ -104,17 +104,17 @@ export function GroupDetails({ group }: { group: Group }) {
         </Section>
 
         <Section title={t("group.council")} icon={<Scale size={15} />}>
-          <label className="flex items-start justify-between gap-4 text-[13px]">
+          <label className="flex items-start justify-between gap-4 text-ui">
             <span>
               {t("group.councilToggle")}
-              <span className="block text-[11.5px] text-muted">{t("group.councilHint", { chair: members.find((m) => m.is_owner)?.agent.name ?? "" })}</span>
+              <span className="block text-micro text-muted">{t("group.councilHint", { chair: members.find((m) => m.is_owner)?.agent.name ?? "" })}</span>
             </span>
             <Toggle checked={group.kind === "council"} onChange={(v) => void api.setGroupKind(group.id, v ? "council" : "chat").then(refresh)} label={t("group.councilToggle")} />
           </label>
         </Section>
 
         <Section title={t("group.permissions")} icon={<Shield size={15} />}>
-          <p className="mb-2 text-[11.5px] text-muted">{t("group.permissionsHint")}</p>
+          <p className="mb-2 text-micro text-muted">{t("group.permissionsHint")}</p>
           <div className="grid grid-cols-2 gap-1.5">
             {(["read_only", "ask", "critical", "autonomous"] as const).map((mode) => {
               const count = members.filter((m) => m.agent.settings.approval_mode === mode).length;
@@ -122,10 +122,10 @@ export function GroupDetails({ group }: { group: Group }) {
                 <button
                   key={mode}
                   onClick={() => void Promise.all(members.map((m) => api.updateAgent(m.agent.id, { settings: { ...m.agent.settings, approval_mode: mode } })))}
-                  className={`rounded-xl border px-3 py-2 text-left text-[12.5px] ${count === members.length && count > 0 ? "border-accent bg-accent-soft" : "border-line hover:bg-hover"}`}
+                  className={`rounded-xl border px-3 py-2 text-left text-note ${count === members.length && count > 0 ? "border-accent bg-accent-soft" : "border-line hover:bg-hover"}`}
                 >
                   <span className="block font-medium">{t(`profile.mode.${mode}.short`)}</span>
-                  <span className="block text-[11px] text-muted">{count}/{members.length}</span>
+                  <span className="block text-micro text-muted">{count}/{members.length}</span>
                 </button>
               );
             })}
@@ -143,7 +143,7 @@ export function GroupDetails({ group }: { group: Group }) {
               onBlur={(e) => void api.updateGroup(group.id, undefined, Number(e.target.value)).then(refresh)}
               className="w-20"
             />
-            <p className="text-[11.5px] text-muted">{t("group.autoTurnsHint")}</p>
+            <p className="text-micro text-muted">{t("group.autoTurnsHint")}</p>
           </div>
         </Section>
 

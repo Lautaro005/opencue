@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Check, ChevronRight, Clock, Copy, MessageCircle, Pencil, RefreshCw, Reply, Sparkles, Zap } from "lucide-react";
+import { AlertCircle, Check, ChevronRight, Clock, Copy, Mail, MessageCircle, Pencil, RefreshCw, Reply, Sparkles, Zap } from "lucide-react";
 import { useStore } from "../../lib/store";
 import { api } from "../../lib/api";
 import type { Agent, Message, ToolCall } from "../../lib/types";
@@ -103,7 +103,7 @@ export function MessageList({ threadId, isGroup }: { threadId: string; isGroup: 
 
   return (
     <div ref={scroller} onScroll={onScroll} className="flex-1 overflow-y-auto">
-      <div className="flex flex-col gap-1 px-4 py-6">
+      <div className="mx-auto flex w-full max-w-[860px] flex-col gap-1 px-4 pt-6 pb-3">
         {messages.map((m) => {
           const day = new Date(m.created_at).toDateString();
           const divider = day !== lastDay ? dayLabel(m.created_at, i18n.language) : null;
@@ -118,7 +118,7 @@ export function MessageList({ threadId, isGroup }: { threadId: string; isGroup: 
           return (
             <Fragment key={m.id}>
               <span data-mid={m.id} className="block h-0" />
-              {divider && <div className="my-3 text-center text-[11.5px] font-medium text-faint">{divider}</div>}
+              {divider && <div className="my-3 text-center text-micro font-medium text-faint">{divider}</div>}
               {m.role === "user" && <UserBubble m={m} firstOfRun={firstOfRun} isLast={m.id === lastUserId} />}
               {m.role === "user" && planRuns.runs.has(m.id) && (
                 <div className="mt-1 mb-1">
@@ -135,13 +135,13 @@ export function MessageList({ threadId, isGroup }: { threadId: string; isGroup: 
               {m.role === "assistant" && (!planRuns.owner.has(m.id) || planRuns.shown.has(m.id)) && (
                 <AgentRow agent={agent} showHeader={firstOfRun || (isGroup && planRuns.owner.has(m.id))} isGroup={isGroup}>
                   {m.status === "error" ? (
-                    <div className="max-w-full rounded-2xl rounded-tl-md border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-[13.5px]">
+                    <div className="max-w-full rounded-2xl rounded-tl-md border-[1.5px] border-danger bg-elevated px-3.5 py-2.5 text-ui">
                       <div className="flex items-center gap-1.5 font-medium text-danger">
                         <AlertCircle size={15} /> {t("chat.errorTitle")}
                       </div>
                       <p className="selectable mt-1 whitespace-pre-wrap text-ink/90">{m.content}</p>
                       {/settings|ajustes|api key|provider/i.test(m.content) && (
-                        <button onClick={() => openSettings("providers")} className="mt-2 text-[12.5px] font-medium text-accent hover:underline">
+                        <button onClick={() => openSettings("providers")} className="mt-2 text-note font-medium text-ink underline underline-offset-3 decoration-line-strong hover:decoration-current">
                           {t("chat.openSettings")}
                         </button>
                       )}
@@ -149,7 +149,7 @@ export function MessageList({ threadId, isGroup }: { threadId: string; isGroup: 
                   ) : m.content ? (
                     <AssistantText m={m} />
                   ) : m.status === "streaming" && !toolProgress[m.id] ? (
-                    <div className="inline-flex h-10 items-center rounded-[20px] bg-agent px-4 text-muted">
+                    <div className="bubble-agent inline-flex h-10 items-center px-4">
                       <Typing />
                     </div>
                   ) : null}
@@ -185,22 +185,22 @@ function AssistantText({ m }: { m: Message }) {
     <div className="group/msg flex min-w-0 max-w-full flex-col items-start gap-0.5">
       {think && (
         <div className="max-w-full">
-          <button onClick={() => setOpen((v) => !v)} className="inline-flex items-center gap-1 text-[12px] text-faint transition-colors hover:text-muted">
+          <button onClick={() => setOpen((v) => !v)} className="inline-flex items-center gap-1 text-note text-faint transition-colors hover:text-muted">
             {thinking ? <Spinner size={11} /> : null}
             <span>{thinking ? t("chat.thinking") : t("chat.thought")}</span>
             <ChevronRight size={12} className={cx("transition-transform", open && "rotate-90")} />
           </button>
-          {open && <div className="selectable mt-1 max-h-72 overflow-y-auto whitespace-pre-wrap border-l-2 border-line pl-3 text-[12.5px] leading-relaxed text-muted">{think}</div>}
+          {open && <div className="selectable mt-1 max-h-72 overflow-y-auto whitespace-pre-wrap border-l-2 border-line pl-3 text-note leading-relaxed text-muted">{think}</div>}
         </div>
       )}
       {text && (
-        <div className="max-w-full rounded-[20px] bg-agent px-4 py-2.5 text-[14px] leading-relaxed text-agent-ink">
+        <div className="max-w-full bubble-agent px-4 py-2.5 text-read leading-relaxed">
           <Markdown text={text} />
-          {m.status === "stopped" && <div className="mt-1 text-[11.5px] text-muted">— {t("chat.stopped")}</div>}
+          {m.status === "stopped" && <div className="mt-1 text-micro text-muted">— {t("chat.stopped")}</div>}
         </div>
       )}
       {!text && !think && m.status === "streaming" && (
-        <div className="inline-flex h-10 items-center rounded-[20px] bg-agent px-4 text-muted">
+        <div className="bubble-agent inline-flex h-10 items-center px-4">
           <Typing />
         </div>
       )}
@@ -294,8 +294,8 @@ function UserText({ content, queued }: { content: string; queued: boolean }) {
   const quote = lines.slice(0, i).map((l) => l.replace(/^>\s?/, "")).join(" ").trim();
   const body = quote ? lines.slice(i).join("\n").trim() : content;
   return (
-    <div className={cx("bubble-me selectable break-words rounded-[20px] px-4 py-2.5 text-[14px] leading-relaxed text-me-ink", queued && "opacity-70")}>
-      {quote && <div className="mb-1.5 line-clamp-3 border-l-2 border-me-ink/40 pl-2.5 text-[12.5px] opacity-80">{quote.replace(/\*\*/g, "")}</div>}
+    <div className={cx("bubble-me selectable break-words px-4 py-2.5 text-read leading-relaxed", queued && "opacity-70")}>
+      {quote && <div className="mb-1.5 line-clamp-3 border-l-2 border-me-ink/40 pl-2.5 text-note opacity-80">{quote.replace(/\*\*/g, "")}</div>}
       <div className="whitespace-pre-wrap">{body}</div>
     </div>
   );
@@ -318,7 +318,7 @@ function UserBubble({ m, firstOfRun, isLast }: { m: Message; firstOfRun: boolean
       <div className={cx("group flex flex-col items-end gap-1", editing ? "w-[75%]" : "max-w-[75%]")}>
         {m.attachments?.length ? <AttachmentList items={m.attachments} align="end" /> : null}
         {editing ? (
-          <div className="w-full rounded-[20px] border border-accent bg-bg p-2">
+          <div className="w-full rounded-2xl border-[1.5px] border-edge bg-elevated p-2">
             <textarea
               autoFocus
               value={draft}
@@ -334,13 +334,13 @@ function UserBubble({ m, firstOfRun, isLast }: { m: Message; firstOfRun: boolean
                 }
               }}
               rows={Math.min(8, Math.max(2, draft.split("\n").length))}
-              className="w-full resize-none bg-transparent px-2 py-1 text-[14px] leading-relaxed outline-none"
+              className="w-full resize-none bg-transparent px-2 py-1 text-read leading-relaxed outline-none"
             />
             <div className="flex justify-end gap-1.5 px-1 pb-0.5">
-              <button onClick={() => setEditing(false)} className="rounded-lg px-2.5 py-1 text-[12.5px] text-muted hover:bg-hover">
+              <button onClick={() => setEditing(false)} className="rounded-lg px-2.5 py-1 text-note text-muted hover:bg-hover">
                 {t("common.cancel")}
               </button>
-              <button onClick={save} disabled={!draft.trim()} className="rounded-lg btn-primary px-2.5 py-1 text-[12.5px] font-medium text-white disabled:opacity-40">
+              <button onClick={save} disabled={!draft.trim()} className="rounded-full btn-primary px-2.5 py-1 text-note font-medium disabled:opacity-40">
                 {t("chat.saveEdit")}
               </button>
             </div>
@@ -349,15 +349,15 @@ function UserBubble({ m, firstOfRun, isLast }: { m: Message; firstOfRun: boolean
           m.content && <UserText content={m.content} queued={m.status === "queued"} />
         )}
         {m.status === "queued" && (
-          <div className="flex items-center gap-2 text-[11.5px] text-muted">
+          <div className="flex items-center gap-2 text-micro text-muted">
             <Clock size={12} /> {t("chat.queued")}
-            <button onClick={() => void api.unqueueMessage(m.thread_id, m.id).catch(() => {})} className="rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-accent hover:bg-hover">
+            <button onClick={() => void api.unqueueMessage(m.thread_id, m.id).catch(() => {})} className="rounded-md px-1.5 py-0.5 text-micro font-medium text-accent hover:bg-hover">
               {t("chat.unqueue")}
             </button>
           </div>
         )}
         <div className="mt-0.5 flex h-6 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-          <span className="mr-1 text-[11px] text-faint">{clockTime(m.created_at)}</span>
+          <span className="mr-1 text-micro text-faint">{clockTime(m.created_at)}</span>
           {isLast && !editing && (
             <>
               <IconButton
@@ -387,7 +387,7 @@ function AgentRow({ agent, showHeader, isGroup, children }: { agent?: Agent; sho
     <div className={cx("flex items-start gap-2.5", showHeader && "mt-3")}>
       {isGroup && <div className="w-8 shrink-0">{showHeader && agent && <AvatarView avatar={agent.avatar} name={agent.name} size={30} />}</div>}
       <div className="flex min-w-0 max-w-[85%] flex-col items-start gap-1">
-        {showHeader && isGroup && agent && <span className="ml-1 text-[12px] font-medium text-muted">{agent.name}</span>}
+        {showHeader && isGroup && agent && <span className="ml-1 text-note font-medium text-muted">{agent.name}</span>}
         {children}
       </div>
     </div>
@@ -401,7 +401,7 @@ function EventCard({ m }: { m: Message }) {
   const wa = m.content.match(/^WhatsApp · (.+?)\n\nQ: ([\s\S]*?)\n\nA: ([\s\S]*)$/);
   if (wa) {
     return (
-      <div className="live-card animate-pop my-1.5 w-full max-w-[520px] overflow-hidden text-[12.5px]" data-busy="false">
+      <div className="live-card animate-pop my-1.5 w-full max-w-[520px] overflow-hidden text-note" data-busy="false">
         <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-hover/50">
           <MessageCircle size={15} className="shrink-0 text-success" />
           <span className="font-medium text-ink">WhatsApp</span>
@@ -411,11 +411,11 @@ function EventCard({ m }: { m: Message }) {
         {open && (
           <div className="selectable space-y-2.5 border-t border-line/70 px-3 py-2.5">
             <div>
-              <div className="text-[11px] font-medium text-muted">{wa[1]}</div>
+              <div className="text-micro font-medium text-muted">{wa[1]}</div>
               <div className="whitespace-pre-wrap break-words leading-snug">{wa[2]}</div>
             </div>
             <div>
-              <div className="text-[11px] font-medium text-muted">{t("chat.whatsappReply")}</div>
+              <div className="text-micro font-medium text-muted">{t("chat.whatsappReply")}</div>
               <div className="whitespace-pre-wrap break-words leading-snug">{wa[3]}</div>
             </div>
           </div>
@@ -432,13 +432,13 @@ function EventCard({ m }: { m: Message }) {
     <div className="my-1.5">
       <button
         onClick={() => hasMore && setOpen((v) => !v)}
-        className={cx("inline-flex max-w-[80%] items-center gap-2 rounded-lg px-2 py-1 text-[13px] text-muted", hasMore && "hover:bg-hover")}
+        className={cx("inline-flex max-w-[80%] items-center gap-2 rounded-lg px-2 py-1 text-ui text-muted", hasMore && "hover:bg-hover")}
       >
-        {isMail ? <span className="text-[15px] leading-none">✉️</span> : auto ? <Zap size={14} className="text-warning" /> : <Sparkles size={14} />}
+        {isMail ? <Mail size={14} /> : auto ? <Zap size={14} className="text-warning" /> : <Sparkles size={14} />}
         <span className="truncate">{title}</span>
         {hasMore && <ChevronRight size={14} className={cx("shrink-0 text-faint transition-transform", open && "rotate-90")} />}
       </button>
-      {open && <pre className="selectable mt-1 ml-2 max-w-[80%] rounded-xl border border-line bg-event px-3 py-2 font-sans text-[12.5px] whitespace-pre-wrap text-muted">{m.content}</pre>}
+      {open && <pre className="selectable mt-1 ml-2 max-w-[80%] rounded-xl bg-event px-3 py-2 font-sans text-note whitespace-pre-wrap text-muted">{m.content}</pre>}
     </div>
   );
 }

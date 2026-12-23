@@ -27,7 +27,7 @@ function Chips<T extends string>({ items, picked, onToggle, label }: { items: re
             aria-pressed={on}
             onClick={() => onToggle(v)}
             className={cx(
-              "flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12.5px] transition-colors",
+              "flex items-center gap-1 rounded-full border px-2.5 py-1 text-note transition-colors",
               on ? "border-accent bg-accent/10 text-ink" : "border-line text-muted hover:bg-hover hover:text-ink",
             )}
           >
@@ -102,40 +102,40 @@ export function CustomizeDashboard({ open, onClose, data }: { open: boolean; onC
       <DialogHeader title={t("dashboard.customize.title")} subtitle={t("dashboard.customize.subtitle")} onClose={onClose} />
       <div className="max-h-[68vh] space-y-5 overflow-y-auto px-6 pb-2">
         <section>
-          <h3 className="mb-1.5 text-[12.5px] font-semibold">{t("dashboard.customize.agent")}</h3>
+          <h3 className="mb-1.5 text-note font-bold">{t("dashboard.customize.agent")}</h3>
           <Select className="w-60" value={agentId} onChange={setAgentId} options={agents.map((a) => ({ value: a.id, label: a.name }))} />
         </section>
         <section>
-          <h3 className="mb-1.5 text-[12.5px] font-semibold">{t("dashboard.customize.show")}</h3>
+          <h3 className="mb-1.5 text-note font-bold">{t("dashboard.customize.show")}</h3>
           <Chips items={BLOCKS} picked={blocks} onToggle={(v) => setBlocks((s) => toggle(s, v))} label={(v) => t(`dashboard.customize.blocks.${v}`)} />
         </section>
         <section>
-          <h3 className="mb-0.5 flex items-center gap-1.5 text-[12.5px] font-semibold">
+          <h3 className="mb-0.5 flex items-center gap-1.5 text-note font-semibold">
             <Plug size={13} className="text-accent" /> {t("dashboard.customize.apps")}
           </h3>
-          <p className="mb-1.5 text-[11.5px] text-muted">{t("dashboard.customize.appsHint")}</p>
+          <p className="mb-1.5 text-micro text-muted">{t("dashboard.customize.appsHint")}</p>
           {connected.length === 0 ? (
-            <p className="text-[12px] text-faint">{t("dashboard.customize.noApps")}</p>
+            <p className="text-note text-faint">{t("dashboard.customize.noApps")}</p>
           ) : (
             <Chips items={connected.map((a) => a.id)} picked={apps} onToggle={(v) => setApps((s) => toggle(s, v))} label={appName} />
           )}
         </section>
         <div className="grid grid-cols-3 gap-3">
           <section>
-            <h3 className="mb-1.5 text-[12.5px] font-semibold">{t("dashboard.customize.layout")}</h3>
+            <h3 className="mb-1.5 text-note font-bold">{t("dashboard.customize.layout")}</h3>
             <Select value={layout} onChange={(v) => setLayout(v as typeof layout)} options={LAYOUTS.map((v) => ({ value: v, label: t(`dashboard.customize.layouts.${v}`) }))} />
           </section>
           <section>
-            <h3 className="mb-1.5 text-[12.5px] font-semibold">{t("dashboard.customize.style")}</h3>
+            <h3 className="mb-1.5 text-note font-bold">{t("dashboard.customize.style")}</h3>
             <Select value={style} onChange={(v) => setStyle(v as typeof style)} options={STYLES.map((v) => ({ value: v, label: t(`dashboard.customize.styles.${v}`) }))} />
           </section>
           <section>
-            <h3 className="mb-1.5 text-[12.5px] font-semibold">{t("dashboard.customize.refresh")}</h3>
+            <h3 className="mb-1.5 text-note font-bold">{t("dashboard.customize.refresh")}</h3>
             <Select value={refresh} onChange={(v) => setRefresh(v as typeof refresh)} options={REFRESH.map((v) => ({ value: v, label: t(`dashboard.customize.refreshes.${v}`) }))} />
           </section>
         </div>
         <section>
-          <h3 className="mb-1.5 text-[12.5px] font-semibold">{t("dashboard.customize.extra")}</h3>
+          <h3 className="mb-1.5 text-note font-bold">{t("dashboard.customize.extra")}</h3>
           <Textarea value={extra} onChange={(e) => setExtra(e.target.value)} rows={3} placeholder={t("dashboard.customize.extraPlaceholder")} />
         </section>
       </div>

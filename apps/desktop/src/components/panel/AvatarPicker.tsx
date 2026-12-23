@@ -5,7 +5,7 @@ import { cx } from "../../lib/format";
 import { AvatarView, FACES, FACE_IDS, SHAPES, SHAPE_DEFS, normalizeAvatar } from "../AvatarView";
 import { Button, DialogHeader, Modal } from "../ui";
 
-export const COLORS = ["#8e8e93", "#f5b82e", "#ff7a45", "#f04848", "#f472b6", "#a78bfa", "#2f86eb", "#5ec2f2", "#34b27b", "#b7713f"];
+export const COLORS = ["#8e8e93", "#f5b82e", "#ff7a45", "#f04848", "#f472b6", "#a78bfa", "#1f6bff", "#5ec2f2", "#34b27b", "#b7713f"];
 export { SHAPES };
 
 export function randomAvatar(): Avatar {
@@ -37,13 +37,13 @@ export function AvatarPicker({ value, onChange }: { value: Avatar; onChange: (a:
     <div className="px-5 pt-1 pb-4">
       <div className="mb-3 flex items-center gap-3">
         <AvatarView avatar={value} size={56} />
-        <div className="min-w-0 flex-1 text-[12.5px] text-muted">{t("profile.avatarHint")}</div>
+        <div className="min-w-0 flex-1 text-note text-muted">{t("profile.avatarHint")}</div>
         <button onClick={() => onChange(randomAvatar())} className="rounded-lg p-2 text-muted hover:bg-hover hover:text-ink" aria-label={t("profile.randomize")} data-tip={t("profile.randomize")}>
           <RotateCcw size={16} />
         </button>
       </div>
 
-      <div className="mb-1.5 text-[12px] font-medium text-muted">{t("profile.face")}</div>
+      <div className="mb-1.5 text-note font-medium text-muted">{t("profile.face")}</div>
       <div className="grid grid-cols-5 gap-1.5">
         {FACE_IDS.map((f) => (
           <button
@@ -61,7 +61,7 @@ export function AvatarPicker({ value, onChange }: { value: Avatar; onChange: (a:
         ))}
       </div>
 
-      <div className="mt-3 mb-1.5 text-[12px] font-medium text-muted">{t("profile.shape")}</div>
+      <div className="mt-3 mb-1.5 text-note font-medium text-muted">{t("profile.shape")}</div>
       <div className="grid grid-cols-6 gap-1.5">
         {SHAPES.map((s) => (
           <button
@@ -77,7 +77,7 @@ export function AvatarPicker({ value, onChange }: { value: Avatar; onChange: (a:
         ))}
       </div>
 
-      <div className="mt-3 mb-1.5 text-[12px] font-medium text-muted">{t("profile.color")}</div>
+      <div className="mt-3 mb-1.5 text-note font-medium text-muted">{t("profile.color")}</div>
       <div className="flex items-center justify-between">
         {COLORS.map((c) => (
           <button

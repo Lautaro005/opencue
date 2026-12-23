@@ -4,7 +4,10 @@ import { cx } from "../lib/format";
 
 /* Avatars are a colored shape with a little face on it, drawn on a 100×100 canvas. */
 
-const INK = "#1d1d1f";
+const INK = "#111111";
+
+/** What an agent is doing, told by its face. Without one, it wears the face the user picked. */
+export type Mood = "working" | "waiting" | "off";
 
 function starPoints(cx: number, cy: number, outer: number, inner: number, n = 5) {
   const pts: string[] = [];
@@ -34,7 +37,7 @@ export const SHAPE_DEFS: Record<string, ShapeDef> = {
   square: { color: "#8e8e93", face: { y: 48, scale: 1 }, draw: (f) => <rect x="9" y="9" width="82" height="82" rx="20" fill={f} /> },
   circle: { color: "#f5b82e", face: { y: 48, scale: 1 }, draw: (f) => <circle cx="50" cy="50" r="42" fill={f} /> },
   bubble: {
-    color: "#2f86eb",
+    color: "#1f6bff",
     face: { y: 46, scale: 1 },
     draw: (f) => <path d="M50 8C75 8 92 25 92 49V86Q92 92 86 92H50C25 92 8 75 8 50S25 8 50 8Z" fill={f} />,
   },
@@ -49,7 +52,7 @@ export const SHAPE_DEFS: Record<string, ShapeDef> = {
     draw: (f) => <polygon points={starPoints(50, 55, 44, 22)} fill={f} stroke={f} strokeWidth="9" strokeLinejoin="round" />,
   },
   triangle: {
-    color: "#2f86eb",
+    color: "#1f6bff",
     face: { y: 64, scale: 0.72 },
     draw: (f) => <polygon points="50,14 90,84 10,84" fill={f} stroke={f} strokeWidth="12" strokeLinejoin="round" />,
   },
@@ -191,6 +194,38 @@ export const FACES: Record<string, ReactNode> = {
   ),
 };
 
+/** Faces an agent puts on by itself: reading while it works, brows up when it needs you, asleep when off. */
+const MOODS: Record<Mood, ReactNode> = {
+  working: (
+    <g>
+      <circle cx="-14" cy="0" r="10.5" fill="#fff" />
+      <circle cx="14" cy="0" r="10.5" fill="#fff" />
+      <g className="eyes-read" fill={INK}>
+        <circle cx="-14" cy="3" r="5" />
+        <circle cx="14" cy="3" r="5" />
+      </g>
+    </g>
+  ),
+  waiting: (
+    <g>
+      <circle cx="-14" cy="2" r="11.5" fill="#fff" />
+      <circle cx="14" cy="2" r="11.5" fill="#fff" />
+      <circle cx="-14" cy="0" r="5.5" fill={INK} />
+      <circle cx="14" cy="0" r="5.5" fill={INK} />
+      <g stroke={INK} strokeWidth="4.5" strokeLinecap="round" fill="none">
+        <path d="M-22 -16q8-6 15-2" />
+        <path d="M22 -16q-8-6-15-2" />
+      </g>
+    </g>
+  ),
+  off: (
+    <g stroke={INK} strokeWidth="4.5" strokeLinecap="round" fill="none">
+      <path d="M-20 0q6 5 12 0" />
+      <path d="M8 0q6 5 12 0" />
+    </g>
+  ),
+};
+
 export const FACE_IDS = Object.keys(FACES);
 
 export function normalizeAvatar(a: Avatar): { face: string; color: string; shape: string; legacy?: string } {
@@ -201,27 +236,27 @@ export function normalizeAvatar(a: Avatar): { face: string; color: string; shape
   return { face: known ? a.face : "dots", color: a.color || SHAPE_DEFS[shape].color, shape, legacy };
 }
 
-function AvatarSvg({ avatar, size }: { avatar: Avatar; size: number }) {
+function AvatarSvg({ avatar, size, mood }: { avatar: Avatar; size: number; mood?: Mood }) {
   const a = normalizeAvatar(avatar);
   const def = SHAPE_DEFS[a.shape];
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className="block overflow-visible">
       {def.draw(a.color)}
-      {a.legacy ? (
+      {a.legacy && !mood ? (
         <text x="50" y={def.face.y + 4} textAnchor="middle" dominantBaseline="middle" fontSize={44 * def.face.scale}>
           {a.legacy}
         </text>
       ) : (
-        <g transform={`translate(50 ${def.face.y}) scale(${def.face.scale})`}>{FACES[a.face]}</g>
+        <g transform={`translate(50 ${def.face.y}) scale(${def.face.scale})`}>{mood ? MOODS[mood] : FACES[a.face]}</g>
       )}
     </svg>
   );
 }
 
-export function AvatarView({ avatar, size = 36, className }: { avatar: Avatar; name?: string; size?: number; className?: string; ring?: boolean }) {
+export function AvatarView({ avatar, size = 36, className, mood }: { avatar: Avatar; name?: string; size?: number; className?: string; ring?: boolean; mood?: Mood }) {
   return (
     <span className={cx("inline-flex shrink-0 select-none", className)} style={{ width: size, height: size }} aria-hidden>
-      <AvatarSvg avatar={avatar} size={size} />
+      <AvatarSvg avatar={avatar} size={size} mood={mood} />
     </span>
   );
 }
@@ -241,11 +276,31 @@ export function GroupAvatar({ avatars, size = 36 }: { avatars: Avatar[]; size?: 
   );
 }
 
-/** The person using the app: an initial on a colored circle, like Cue's user chip. */
+/**
+ * The agents of a chat looking over the edge of the message box. Only the top of each one shows; the
+ * box covers the rest. It is how you see who is there and what they are doing without reading.
+ */
+export function PeekingCast({ cast, size = 46 }: { cast: { id: string; name: string; avatar: Avatar; mood?: Mood }[]; size?: number }) {
+  return (
+    <span className="flex items-end gap-1 overflow-hidden px-1" style={{ height: size * 0.76 }} aria-hidden>
+      {cast.slice(0, 6).map((a) => {
+        // Down to just under the eyes, wherever this shape has them; busy ones stand a little taller.
+        const eyes = SHAPE_DEFS[normalizeAvatar(a.avatar).shape].face.y;
+        return (
+          <span key={a.id} className="peek block" style={{ height: size, transform: `translateY(${Math.max(0, 76 - eyes - (a.mood ? 20 : 11))}%)` }}>
+            <AvatarView avatar={a.avatar} size={size} mood={a.mood} />
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/** The person using the app: an initial on an ink circle, so nobody takes it for an agent. */
 export function UserAvatar({ name, size = 28 }: { name: string; size?: number }) {
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#17a589] font-semibold text-white select-none"
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-ink font-bold text-elevated select-none"
       style={{ width: size, height: size, fontSize: size * 0.46 }}
       aria-hidden
     >
