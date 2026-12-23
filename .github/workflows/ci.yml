@@ -64,3 +64,8 @@ jobs:
 
       - name: Tests
         run: cargo test --workspace
+
+      # The agent's browser in a real window. On macOS the step above already opens it.
+      - name: Built-in browser (Linux, on a virtual screen)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a cargo test -p opencue-desktop --test browser_pane

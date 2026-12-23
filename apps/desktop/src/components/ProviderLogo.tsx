@@ -36,6 +36,7 @@ const LOGOS: Partial<Record<ProviderKind, string>> = {
   ollama_cloud: ollama,
   lmstudio,
   llamacpp,
+  llama_app: llamacpp,
 };
 
 /** The provider's logo (black artwork, inverted in dark mode); a plain server icon for custom ones. */

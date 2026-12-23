@@ -2,6 +2,33 @@
 
 All notable changes to OpenCue. The website version is at <https://lautaro005.github.io/opencue/changelog/>.
 
+## Unreleased
+
+### New
+
+- **A better browser for agents.** They can now scroll, press keys, wait for something to appear, use several tabs, take
+  a picture of the page and read long pages in parts. They read and use frames and code editors too (notebooks like
+  Kaggle's or Colab's, CodeMirror, Monaco, ACE), and you see the agent's own cursor, with its name, move to what it is
+  about to use. What was protected still is: passwords, one-time codes and cards are yours to type, new sites ask first,
+  and pages of this computer or its network can't be opened. On macOS frames of other sites work too; on Windows and
+  Linux the agent is told which ones it can't read.
+- **Agents read any file you share.** Text, code, JSON, CSV, notebooks, PDF, Word, Excel, PowerPoint and pictures, in
+  parts when they are long, with or without a computer, and also for the CLI agents. An agent can only read the files of
+  the chat it is in.
+- **The Llama app for Mac is a provider of its own.** It is found by itself while the app is open, and its models are no
+  longer repeated under llama.cpp.
+- **Local models work within their real context.** OpenCue asks llama.cpp, the Llama app, Ollama and LM Studio how much
+  the model can read as it is running, and fits the conversation, files, tools and results to that, so it no longer fills
+  up on the first message. If the server doesn't say, a prudent size is used and you are told. You can set it by hand on
+  the agent's Model page. Cloud models work as before.
+
+### Fixed
+
+- On macOS the agent's browser was one title bar too high: it covered the address bar and left a gap below.
+- Web search: "429 Too Many Requests" from the search engine no longer ends the search. OpenCue asks the way the engine
+  expects, leaves it alone for as long as it says, looks in Wikipedia meanwhile (in Spanish for Spanish questions), and
+  tells the agent what it can do instead. Pages that answer 429 are tried once more when they ask for a short wait.
+
 ## 0.6.1 — 2026-12-23
 
 The first installers with everything in 0.6.0, which was tagged but never published.

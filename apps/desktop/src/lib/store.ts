@@ -422,6 +422,9 @@ function handleEvent(ev: CoreEvent, set: (fn: (s: State) => Partial<State>) => v
       window.dispatchEvent(new CustomEvent("opencue:computer-output", { detail: ev }));
       break;
     }
+    case "context_assumed":
+      get().showToast(i18n.t("profile.context.assumedToast", { model: ev.model, tokens: ev.tokens.toLocaleString(i18n.language) }));
+      break;
     case "messenger_changed":
       window.dispatchEvent(new CustomEvent("opencue:messenger-changed"));
       break;

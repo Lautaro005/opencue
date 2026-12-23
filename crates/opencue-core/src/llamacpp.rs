@@ -120,6 +120,40 @@ pub async fn find() -> Option<String> {
     found
 }
 
+/// Like [`find`], leaving out the Llama app: it is a provider of its own, and its models are listed
+/// there. `None` when the app is the only server there is.
+pub async fn find_apart(app: &str) -> Option<String> {
+    let first = find().await?;
+    if !same_server(&first, app) {
+        return Some(first);
+    }
+    let client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_millis(600))
+        .timeout(Duration::from_millis(1200))
+        .build()
+        .ok()?;
+    let key = workstudio_key();
+    for base in candidates() {
+        if !same_server(&base, app) && answers(&client, &base, key.as_deref()).await {
+            return Some(base);
+        }
+    }
+    None
+}
+
+/// Whether two addresses are the same server, however this computer is written in them.
+pub fn same_server(a: &str, b: &str) -> bool {
+    let plain = |s: &str| {
+        s.trim()
+            .trim_end_matches('/')
+            .trim_end_matches("/v1")
+            .replace("://localhost", "://127.0.0.1")
+            .replace("://[::1]", "://127.0.0.1")
+            .to_lowercase()
+    };
+    plain(a) == plain(b)
+}
+
 /// Forget the cached address (after the user changes the server, or for tests).
 pub fn forget() {
     if let Ok(mut g) = FOUND.lock() {
@@ -146,6 +180,18 @@ mod tests {
         assert_eq!(clean_base("http://127.0.0.1:9931/admin"), None);
         assert_eq!(clean_base("http://127.0.0.1:9931/?x=1"), None);
         assert_eq!(clean_base("not a url"), None);
+    }
+
+    #[test]
+    fn the_same_server_written_in_other_ways() {
+        assert!(same_server(
+            "http://localhost:9931/v1",
+            "http://127.0.0.1:9931"
+        ));
+        assert!(!same_server(
+            "http://127.0.0.1:8080",
+            "http://127.0.0.1:9931"
+        ));
     }
 
     #[test]

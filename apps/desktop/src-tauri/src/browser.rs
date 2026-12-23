@@ -4,33 +4,26 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use opencue_core::browser::{checked_url, BrowserHost};
-use serde_json::Value;
-use tauri::webview::{PageLoadEvent, WebviewBuilder};
+use opencue_core::browser::{checked_url, BrowserHost, BrowserReply};
+use serde_json::{json, Value};
+use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Webview, WebviewUrl};
 
 const LABEL: &str = "browser";
 
-const SNAPSHOT_JS: &str = r#"(function(){
-  const vis = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
-  document.querySelectorAll('[data-oc]').forEach(e => e.removeAttribute('data-oc'));
-  const sel = 'a[href],button,input:not([type=hidden]),textarea,select,[role=button],[role=link],[role=tab],[onclick],[contenteditable=true]';
-  const els = [...document.querySelectorAll(sel)].filter(vis).slice(0, 150);
-  const lines = els.map((e, i) => {
-    e.setAttribute('data-oc', i);
-    const tag = e.tagName.toLowerCase();
-    const t = (e.innerText || (e.type === 'password' ? '' : e.value) || e.getAttribute('aria-label') || e.placeholder || e.title || '').trim().replace(/\s+/g, ' ').slice(0, 80);
-    const type = tag === 'input' && e.type ? '[' + e.type + ']' : '';
-    const href = tag === 'a' ? ' -> ' + (e.href || '').slice(0, 100) : '';
-    return '[' + i + '] ' + tag + type + ' "' + t + '"' + href;
-  });
-  const text = (document.body ? document.body.innerText : '').replace(/\n{3,}/g, '\n\n').slice(0, 6000);
-  return JSON.stringify({ url: location.href, title: document.title, text: text, elements: lines });
-})()"#;
+/// What runs inside the pages (see the file).
+const PAGE_JS: &str = include_str!("browser_page.js");
+/// Text shown with a snapshot, and per call of `browser_read`.
+const SNAPSHOT_TEXT: usize = 6_000;
+const READ_TEXT: usize = 12_000;
+/// Elements listed per snapshot.
+const SNAPSHOT_ELEMENTS: usize = 150;
+/// Tabs one agent may have: pages can open tabs of their own.
+const MAX_TABS: usize = 12;
 
 #[derive(Default, Clone, Copy)]
 struct Bounds {
@@ -72,6 +65,11 @@ pub struct TabInfo {
 /// time: the active tab of the agent whose Computer panel is open.
 pub struct TauriBrowser {
     app: AppHandle,
+    /// Itself, for what happens later (a page opening a new tab).
+    me: Weak<TauriBrowser>,
+    /// Take pages from this computer too. Only the check that runs against a local server does.
+    #[doc(hidden)]
+    pub local_frames: AtomicBool,
     #[cfg_attr(target_os = "macos", allow(dead_code))]
     data_dir: std::path::PathBuf,
     bounds: Mutex<Bounds>,
@@ -115,8 +113,10 @@ fn store_id(agent_id: &str) -> [u8; 16] {
 
 impl TauriBrowser {
     pub fn new(app: AppHandle, data_dir: std::path::PathBuf) -> Arc<Self> {
-        Arc::new(Self {
+        Arc::new_cyclic(|me| Self {
             app,
+            me: me.clone(),
+            local_frames: AtomicBool::new(false),
             data_dir,
             bounds: Mutex::new(Bounds::default()),
             shown: Mutex::new(None),
@@ -155,6 +155,16 @@ impl TauriBrowser {
     /// A new tab (and its webview), born out of sight: it only appears when the UI has placed it,
     /// so it never flashes over the app while the panel opens. It becomes the active tab.
     fn open_tab(&self, agent_id: &str, url: &str) -> anyhow::Result<(u32, Webview)> {
+        let open = self
+            .tabs
+            .lock()
+            .unwrap()
+            .get(agent_id)
+            .map_or(0, |t| t.ids.len());
+        anyhow::ensure!(
+            open < MAX_TABS,
+            "there are already {MAX_TABS} tabs open: close one first"
+        );
         let win_label = self.win.lock().unwrap().clone();
         let window = self
             .app
@@ -188,6 +198,25 @@ impl TauriBrowser {
                     );
                 }
             });
+        // A page can't take the browser to this computer or its network either (a link, a redirect
+        // or a frame): the same rule as for opening an address.
+        let me = self.me.clone();
+        builder = builder.on_navigation(move |url| {
+            !matches!(url.scheme(), "http" | "https")
+                || checked_url(url.as_str()).is_ok()
+                || me
+                    .upgrade()
+                    .is_some_and(|me| me.local_frames.load(Ordering::SeqCst))
+        });
+        // A link or script that wants a new window gets a new tab here instead.
+        let (me, agent) = (self.me.clone(), agent_id.to_string());
+        builder = builder.on_new_window(move |url, _| {
+            if let Some(me) = me.upgrade() {
+                let agent = agent.clone();
+                tauri::async_runtime::spawn(async move { me.popup(&agent, &url) });
+            }
+            NewWindowResponse::Deny
+        });
         #[cfg(target_os = "macos")]
         {
             builder = builder.data_store_identifier(store_id(agent_id));
@@ -214,9 +243,8 @@ impl TauriBrowser {
                 let _ = v.hide();
             }
         }
-        // Always born off screen and hidden: the window counts a child's position from its frame
-        // (title bar included on macOS), so a page placed straight away would sit too high, over
-        // the toolbar. It appears only once `apply` has put it inside the box the UI drew.
+        // Always born off screen and hidden: it appears only once `apply` has put it inside the box
+        // the UI drew.
         let size = if on_screen {
             LogicalSize::new(b.w.max(1.0), b.h.max(1.0))
         } else {
@@ -233,6 +261,16 @@ impl TauriBrowser {
         t.ids.push(tab);
         t.active = tab;
         Ok((tab, view))
+    }
+
+    /// A page asked for a new window: open it as a tab, if it is a web page and there is room.
+    fn popup(&self, agent_id: &str, url: &url::Url) {
+        if checked_url(url.as_str()).is_err() && !self.local_frames.load(Ordering::SeqCst) {
+            return;
+        }
+        if let Err(e) = self.open_tab(agent_id, url.as_str()) {
+            tracing::warn!("new tab: {e:#}");
+        }
     }
 
     /// The agent's current page, opening a first tab if it has none.
@@ -280,13 +318,11 @@ impl TauriBrowser {
     fn apply(&self, v: &Webview, x: f64, y: f64, w: f64, h: f64) {
         #[cfg(target_os = "macos")]
         {
-            // The system counts a child view's position from the window frame (title bar included),
-            // so a page placed that way sits a title bar too high, over the toolbar. Instead the page
-            // becomes a view *inside* the app's own page, where CSS pixels are exactly the view's own
-            // coordinates, whatever the title bar, full screen or macOS version.
+            // The page becomes a view *inside* the app's own page, so both move together. That view
+            // starts under the title bar while its page starts below it: `attach` counts that.
             let win = self.win.lock().unwrap().clone();
             if let Some(ui) = self.app.get_webview(&win) {
-                macos::attach(v, &ui, x, y, w.max(1.0), h.max(1.0));
+                crate::native::attach(v, &ui, x, y, w.max(1.0), h.max(1.0));
                 return;
             }
         }
@@ -478,13 +514,340 @@ impl TauriBrowser {
     }
 }
 
-fn js_str(s: &str) -> String {
-    serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
+/// Where a script runs: the page itself, or (on macOS) a frame of another site inside it.
+enum Root {
+    Page,
+    #[cfg(target_os = "macos")]
+    Frame(crate::native::Frame),
+}
+
+impl Root {
+    fn address(&self) -> &str {
+        match self {
+            Root::Page => "",
+            #[cfg(target_os = "macos")]
+            Root::Frame(f) => &f.url,
+        }
+    }
+}
+
+/// What a page and its frames say, put together.
+#[derive(Default)]
+struct Reading {
+    url: String,
+    title: String,
+    text: String,
+    elements: Vec<String>,
+    /// Frames of other sites that could not be read from here.
+    unread: Vec<String>,
+    above: u64,
+    below: u64,
+    cut: bool,
+}
+
+fn js_call(cmd: &str, args: &Value) -> String {
+    // U+2028/9 are fine inside JSON but used to end lines in scripts.
+    let args = args
+        .to_string()
+        .replace('\u{2028}', "\\u2028")
+        .replace('\u{2029}', "\\u2029");
+    format!("{}(\"{cmd}\",{args})", PAGE_JS.trim_end())
+}
+
+/// A part of a long text, cut on characters: the part, and where the next one starts.
+fn slice(text: &str, offset: usize, limit: usize) -> (String, Option<usize>) {
+    let total = text.chars().count();
+    let part: String = text.chars().skip(offset).take(limit).collect();
+    let next = offset + limit;
+    (part, (next < total).then_some(next))
+}
+
+/// The first place at or after `offset` where `what` appears, in characters (any case), with a
+/// little of what comes before it.
+fn find_in(text: &str, what: &str, offset: usize) -> Option<usize> {
+    let (hay, needle): (Vec<char>, Vec<char>) = (
+        text.chars().map(one_lower).collect(),
+        what.trim().chars().map(one_lower).collect(),
+    );
+    if needle.is_empty() || hay.len() < needle.len() {
+        return None;
+    }
+    (offset..=hay.len() - needle.len())
+        .find(|i| hay[*i..].starts_with(&needle))
+        .map(|i| i.saturating_sub(200).max(offset))
+}
+
+fn one_lower(c: char) -> char {
+    c.to_lowercase().next().unwrap_or(c)
+}
+
+impl TauriBrowser {
+    /// The page and every frame of another site that can be used from here.
+    async fn roots(&self, view: &Webview) -> Vec<Root> {
+        #[allow(unused_mut)]
+        let mut out = vec![Root::Page];
+        #[cfg(target_os = "macos")]
+        {
+            let local = self.local_frames.load(Ordering::SeqCst);
+            for f in crate::native::frames(view).await {
+                // The same rule as opening pages: nothing from this computer or its network.
+                let ours = ["about:", "blob:", "data:"]
+                    .iter()
+                    .any(|s| f.url.starts_with(s));
+                if ours || local || checked_url(&f.url).is_ok() {
+                    out.push(Root::Frame(f));
+                }
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = view;
+        out
+    }
+
+    async fn call(
+        &self,
+        view: &Webview,
+        root: &Root,
+        cmd: &str,
+        args: &Value,
+    ) -> anyhow::Result<Value> {
+        let js = js_call(cmd, args);
+        let raw = match root {
+            Root::Page => self.eval(view, js).await?,
+            #[cfg(target_os = "macos")]
+            Root::Frame(f) => crate::native::eval_in_frame(view, f, js).await?,
+        };
+        serde_json::from_str(&raw).map_err(|_| anyhow::anyhow!("the page did not answer"))
+    }
+
+    /// Read the page with its frames. Elements are numbered across all of them.
+    async fn read(&self, view: &Webview, elements: bool) -> anyhow::Result<Reading> {
+        let mut out = Reading::default();
+        let mut read_urls: Vec<String> = vec![];
+        for root in self.roots(view).await {
+            let first = matches!(root, Root::Page);
+            let args = json!({ "base": out.elements.len(), "elements": elements });
+            let v = match self.call(view, &root, "read", &args).await {
+                Ok(v) => v,
+                Err(e) if first => return Err(e),
+                Err(_) => continue,
+            };
+            if v["skip"].as_bool().unwrap_or(false) {
+                continue;
+            }
+            let text = v["text"].as_str().unwrap_or_default();
+            let list = v["elements"].as_array().cloned().unwrap_or_default();
+            if first {
+                out.url = v["url"].as_str().unwrap_or_default().to_string();
+                out.title = v["title"].as_str().unwrap_or_default().to_string();
+                out.above = v["above"].as_u64().unwrap_or(0);
+                out.below = v["below"].as_u64().unwrap_or(0);
+                out.text = text.to_string();
+            } else {
+                read_urls.push(root.address().to_string());
+                if text.is_empty() && list.is_empty() {
+                    continue;
+                }
+                out.text.push_str(&format!(
+                    "\n\n[Frame {}]\n{text}",
+                    root.address().chars().take(100).collect::<String>()
+                ));
+            }
+            out.cut |= v["cut"].as_bool().unwrap_or(false);
+            out.elements
+                .extend(list.iter().filter_map(Value::as_str).map(str::to_string));
+            for f in v["frames"].as_array().into_iter().flatten() {
+                if let Some(f) = f.as_str() {
+                    out.unread.push(f.to_string());
+                }
+            }
+        }
+        out.unread
+            .retain(|u| !read_urls.contains(u) && checked_url(u).is_ok());
+        out.unread.dedup();
+        out.text = out.text.trim().to_string();
+        Ok(out)
+    }
+
+    /// Try a command in the page and then in its frames, until one has what it is about.
+    async fn act(&self, view: &Webview, cmd: &str, mut args: Value) -> anyhow::Result<Value> {
+        let roots = self.roots(view).await;
+        for root in &roots {
+            let v = match self.call(view, root, cmd, &args).await {
+                Ok(v) => v,
+                Err(e) if matches!(root, Root::Page) => return Err(e),
+                Err(_) => continue,
+            };
+            if v["skip"].as_bool() == Some(true) || v["missing"].as_bool() == Some(true) {
+                continue;
+            }
+            return Ok(v);
+        }
+        if args["index"].is_u64() {
+            anyhow::bail!(
+                "No element {} in the last snapshot: take a new one.",
+                args["index"]
+            );
+        }
+        // Nothing has the focus or scrolls on its own: the page itself takes it.
+        args["force"] = json!(true);
+        self.call(view, &Root::Page, cmd, &args).await
+    }
+
+    fn snapshot_text(r: &Reading, from: usize) -> String {
+        let (text, next) = slice(&r.text, 0, SNAPSHOT_TEXT);
+        let mut out = format!("URL: {}\nTitle: {}\n", r.url, r.title);
+        if r.above > 0 || r.below > 0 {
+            out.push_str(&format!(
+                "Scroll: {} px above, {} px below what is on screen\n",
+                r.above, r.below
+            ));
+        }
+        out.push_str(&format!("\nPage text:\n{text}"));
+        if let Some(next) = next {
+            out.push_str(&format!(
+                "\n…[{} characters in total: use browser_read with offset {next}, or with find, for the rest]",
+                r.text.chars().count()
+            ));
+        }
+        let list: Vec<&str> = r
+            .elements
+            .iter()
+            .skip(from)
+            .take(SNAPSHOT_ELEMENTS)
+            .map(String::as_str)
+            .collect();
+        out.push_str("\n\nElements:\n");
+        if list.is_empty() {
+            out.push_str("(none)");
+        } else {
+            out.push_str(&list.join("\n"));
+        }
+        let shown = from + list.len();
+        if shown < r.elements.len() {
+            out.push_str(&format!(
+                "\n…[{} more: browser_snapshot with elements_from {shown}]",
+                r.elements.len() - shown
+            ));
+        }
+        out.push_str(&unread_note(&r.unread));
+        out
+    }
+
+    async fn wait_for(
+        &self,
+        view: &Webview,
+        agent_id: &str,
+        args: &Value,
+    ) -> anyhow::Result<String> {
+        let text = args["text"].as_str().map(str::trim).unwrap_or_default();
+        let gone = args["gone"].as_bool().unwrap_or(false);
+        let secs = args["seconds"]
+            .as_f64()
+            .unwrap_or(if text.is_empty() { 2.0 } else { 20.0 })
+            .clamp(0.2, 60.0);
+        let started = std::time::Instant::now();
+        if text.is_empty() {
+            tokio::time::sleep(Duration::from_secs_f64(secs)).await;
+            self.settle(agent_id, false).await;
+            return Ok(format!("Waited {secs:.0} s."));
+        }
+        loop {
+            let mut has = false;
+            for root in self.roots(view).await {
+                // A page in the middle of loading may not answer: look again.
+                if let Ok(v) = self
+                    .call(view, &root, "has", &json!({ "base": 0, "text": text }))
+                    .await
+                {
+                    has |= v["has"].as_bool().unwrap_or(false);
+                }
+            }
+            if has != gone {
+                return Ok(format!(
+                    "“{text}” is {} after {:.0} s.",
+                    if gone { "gone" } else { "on the page" },
+                    started.elapsed().as_secs_f64()
+                ));
+            }
+            if started.elapsed().as_secs_f64() >= secs {
+                return Ok(format!(
+                    "Waited {secs:.0} s and “{text}” is {}. Take a snapshot to see what the page shows.",
+                    if gone { "still there" } else { "not on the page" }
+                ));
+            }
+            tokio::time::sleep(Duration::from_millis(600)).await;
+        }
+    }
+
+    async fn tabs_tool(&self, agent_id: &str, args: &Value) -> anyhow::Result<String> {
+        let tab = args["tab"].as_u64().map(|t| t as u32);
+        let wanted = args["action"].as_str().unwrap_or("list");
+        if matches!(wanted, "select" | "close") {
+            let tab = tab.ok_or_else(|| anyhow::anyhow!("`tab` is required: see the list"))?;
+            let known = self
+                .tabs
+                .lock()
+                .unwrap()
+                .get(agent_id)
+                .is_some_and(|t| t.ids.contains(&tab));
+            anyhow::ensure!(known, "there is no tab {tab}: list them first");
+            if wanted == "select" {
+                self.select_tab(agent_id, tab);
+            } else {
+                self.close_tab(agent_id, tab);
+            }
+        }
+        let list = self.tabs(agent_id).await;
+        if list.is_empty() {
+            return Ok("No tabs are open.".into());
+        }
+        Ok(list
+            .iter()
+            .map(|t| {
+                format!(
+                    "{}{} {} ({})",
+                    if t.active { "→ " } else { "  " },
+                    t.id,
+                    if t.title.is_empty() {
+                        "untitled"
+                    } else {
+                        &t.title
+                    },
+                    t.url
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n"))
+    }
+}
+
+fn unread_note(frames: &[String]) -> String {
+    if frames.is_empty() {
+        return String::new();
+    }
+    format!(
+        "\n\nFrames of other sites in this page that can't be read from here (to use one, open its address with browser_open):\n{}",
+        frames
+            .iter()
+            .take(8)
+            .map(|f| format!("- {f}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    )
+}
+
+/// What a page answered to an action, as the agent reads it.
+fn said(v: &Value) -> anyhow::Result<String> {
+    if let Some(e) = v["error"].as_str() {
+        anyhow::bail!("{e}");
+    }
+    Ok(v["say"].as_str().unwrap_or("Done.").to_string())
 }
 
 #[async_trait]
 impl BrowserHost for TauriBrowser {
-    async fn run(&self, agent_id: &str, action: &str, args: Value) -> anyhow::Result<String> {
+    async fn run(&self, agent_id: &str, action: &str, args: Value) -> anyhow::Result<BrowserReply> {
         let view = match action {
             "open" => {
                 let url = args["url"].as_str().unwrap_or_default().to_string();
@@ -520,118 +883,124 @@ impl BrowserHost for TauriBrowser {
                 }
                 return Ok("Closed.".into());
             }
+            "tabs" => return Ok(self.tabs_tool(agent_id, &args).await?.into()),
             _ => self
                 .webview(agent_id)
                 .ok_or_else(|| anyhow::anyhow!("no page is open: call browser_open first"))?,
         };
+        // What the pages' script needs, whatever the action.
+        let mut js = args.clone();
+        js["base"] = json!(0);
+        js["name"] = args["agent_name"].clone();
+        js["color"] = json!(args["agent_color"]
+            .as_str()
+            .filter(|c| c.starts_with('#') && c[1..].chars().all(|c| c.is_ascii_hexdigit()))
+            .unwrap_or("#1f6bff"));
         match action {
             "open" | "snapshot" => {
-                let raw = self.eval(&view, SNAPSHOT_JS.to_string()).await?;
-                let v: Value = serde_json::from_str(&raw)?;
-                let elements = v["elements"]
-                    .as_array()
-                    .map(|a| {
-                        a.iter()
-                            .filter_map(|x| x.as_str())
-                            .collect::<Vec<_>>()
-                            .join("\n")
-                    })
-                    .unwrap_or_default();
-                Ok(format!(
-                    "URL: {}\nTitle: {}\n\nPage text:\n{}\n\nElements:\n{}",
-                    v["url"].as_str().unwrap_or_default(),
-                    v["title"].as_str().unwrap_or_default(),
-                    v["text"].as_str().unwrap_or_default(),
-                    if elements.is_empty() {
-                        "(none)".into()
-                    } else {
-                        elements
+                let r = self.read(&view, true).await?;
+                let from = args["elements_from"].as_u64().unwrap_or(0) as usize;
+                Ok(Self::snapshot_text(&r, from).into())
+            }
+            "read" => {
+                let r = self.read(&view, false).await?;
+                let mut offset = args["offset"].as_u64().unwrap_or(0) as usize;
+                if let Some(what) = args["find"].as_str().filter(|w| !w.trim().is_empty()) {
+                    offset = find_in(&r.text, what, offset).ok_or_else(|| {
+                        anyhow::anyhow!("“{what}” is not in the page's text from character {offset} on. Pages that load as you scroll may need browser_scroll first.")
+                    })?;
+                }
+                let limit = (args["limit"].as_u64().unwrap_or(READ_TEXT as u64) as usize)
+                    .clamp(500, READ_TEXT);
+                let total = r.text.chars().count();
+                let (text, next) = slice(&r.text, offset, limit);
+                let mut out = format!(
+                    "URL: {}\nTitle: {}\nCharacters {offset} to {} of {total}\n\n{text}",
+                    r.url,
+                    r.title,
+                    offset + text.chars().count()
+                );
+                match next {
+                    Some(n) => out.push_str(&format!("\n…[continues: offset {n}]")),
+                    None if r.cut => {
+                        out.push_str("\n…[the page is longer than what can be read at once: scroll or open a part of it]")
                     }
-                ))
+                    None => {}
+                }
+                out.push_str(&unread_note(&r.unread));
+                Ok(out.into())
             }
-            "click" => {
-                let i = args["index"]
-                    .as_u64()
-                    .ok_or_else(|| anyhow::anyhow!("`index` is required"))?;
-                let js = format!(
-                    "(function(){{const e=document.querySelector('[data-oc=\"{i}\"]');if(!e)return 'No element {i}: take a snapshot first.';e.scrollIntoView({{block:'center'}});if(e.focus)e.focus();e.click();return 'Clicked.';}})()"
-                );
-                let out = self.eval(&view, js).await?;
-                self.settle(agent_id, true).await;
-                Ok(format!("{out} Take a snapshot to see the page now."))
-            }
-            "type" => {
-                let i = args["index"]
-                    .as_u64()
-                    .ok_or_else(|| anyhow::anyhow!("`index` is required"))?;
-                let text = args["text"].as_str().unwrap_or_default();
-                let submit = args["submit"].as_bool().unwrap_or(false);
-                let js = format!(
-                    "(function(){{const e=document.querySelector('[data-oc=\"{i}\"]');if(!e)return 'No element {i}: take a snapshot first.';if(e.type==='password')return 'Refused: type passwords yourself in the pane.';e.focus();const T={text};if(e.isContentEditable){{e.textContent=T}}else{{const p=e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,T)}}e.dispatchEvent(new Event('input',{{bubbles:true}}));e.dispatchEvent(new Event('change',{{bubbles:true}}));if({submit}){{const f=e.form;if(f&&f.requestSubmit){{f.requestSubmit()}}else{{e.dispatchEvent(new KeyboardEvent('keydown',{{key:'Enter',keyCode:13,bubbles:true}}))}}}}return 'Typed.';}})()",
-                    text = js_str(text),
-                );
-                let out = self.eval(&view, js).await?;
-                if submit {
+            "click" | "type" => {
+                // The pointer moves there first, so whoever is watching sees what is coming.
+                let p = self.act(&view, "point", js.clone()).await?;
+                said(&p)?;
+                tokio::time::sleep(Duration::from_millis(380)).await;
+                let out = said(&self.act(&view, action, js).await?)?;
+                if action == "click" || args["submit"].as_bool().unwrap_or(false) {
                     self.settle(agent_id, true).await;
                 }
-                Ok(format!("{out} Take a snapshot to see the page now."))
+                Ok(format!("{out} Take a snapshot to see the page now.").into())
+            }
+            "press" => {
+                let out = said(&self.act(&view, "press", js).await?)?;
+                self.settle(agent_id, true).await;
+                Ok(format!("{out} Take a snapshot to see the page now.").into())
+            }
+            "scroll" => {
+                let out = said(&self.act(&view, "scroll", js).await?)?;
+                tokio::time::sleep(Duration::from_millis(400)).await;
+                Ok(format!("{out} Take a snapshot to see what is there now.").into())
+            }
+            "wait" => Ok(self.wait_for(&view, agent_id, &args).await?.into()),
+            "screenshot" => {
+                let pic = crate::native::picture(&view).await?;
+                let (url, title) = self.state(agent_id).await;
+                Ok(BrowserReply {
+                    text: format!("Picture of {title} ({url})."),
+                    image: Some((pic.mime.to_string(), pic.bytes)),
+                })
             }
             _ => anyhow::bail!("unknown browser action {action}"),
         }
     }
 }
 
-#[cfg(target_os = "macos")]
-mod macos {
-    use objc2::msg_send;
-    use objc2::rc::Retained;
-    use objc2::runtime::AnyObject;
-    use objc2_foundation::{NSPoint, NSRect, NSSize};
-    use tauri::Webview;
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    /// A native view that may cross to the main thread: it is only touched there.
-    struct Held(Retained<AnyObject>);
-    // SAFETY: the view is retained here and only used inside a main-thread callback.
-    unsafe impl Send for Held {}
+    #[test]
+    fn long_pages_come_in_parts() {
+        assert_eq!(slice("añb", 0, 2), ("añ".into(), Some(2)));
+        assert_eq!(slice("añb", 2, 2), ("b".into(), None));
+        assert_eq!(slice("añb", 9, 2), (String::new(), None));
+        let text = format!("{}Needle here", "x".repeat(1000));
+        assert_eq!(find_in(&text, "needle", 0), Some(800));
+        assert_eq!(find_in(&text, "needle", 900), Some(900));
+        assert_eq!(find_in(&text, "missing", 0), None);
+        assert_eq!(find_in("ab", "abc", 0), None);
+    }
 
-    /// Make `child` a view inside `ui` (the app's own page) at these coordinates, in CSS pixels from
-    /// the top left of that page. Safe to call again and again as the box moves.
-    pub fn attach(child: &Webview, ui: &Webview, x: f64, y: f64, w: f64, h: f64) {
-        let ui = ui.clone();
-        let _ = child.with_webview(move |cw| {
-            let ptr = cw.inner() as *mut AnyObject;
-            // SAFETY: the pointer is the live WKWebView the runtime handed us on the main thread.
-            let Some(held) = (unsafe { Retained::retain(ptr) }) else {
-                return;
-            };
-            let held = Held(held);
-            let _ = ui.with_webview(move |uw| {
-                let held = held;
-                let parent = uw.inner() as *mut AnyObject;
-                if parent.is_null() {
-                    return;
-                }
-                // SAFETY: both views are live WKWebViews and this runs on the main thread.
-                unsafe {
-                    let parent: &AnyObject = &*parent;
-                    let child: &AnyObject = &held.0;
-                    let current: *mut AnyObject = msg_send![child, superview];
-                    if !std::ptr::eq(current, parent as *const AnyObject as *mut AnyObject) {
-                        let _: () = msg_send![parent, addSubview: child];
-                    }
-                    // Fixed: a resizing parent must not stretch it; the UI places it again itself.
-                    let _: () = msg_send![child, setAutoresizingMask: 0usize];
-                    let flipped: bool = msg_send![parent, isFlipped];
-                    let top = if flipped {
-                        y
-                    } else {
-                        let b: NSRect = msg_send![parent, bounds];
-                        b.size.height - y - h
-                    };
-                    let frame = NSRect::new(NSPoint::new(x, top), NSSize::new(w, h));
-                    let _: () = msg_send![child, setFrame: frame];
-                }
-            });
-        });
+    #[test]
+    fn snapshots_say_what_was_left_out() {
+        let r = Reading {
+            url: "https://example.com/".into(),
+            text: "y".repeat(SNAPSHOT_TEXT + 10),
+            elements: (0..200).map(|i| format!("[{i}] a")).collect(),
+            unread: vec!["https://other.example/frame".into()],
+            ..Default::default()
+        };
+        let s = TauriBrowser::snapshot_text(&r, 0);
+        assert!(s.contains("browser_read with offset 6000"));
+        assert!(s.contains("[50 more: browser_snapshot with elements_from 150]"));
+        assert!(s.contains("- https://other.example/frame"));
+        let s = TauriBrowser::snapshot_text(&r, 150);
+        assert!(s.contains("[199] a") && !s.contains("[149] a") && !s.contains("elements_from"));
+    }
+
+    #[test]
+    fn arguments_are_data_in_the_script() {
+        let js = js_call("type", &json!({ "text": "\");alert(1)//\u{2028}" }));
+        assert!(js.ends_with(r#"("type",{"text":"\");alert(1)//\u2028"})"#));
     }
 }

@@ -10,6 +10,7 @@ pub mod cli_skills;
 pub mod cli_update;
 pub mod coding;
 pub mod computer;
+pub mod context;
 pub mod council;
 pub mod dashboard;
 pub mod db;
@@ -19,6 +20,7 @@ pub mod family;
 pub mod files;
 pub mod github;
 pub mod limits;
+pub mod llama_app;
 pub mod llamacpp;
 pub mod local_models;
 pub mod mcp;
@@ -30,6 +32,7 @@ pub mod office;
 pub mod paths;
 pub mod personaplex;
 pub mod providers;
+pub mod reader;
 pub mod secrets;
 pub mod skills;
 pub mod space_setup;
@@ -81,6 +84,10 @@ pub struct Core {
     catalog_flows: Mutex<HashMap<String, CancellationToken>>,
     pub(crate) wa: Mutex<messenger::WaRuntime>,
     pub(crate) browser_host: Mutex<Option<Arc<dyn browser::BrowserHost>>>,
+    /// Models (by provider) that turned out not to take pictures.
+    pub(crate) blind_models: Mutex<std::collections::HashSet<String>>,
+    /// Agents (with their model) already warned about a context size that was assumed.
+    pub(crate) assumed_told: Mutex<std::collections::HashSet<String>>,
     pub(crate) browser_allowed: Mutex<std::collections::HashSet<String>>,
     /// Docker computers are shared by every agent (mirrors the setting, for sync callers).
     shared_vm: std::sync::atomic::AtomicBool,
@@ -136,6 +143,7 @@ impl Core {
         if primary {
             store.enable_auto_memory_once().await?;
             store.add_llamacpp_once().await?;
+            store.add_llama_app_once().await?;
         }
         let (events, _) = broadcast::channel(1024);
         Ok(Arc::new(Self {
@@ -151,6 +159,8 @@ impl Core {
             catalog_flows: Mutex::new(HashMap::new()),
             wa: Mutex::new(Default::default()),
             browser_host: Mutex::new(None),
+            blind_models: Mutex::new(Default::default()),
+            assumed_told: Mutex::new(Default::default()),
             browser_allowed: Mutex::new(Default::default()),
             shared_vm: std::sync::atomic::AtomicBool::new(false),
             idle_started: std::sync::atomic::AtomicBool::new(false),
@@ -427,10 +437,22 @@ impl Core {
     ) -> anyhow::Result<(ProviderConfig, Arc<dyn providers::LlmProvider>)> {
         let mut cfg = self.store.get_provider(provider_id).await?;
         let mut key = self.secrets.get(&provider_key_name(&cfg.id));
+        let auto = cfg.base_url.as_deref().is_none_or(|u| u.trim().is_empty());
+        if cfg.kind == providers::ProviderKind::LlamaApp && auto {
+            cfg.base_url = Some(format!("{}/v1", llama_app::address().await));
+        }
         if cfg.kind == providers::ProviderKind::Llamacpp {
             // No address of its own: the one WorkStudio uses, or whichever default port answers.
-            if cfg.base_url.as_deref().is_none_or(|u| u.trim().is_empty()) {
-                if let Some(base) = llamacpp::find().await {
+            // The Llama app's server comes last (agents set up before it was a provider use it).
+            if auto {
+                let base = match llama_app::find().await {
+                    Some(app) => match llamacpp::find_apart(&app).await {
+                        Some(b) => Some(b),
+                        None => llamacpp::find().await,
+                    },
+                    None => llamacpp::find().await,
+                };
+                if let Some(base) = base {
                     cfg.base_url = Some(format!("{base}/v1"));
                 }
             }
@@ -443,8 +465,45 @@ impl Core {
     }
 
     pub async fn list_models(&self, provider_id: &str) -> anyhow::Result<Vec<String>> {
-        let (_, p) = self.provider_for(provider_id).await?;
+        let (cfg, p) = self.provider_for(provider_id).await?;
+        // The Llama app's models are listed once, under its own provider.
+        if cfg.kind == providers::ProviderKind::Llamacpp {
+            if let (Some(app), Some(base)) = (llama_app::find().await, cfg.effective_base_url()) {
+                let listed = self
+                    .store
+                    .list_providers()
+                    .await?
+                    .iter()
+                    .any(|p| p.enabled && p.kind == providers::ProviderKind::LlamaApp);
+                if listed && llamacpp::same_server(&app, &base) {
+                    return Ok(vec![]);
+                }
+            }
+        }
         p.list_models().await
+    }
+
+    /// How much a model can read at once: `manual` when the user set it, what its server says for a
+    /// local one, or a prudent size when it doesn't say.
+    pub async fn context_window(
+        &self,
+        provider_id: &str,
+        model: &str,
+        manual: Option<usize>,
+    ) -> anyhow::Result<context::Window> {
+        let (cfg, _) = self.provider_for(provider_id).await?;
+        Ok(context::window(&cfg, self.provider_key(&cfg), model, manual, false).await)
+    }
+
+    pub(crate) fn provider_key(&self, cfg: &ProviderConfig) -> Option<String> {
+        self.secrets
+            .get(&provider_key_name(&cfg.id))
+            .filter(|k| !k.is_empty())
+            .or_else(|| {
+                (cfg.kind == providers::ProviderKind::Llamacpp)
+                    .then(llamacpp::workstudio_key)
+                    .flatten()
+            })
     }
 
     // ---------- MCP ----------
@@ -522,8 +581,13 @@ impl Core {
         self.web.search(query, max, &self.web_config().await).await
     }
 
-    pub async fn web_fetch(&self, url: &str, offset: usize) -> anyhow::Result<String> {
-        self.web.fetch(url, offset, 12_000).await
+    pub async fn web_fetch(
+        &self,
+        url: &str,
+        offset: usize,
+        max_chars: usize,
+    ) -> anyhow::Result<String> {
+        self.web.fetch(url, offset, max_chars).await
     }
 
     pub async fn global_memory_enabled(&self) -> bool {

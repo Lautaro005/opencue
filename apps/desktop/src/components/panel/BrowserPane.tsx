@@ -63,7 +63,20 @@ export function BrowserPane({ agent }: { agent: Agent }) {
       raf = requestAnimationFrame(follow);
     };
     follow();
-    return () => cancelAnimationFrame(raf);
+    // Going in or out of full screen moves the window's free area under the same box, and the
+    // system finishes its animation a moment after the last resize.
+    let late = 0;
+    const again = () => {
+      replace.current = true;
+      window.clearTimeout(late);
+      late = window.setTimeout(() => (replace.current = true), 700);
+    };
+    window.addEventListener("resize", again);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(late);
+      window.removeEventListener("resize", again);
+    };
   }, [covered, native, agent.id, big]);
   useEffect(() => () => void api.browserHide(), []);
 

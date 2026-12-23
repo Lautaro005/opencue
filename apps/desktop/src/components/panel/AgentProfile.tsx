@@ -4,7 +4,7 @@ import { AudioLines, Box, Brain, ChevronLeft, ChevronRight, Cpu, FileText, Folde
 import { useStore } from "../../lib/store";
 import { BrainFolder, brainSlug } from "./BrainFolder";
 import { api, pickFolder } from "../../lib/api";
-import type { Agent, AgentSettings, EmailAccount, McpServerConfig, McpServerStatus, MemoryEntry, ProviderInfo } from "../../lib/types";
+import type { Agent, AgentSettings, ContextWindow, EmailAccount, McpServerConfig, McpServerStatus, MemoryEntry, ProviderInfo } from "../../lib/types";
 import { cx } from "../../lib/format";
 import { AvatarView } from "../AvatarView";
 import { Button, IconButton, Input, Modal, DialogHeader, Textarea, Toggle } from "../ui";
@@ -287,7 +287,83 @@ function ModelSection({ agent }: { agent: Agent }) {
           <Toggle checked={agent.settings.cli_tools !== false} onChange={(v) => void api.updateAgent(agent.id, { settings: { ...agent.settings, cli_tools: v } })} label={t("profile.cliTools")} />
         </div>
       )}
+      {info && info.api !== "cli" && provider && (agent.model || provider.default_model) && (
+        <ContextField key={agent.id} agent={agent} providerId={provider.id} model={agent.model || provider.default_model || ""} />
+      )}
     </Page>
+  );
+}
+
+/** How much the model can read at once: what its server says, or a number the user sets. */
+function ContextField({ agent, providerId, model }: { agent: Agent; providerId: string; model: string }) {
+  const { t, i18n } = useTranslation();
+  const showToast = useStore((s) => s.showToast);
+  const manual = agent.settings.context_tokens ?? null;
+  const [found, setFound] = useState<ContextWindow | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [typed, setTyped] = useState(manual ? String(manual) : "");
+  useEffect(() => setTyped(manual ? String(manual) : ""), [manual]);
+  useEffect(() => {
+    let live = true;
+    setFound(null);
+    setFailed(false);
+    api
+      .modelContext(providerId, model, manual)
+      .then((w) => live && setFound(w))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [providerId, model, manual]);
+
+  const n = (v: number) => v.toLocaleString(i18n.language);
+  const save = (value: number | null) => {
+    if (value !== null && (!Number.isInteger(value) || value < 1024 || value > 10_000_000)) {
+      showToast(t("profile.context.invalid"));
+      setTyped(manual ? String(manual) : "");
+      return;
+    }
+    if (value === manual) return;
+    void api.updateAgent(agent.id, { settings: { ...agent.settings, context_tokens: value } }).catch((e) => showToast(String(e)));
+  };
+  const says = failed
+    ? t("profile.context.failed")
+    : !found
+      ? t("profile.context.asking")
+      : found.source === "cloud"
+        ? t("profile.context.cloud")
+        : t(`profile.context.${found.source}`, { tokens: n(found.tokens ?? 0) });
+  const tooMuch = found?.source === "manual" && found.max !== null && (found.tokens ?? 0) > found.max;
+
+  return (
+    <div className="mt-3 rounded-xl border-[1.5px] border-edge px-3 py-2.5">
+      <label htmlFor="context-tokens" className="block text-ui font-medium">
+        {t("profile.context.title")}
+      </label>
+      <p role="status" className={cx("text-micro", found?.source === "assumed" || failed ? "text-ink" : "text-muted")}>
+        {says}
+        {found?.max && found.source !== "cloud" ? ` ${t("profile.context.max", { tokens: n(found.max) })}` : ""}
+      </p>
+      <div className="mt-2 flex items-center gap-1.5">
+        <Input
+          id="context-tokens"
+          inputMode="numeric"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))}
+          onBlur={() => save(typed ? Number(typed) : null)}
+          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+          placeholder={t("profile.context.auto")}
+          className="h-8 w-36 text-note"
+        />
+        <span className="text-micro text-muted">{t("profile.context.unit")}</span>
+        {manual !== null && (
+          <Button size="sm" className="ml-auto" onClick={() => save(null)}>
+            {t("profile.context.useAuto")}
+          </Button>
+        )}
+      </div>
+      <p className="mt-1.5 text-micro text-faint">{found?.source === "cloud" ? "" : tooMuch ? t("profile.context.tooMuch") : t("profile.context.hint")}</p>
+    </div>
   );
 }
 

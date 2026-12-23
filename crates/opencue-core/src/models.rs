@@ -160,6 +160,10 @@ pub struct AgentSettings {
     /// Keep this agent's folder in brain up to date (when brain is connected).
     #[serde(default = "yes")]
     pub brain_sync: bool,
+    /// How much the agent's model can read at once, in tokens, when the user sets it by hand.
+    /// Empty: what its server says, or the usual sizes for a cloud model.
+    #[serde(default)]
+    pub context_tokens: Option<u32>,
     /// Its folder inside the brain vault; chosen on the first sync when empty.
     #[serde(default)]
     pub brain_folder: Option<String>,

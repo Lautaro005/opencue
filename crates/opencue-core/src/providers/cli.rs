@@ -31,16 +31,18 @@ impl CliProvider {
     }
 
     /// How the CLI starts OpenCue's MCP server for an agent: this same executable with
-    /// `mcp-serve --agent <id>` (both the desktop app and `opencue-cli` understand it).
-    fn mcp_server(agent_id: &str) -> Option<(String, Vec<String>)> {
+    /// `mcp-serve --agent <id> --thread <chat>` (both the desktop app and `opencue-cli` understand it).
+    fn mcp_server(req: &ChatRequest) -> Option<(String, Vec<String>)> {
+        let agent_id = req.agent_id.as_deref()?;
         // Inside an AppImage the binary lives on a temporary mount; the AppImage itself is stable.
         let exe = std::env::var_os("APPIMAGE")
             .map(std::path::PathBuf::from)
             .or_else(|| std::env::current_exe().ok())?;
-        Some((
-            exe.to_string_lossy().to_string(),
-            vec!["mcp-serve".into(), "--agent".into(), agent_id.to_string()],
-        ))
+        let mut args = vec!["mcp-serve".into(), "--agent".into(), agent_id.to_string()];
+        if let Some(thread) = &req.thread_id {
+            args.extend(["--thread".into(), thread.clone()]);
+        }
+        Some((exe.to_string_lossy().to_string(), args))
     }
 
     fn binary(&self) -> &'static str {
@@ -316,7 +318,7 @@ impl LlmProvider for CliProvider {
                 let mut servers = serde_json::Map::new();
                 let mut allowed: Vec<String> = vec![];
                 let mut permission_tool = false;
-                if let Some((exe, args)) = req.agent_id.as_deref().and_then(Self::mcp_server) {
+                if let Some((exe, args)) = Self::mcp_server(&req) {
                     servers.insert(
                         "opencue".into(),
                         serde_json::json!({ "command": exe, "args": args }),
@@ -379,7 +381,7 @@ impl LlmProvider for CliProvider {
                 if !req.model.is_empty() && req.model != "default" {
                     cmd.arg("-m").arg(&req.model);
                 }
-                if let Some((exe, args)) = req.agent_id.as_deref().and_then(Self::mcp_server) {
+                if let Some((exe, args)) = Self::mcp_server(&req) {
                     // `-c key=value` takes TOML values; JSON strings and arrays are valid TOML.
                     cmd.arg("-c")
                         .arg(format!("mcp_servers.opencue.command={}", Value::from(exe)))

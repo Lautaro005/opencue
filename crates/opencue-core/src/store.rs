@@ -486,12 +486,17 @@ impl Store {
     }
 
     pub async fn update_message(&self, m: &Message) -> anyhow::Result<()> {
-        sqlx::query("UPDATE messages SET content = ?, tool_calls = ?, status = ?, input_tokens = ?, output_tokens = ? WHERE id = ?")
+        sqlx::query("UPDATE messages SET content = ?, tool_calls = ?, status = ?, input_tokens = ?, output_tokens = ?, attachments = COALESCE(?, attachments) WHERE id = ?")
             .bind(&m.content)
             .bind(m.tool_calls.as_ref().map(serde_json::to_string).transpose()?)
             .bind(&m.status)
             .bind(m.input_tokens)
             .bind(m.output_tokens)
+            .bind(
+                (!m.attachments.is_empty())
+                    .then(|| serde_json::to_string(&m.attachments))
+                    .transpose()?,
+            )
             .bind(&m.id)
             .execute(&self.db)
             .await?;
@@ -588,13 +593,14 @@ impl Store {
             .collect())
     }
 
-    /// Every file shared in a thread, newest first, with the message that carried it.
+    /// The files people and agents shared in a chat, newest first. What tools produced for the
+    /// model (screenshots) is not among them.
     pub async fn thread_files(
         &self,
         thread_id: &str,
     ) -> anyhow::Result<Vec<(Attachment, Message)>> {
         let rows = sqlx::query(
-            "SELECT * FROM messages WHERE thread_id = ? AND attachments IS NOT NULL ORDER BY created_at DESC, rowid DESC",
+            "SELECT * FROM messages WHERE thread_id = ? AND attachments IS NOT NULL AND role != 'tool' ORDER BY created_at DESC, rowid DESC",
         )
         .bind(thread_id)
         .fetch_all(&self.db)
@@ -854,6 +860,30 @@ impl Store {
                 kind: ProviderKind::Llamacpp,
                 name: meta.label.to_string(),
                 // Empty: found on its own (WorkStudio's address, then ports 9931 and 8080).
+                base_url: None,
+                default_model: None,
+                enabled: true,
+                has_key: false,
+            })
+            .await?;
+        }
+        self.set_setting(KEY, "done").await
+    }
+
+    /// The Llama app for Mac gets its own provider once it has been used on this computer; deleting
+    /// it afterwards is respected. Agents that already use its models through llama.cpp keep working.
+    pub async fn add_llama_app_once(&self) -> anyhow::Result<()> {
+        const KEY: &str = "llama_app_provider_added";
+        if !crate::llama_app::installed() || self.setting(KEY).await?.is_some() {
+            return Ok(());
+        }
+        let providers = self.list_providers().await?;
+        if !providers.iter().any(|p| p.kind == ProviderKind::LlamaApp) {
+            let meta = crate::providers::info(ProviderKind::LlamaApp);
+            self.upsert_provider(&ProviderConfig {
+                id: String::new(),
+                kind: ProviderKind::LlamaApp,
+                name: meta.label.to_string(),
                 base_url: None,
                 default_model: None,
                 enabled: true,

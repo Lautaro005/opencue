@@ -651,6 +651,20 @@ pub async fn list_models(state: State<'_, AppState>, provider_id: String) -> R<V
 }
 
 #[tauri::command]
+pub async fn model_context(
+    state: State<'_, AppState>,
+    provider_id: String,
+    model: String,
+    manual: Option<usize>,
+) -> R<opencue_core::context::Window> {
+    state
+        .core
+        .context_window(&provider_id, &model, manual)
+        .await
+        .map_err(e)
+}
+
+#[tauri::command]
 pub async fn list_mcp_servers(state: State<'_, AppState>) -> R<Vec<McpServerConfig>> {
     state.core.store.list_mcp_servers().await.map_err(e)
 }

@@ -31,6 +31,7 @@ pub enum ProviderKind {
     Lmstudio,
     #[serde(alias = "llama_cpp")]
     Llamacpp,
+    LlamaApp,
     OpenaiCompatible,
     CodexCli,
     ClaudeCli,
@@ -196,6 +197,16 @@ pub const CATALOG: &[ProviderInfo] = &[
         note: "llama.cpp's llama-server (AI WorkStudio starts it on port 9931). Leave the address empty to find it on its own.",
     },
     ProviderInfo {
+        kind: ProviderKind::LlamaApp,
+        label: "Llama (Mac app)",
+        api: ApiStyle::Openai,
+        default_base_url: Some("http://127.0.0.1:9931/v1"),
+        default_model: None,
+        requires_key: false,
+        supports_tools: true,
+        note: "The Llama app for Mac, with the models you downloaded in it. Open it first; leave the address empty to find it on its own.",
+    },
+    ProviderInfo {
         kind: ProviderKind::OpenaiCompatible,
         label: "Custom (OpenAI-compatible)",
         api: ApiStyle::Openai,
@@ -314,7 +325,7 @@ pub struct ChatMessage {
     pub tool_calls: Vec<ToolCall>,
     #[serde(default)]
     pub tool_call_id: Option<String>,
-    /// Pictures shared by the user, for models that can see them.
+    /// Pictures shared by the user or brought by a tool, for models that can see them.
     #[serde(default)]
     pub images: Vec<ImageData>,
 }
@@ -445,6 +456,8 @@ pub struct ChatRequest {
     pub temperature: Option<f32>,
     /// Set for agent turns, so CLI providers can hand OpenCue's tools to the CLI over MCP.
     pub agent_id: Option<String>,
+    /// The chat this turn belongs to: the only one whose files the CLI's tools can read.
+    pub thread_id: Option<String>,
     /// MCP servers (VMPal machines) a CLI provider should also hand to its CLI.
     pub mcp_extra: Vec<ExtraMcp>,
     /// Told how far a tool call has got while the model is still writing it (the UI shows it).
@@ -685,6 +698,15 @@ mod tests {
         assert_eq!(kind, ProviderKind::Llamacpp);
         let kind: ProviderKind = serde_json::from_str("\"llama_cpp\"").unwrap();
         assert_eq!(kind, ProviderKind::Llamacpp);
+    }
+
+    #[test]
+    fn the_llama_app_is_a_provider_of_its_own() {
+        let i = info(ProviderKind::LlamaApp);
+        assert_eq!(i.api, ApiStyle::Openai);
+        assert!(!i.requires_key && i.supports_tools);
+        let kind: ProviderKind = serde_json::from_str("\"llama_app\"").unwrap();
+        assert_eq!(kind, ProviderKind::LlamaApp);
     }
 
     #[test]

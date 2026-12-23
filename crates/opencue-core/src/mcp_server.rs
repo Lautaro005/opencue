@@ -1,6 +1,6 @@
 //! OpenCue as an MCP server over stdio, so agents backed by the `claude` / `codex` CLIs can use
 //! OpenCue's own tools (memory, web, skills, computer, files, email, connected apps). The CLI provider
-//! starts it as `opencue mcp-serve --agent <id>`; the desktop binary and `opencue-cli` both serve it.
+//! starts it as `opencue mcp-serve --agent <id> --thread <chat>`; the desktop binary and `opencue-cli` both serve it.
 
 use std::sync::Arc;
 
@@ -15,7 +15,12 @@ const PROTOCOL: &str = "2025-06-18";
 pub const APPROVE_TOOL: &str = "approve";
 
 /// Answer one JSON-RPC message. Notifications (no `id`) get no answer.
-pub async fn handle(core: &Arc<Core>, agent_id: &str, msg: &Value) -> Option<Value> {
+pub async fn handle(
+    core: &Arc<Core>,
+    agent_id: &str,
+    thread_id: Option<&str>,
+    msg: &Value,
+) -> Option<Value> {
     let id = msg.get("id").cloned()?;
     let method = msg
         .get("method")
@@ -73,15 +78,25 @@ pub async fn handle(core: &Arc<Core>, agent_id: &str, msg: &Value) -> Option<Val
                 .filter(Value::is_object)
                 .unwrap_or_else(|| json!({}));
             let called = if name == APPROVE_TOOL {
-                core.approve_native_tool(agent_id, args).await
+                core.approve_native_tool(agent_id, args)
+                    .await
+                    .map(crate::tools::ToolOutput::from)
             } else {
-                core.call_external_tool(agent_id, name, args).await
+                core.call_external_tool(agent_id, thread_id, name, args)
+                    .await
             };
-            let (text, is_error) = match called {
-                Ok(t) => (t, false),
-                Err(e) => (format!("{e:#}"), true),
+            let (out, is_error) = match called {
+                Ok(out) => (out, false),
+                Err(e) => (format!("{e:#}").into(), true),
             };
-            Ok(json!({ "content": [{ "type": "text", "text": text }], "isError": is_error }))
+            let mut content = vec![json!({ "type": "text", "text": out.text })];
+            content.extend(
+                out.files
+                    .iter()
+                    .filter_map(|a| core.picture(a))
+                    .map(|p| json!({ "type": "image", "data": p.data, "mimeType": p.mime })),
+            );
+            Ok(json!({ "content": content, "isError": is_error }))
         }
         other => Err((-32601, format!("method not found: {other}"))),
     };
@@ -94,7 +109,11 @@ pub async fn handle(core: &Arc<Core>, agent_id: &str, msg: &Value) -> Option<Val
 }
 
 /// Serve newline-delimited JSON-RPC on stdin/stdout until stdin closes.
-pub async fn serve_stdio(core: Arc<Core>, agent_id: &str) -> anyhow::Result<()> {
+pub async fn serve_stdio(
+    core: Arc<Core>,
+    agent_id: &str,
+    thread_id: Option<&str>,
+) -> anyhow::Result<()> {
     core.store.get_agent(agent_id).await?;
     let mut lines = BufReader::new(tokio::io::stdin()).lines();
     let mut out = tokio::io::stdout();
@@ -103,7 +122,7 @@ pub async fn serve_stdio(core: Arc<Core>, agent_id: &str) -> anyhow::Result<()> 
             continue;
         }
         let reply = match serde_json::from_str::<Value>(&line) {
-            Ok(msg) => handle(&core, agent_id, &msg).await,
+            Ok(msg) => handle(&core, agent_id, thread_id, &msg).await,
             Err(e) => Some(json!({
                 "jsonrpc": "2.0", "id": null,
                 "error": { "code": -32700, "message": format!("parse error: {e}") }
@@ -118,24 +137,35 @@ pub async fn serve_stdio(core: Arc<Core>, agent_id: &str) -> anyhow::Result<()> 
     Ok(())
 }
 
-/// Parse `mcp-serve --agent <id>` from a command line, if that is what was asked for.
-pub fn agent_from_args(args: &[String]) -> Option<String> {
+fn value_of(args: &[String], flag: &str) -> Option<String> {
     let pos = args.iter().position(|a| a == "mcp-serve")?;
     args[pos + 1..]
         .windows(2)
-        .find(|w| w[0] == "--agent")
+        .find(|w| w[0] == flag)
         .map(|w| w[1].clone())
+}
+
+/// Parse `mcp-serve --agent <id>` from a command line, if that is what was asked for.
+pub fn agent_from_args(args: &[String]) -> Option<String> {
+    value_of(args, "--agent")
+}
+
+/// The chat in `--thread <id>`, if the command line says one.
+pub fn thread_from_args(args: &[String]) -> Option<String> {
+    value_of(args, "--thread")
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
     fn parses_serve_arguments() {
-        let args: Vec<String> = ["opencue", "mcp-serve", "--agent", "abc"]
+        let args: Vec<String> = ["opencue", "mcp-serve", "--agent", "abc", "--thread", "g1"]
             .iter()
             .map(|s| s.to_string())
             .collect();
         assert_eq!(super::agent_from_args(&args).as_deref(), Some("abc"));
+        assert_eq!(super::thread_from_args(&args).as_deref(), Some("g1"));
+        assert_eq!(super::thread_from_args(&args[..4]), None);
         assert_eq!(super::agent_from_args(&args[..2]), None);
     }
 }

@@ -40,6 +40,9 @@ enum Cmd {
     McpServe {
         #[arg(long)]
         agent: String,
+        /// The chat it is working in, whose files it can read
+        #[arg(long)]
+        thread: Option<String>,
     },
 }
 
@@ -186,9 +189,9 @@ async fn main() -> anyhow::Result<()> {
         .with_writer(std::io::stderr)
         .init();
     let cli = Cli::parse();
-    if let Cmd::McpServe { agent } = &cli.cmd {
+    if let Cmd::McpServe { agent, thread } = &cli.cmd {
         let core = Core::open_secondary(opencue_core::paths::Paths::resolve()?).await?;
-        return opencue_core::mcp_server::serve_stdio(core, agent).await;
+        return opencue_core::mcp_server::serve_stdio(core, agent, thread.as_deref()).await;
     }
     let core = Core::open_default().await?;
 
