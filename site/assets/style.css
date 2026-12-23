@@ -165,8 +165,11 @@ figure { margin: 0; }
 @media (max-width: 860px) { .models .wrap { grid-template-columns: 1fr; } }
 
 /* The family */
-.family-list { display: flex; flex-wrap: wrap; gap: 14px; margin: 52px 0 0; padding: 0; list-style: none; }
-.family-list li { flex: 1 1 240px; }
+.family-list { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin: 52px 0 0; padding: 0; list-style: none; }
+.family-list li { grid-column: span 2; }
+.family-list li:nth-child(-n+2) { grid-column: span 3; }
+@media (max-width: 860px) { .family-list { grid-template-columns: repeat(2, 1fr); } .family-list li:nth-child(n) { grid-column: auto; } .family-list li:last-child { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .family-list { grid-template-columns: 1fr; } }
 .family-list a { display: flex; flex-direction: column; height: 100%; padding: 26px; background: var(--card); border: 1.5px solid var(--edge); border-radius: 22px; text-decoration: none; transition: background-color 0.14s, transform 0.14s var(--ease); }
 .family-list a:active { transform: scale(0.985); }
 @media (hover: hover) { .family-list a:hover { background: var(--bar); } .family-list a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; } }

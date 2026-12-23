@@ -8,7 +8,7 @@ and handled privately.
 
 | Version | Supported |
 |---|---|
-| Latest release (`0.5.x`, currently `0.5.7`) | ✅ |
+| Latest release (`0.6.x`, currently `0.6.0`) | ✅ |
 | `0.2.x` | ⚠️ critical fixes only — 0.3 updates itself, please update |
 | Older | ❌ — please update first |
 
@@ -91,6 +91,8 @@ In scope:
   or overwriting brain's own `BRAIN.md`, `FORMAT.md` or `profile.md`
 - **OpenBlocks** — *Save to OpenBlocks* or the agents' OpenBlocks tools writing outside the vault OpenBlocks has open,
   or OpenCue starting anything but the fixed `openblocks mcp` / `openblocks serve` commands for it
+- **Spaces** — OpenCue starting anything but the fixed `spaces mcp` / `spaces serve` commands for it (or opening the app),
+  or a way for an agent to approve from OpenCue what Spaces asks the user (deleting a space, internet, Docker)
 - **Dashboard checks and versions** — a page that fails the check being saved anyway, or restoring a version reading
   files outside `dashboard/history/` (version ids are timestamps made of letters and digits only)
 - **Dashboard data** — data an agent saves with `update_dashboard_data` reaching anything but the sandboxed dashboard

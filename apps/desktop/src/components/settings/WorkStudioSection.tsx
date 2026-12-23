@@ -8,16 +8,17 @@ import { Badge, Button, Input, Toggle } from "../ui";
 import brainLogo from "../../assets/workstudio/brain.png";
 import luminaLogo from "../../assets/workstudio/lumina.svg";
 import openblocksLogo from "../../assets/workstudio/openblocks.svg";
+import spacesLogo from "../../assets/workstudio/spaces.svg";
 import workstudioLogo from "../../assets/workstudio/workstudio.svg";
 
-const LOGO: Record<string, string> = { brain: brainLogo, lumina: luminaLogo, openblocks: openblocksLogo, workstudio: workstudioLogo };
+const LOGO: Record<string, string> = { brain: brainLogo, lumina: luminaLogo, openblocks: openblocksLogo, spaces: spacesLogo, workstudio: workstudioLogo };
 
 /** An app of the family, by its own logo. */
 export function FamilyLogo({ id, size = 40 }: { id: string; size?: number }) {
   return <img src={LOGO[id]} alt="" width={size} height={size} draggable={false} className="shrink-0 rounded-xl" style={{ width: size, height: size }} />;
 }
 
-/** Settings → Apps → WorkStudio: brain, Lumina and AI WorkStudio, found on this computer and wired
+/** Settings → Apps → WorkStudio: brain, Lumina, OpenBlocks, Spaces and AI WorkStudio, found on this computer and wired
  *  to the agents with one switch. */
 export function WorkStudioApps() {
   const { t } = useTranslation();

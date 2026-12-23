@@ -235,6 +235,8 @@ Changes to `site/` deploy the website.
   and page checks for the dashboard agent, undo for the dashboard and 28 days of activity.
 - [x] **0.5.7**: llama.cpp as a local provider (found at WorkStudio's address or ports 9931/8080), the agents' brain
   folders in `agents/` like brain 0.03.4 asks, safer vault reads and writes, and release tags made by a workflow.
+- [x] **0.6.0**: a new look for the app and the website where each agent's face shows what it is doing (blue only when it
+  needs you), and Spaces in the family: every agent can make, run and use your local mini apps.
 - [ ] Still open: notarized macOS and code-signed Windows installers (need an Apple Developer ID and a Windows certificate).
 
 ## Use cases

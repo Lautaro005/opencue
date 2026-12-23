@@ -738,7 +738,7 @@ export const en = {
       running: "Running",
       stopped: "Not running",
       tools: "Give my agents its tools",
-      toolsHub: "One connection with the tools of brain, Lumina, OpenBlocks and the web search, so nothing shows up twice.",
+      toolsHub: "One connection with the tools of brain, Lumina, OpenBlocks, Spaces and the web search, so nothing shows up twice.",
       viaWorkstudio: "Covered by the WorkStudio connection (turn that one off to connect this one on its own).",
       tipWorkstudio: "Tip: AI WorkStudio gives you all of them through one connection.",
       open: "Open",
@@ -749,7 +749,8 @@ export const en = {
       brain: { what: "Memory: your notes, profile and what you have learned, with search and fact check.", tools: "Agents can read and write your vault, search your sources and check facts." },
       lumina: { what: "Meetings: live transcription, notes and a knowledge base you can ask.", tools: "Agents can search your meetings, notes and sources." },
       openblocks: { what: "Notes: a Markdown vault you write like Notion, with databases, files and a graph.", tools: "Agents can search, read, create and edit your pages (each change can be undone in OpenBlocks)." },
-      workstudio: { what: "The workspace that ties brain, Lumina, OpenBlocks and OpenCue together." },
+      spaces: { what: "Mini apps: small tools you make with AI, each isolated in its own folder on this computer.", tools: "Agents can make, run, test and use your spaces. Deleting one or giving it internet waits for your OK in Spaces." },
+      workstudio: { what: "The workspace that ties brain, Lumina, OpenBlocks, Spaces and OpenCue together." },
       notebook: {
         title: "Folders for the agents in brain",
         hint: "Each agent, each group and all of them together get a folder in brain with their profile, memory and the insights they save. Kept up to date as they work.",
@@ -979,7 +980,7 @@ export const en = {
     apps: {
       title: "Apps",
       hint: {
-        workstudio: "brain, Lumina, OpenBlocks and AI WorkStudio, found on this computer. Turn on an app's tools and every agent can use them; nothing is embedded or copied.",
+        workstudio: "brain, Lumina, OpenBlocks, Spaces and AI WorkStudio, found on this computer. Turn on an app's tools and every agent can use them; nothing is embedded or copied.",
         servers: "Give agents tools through MCP servers — local programs or remote URLs.",
         catalog: "Popular apps your agents can use once you sign in.",
       },
