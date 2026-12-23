@@ -40,6 +40,9 @@ jobs:
           cache: npm
           cache-dependency-path: apps/desktop/package-lock.json
 
+      - name: Tauri versions match (npm and Rust)
+        run: node .github/scripts/check_tauri_versions.mjs
+
       - name: Build frontend
         working-directory: apps/desktop
         run: |
