@@ -2,7 +2,7 @@
 
 All notable changes to OpenCue. The website version is at <https://lautaro005.github.io/opencue/changelog/>.
 
-## Unreleased
+## 0.6.2 — 2026-12-23
 
 ### New
 

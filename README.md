@@ -237,6 +237,9 @@ Changes to `site/` deploy the website.
   folders in `agents/` like brain 0.03.4 asks, safer vault reads and writes, and release tags made by a workflow.
 - [x] **0.6.0**: a new look for the app and the website where each agent's face shows what it is doing (blue only when it
   needs you), and Spaces in the family: every agent can make, run and use your local mini apps.
+- [x] **0.6.2**: a better browser for agents (scroll, keys, tabs, pictures, notebooks and frames, with their cursor in
+  sight), any shared file read by every agent, the Llama app for Mac as a provider, and local models kept within their
+  real context.
 - [ ] Still open: notarized macOS and code-signed Windows installers (need an Apple Developer ID and a Windows certificate).
 
 ## Use cases
