@@ -1209,10 +1209,12 @@ mod tests {
         } else {
             "cat hello.txt"
         };
+        // The first PowerShell of a busy CI machine has taken over 20 seconds to start.
         let res = c
-            .run(cmd, Duration::from_secs(20), &|_, _| {}, &cancel)
+            .run(cmd, Duration::from_secs(90), &|_, _| {}, &cancel)
             .await
             .unwrap();
+        assert!(!res.timed_out, "{}", res.output);
         assert_eq!(res.exit_code, 0);
         assert!(res.output.contains("hi there"));
     }
