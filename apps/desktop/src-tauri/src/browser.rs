@@ -16,6 +16,14 @@ use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Webview, WebviewUr
 
 use crate::browser_private::Private;
 
+/// Where a page is born: off screen to the left, but never above the window. WebKit makes room in a
+/// page for the part of the title bar over it, and counts everything above the window as title bar:
+/// a page born at y = -10000 could keep a 10,000 px margin after being moved into its box.
+const BIRTHPLACE: LogicalPosition<f64> = LogicalPosition {
+    x: -10000.0,
+    y: 200.0,
+};
+
 const LABEL: &str = "browser";
 
 /// What runs inside the pages (see the file).
@@ -258,7 +266,7 @@ impl TauriBrowser {
         } else {
             LogicalSize::new(900.0, 600.0)
         };
-        let view = window.add_child(builder, LogicalPosition::new(-10000.0, -10000.0), size)?;
+        let view = window.add_child(builder, BIRTHPLACE, size)?;
         let _ = view.hide();
         if on_screen {
             self.apply(&view, b.x, b.y, b.w, b.h);
