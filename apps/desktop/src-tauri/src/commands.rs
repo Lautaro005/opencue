@@ -916,6 +916,20 @@ pub async fn answer_question(
     Ok(state.core.answer_question(&question_id, &answer).await)
 }
 
+/// What the user wrote in a sign-in card. It goes to the page and is kept nowhere.
+#[tauri::command]
+pub async fn submit_credentials(
+    state: State<'_, AppState>,
+    question_id: String,
+    values: Vec<String>,
+) -> R<bool> {
+    state
+        .core
+        .submit_credentials(&question_id, values)
+        .await
+        .map_err(e)
+}
+
 #[tauri::command]
 pub async fn pending_questions(
     state: State<'_, AppState>,

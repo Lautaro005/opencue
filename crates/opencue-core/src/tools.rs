@@ -47,6 +47,8 @@ pub const BROWSER_SCROLL: &str = "browser_scroll";
 pub const BROWSER_WAIT: &str = "browser_wait";
 pub const BROWSER_TABS: &str = "browser_tabs";
 pub const BROWSER_SCREENSHOT: &str = "browser_screenshot";
+pub const BROWSER_UPLOAD: &str = "browser_upload";
+pub const BROWSER_CREDENTIALS: &str = "browser_credentials";
 pub const READ_ATTACHMENT: &str = "read_attachment";
 
 /// What a tool answers: text and, for pictures, the files the model should see.
@@ -514,7 +516,7 @@ impl Toolbox {
             ));
             specs.push(spec(
                 BROWSER_TYPE,
-                "Write in a field, a code editor or a list of choices from the last snapshot by its number. It replaces what is there unless append is true; submit presses Enter afterwards. Never type passwords or payment details: ask the user to do that in the pane.",
+                "Write in a field, a code editor or a list of choices from the last snapshot by its number. It replaces what is there unless append is true; submit presses Enter afterwards. Fields marked private (passwords, codes, cards) are refused: use browser_credentials.",
                 json!({
                     "type": "object",
                     "properties": {
@@ -524,6 +526,30 @@ impl Toolbox {
                         "submit": { "type": "boolean" }
                     },
                     "required": ["index", "text"]
+                }),
+            ));
+            specs.push(spec(
+                BROWSER_CREDENTIALS,
+                "Have the user sign in, or give any private detail a page asks for (user name, password, code, card). They get a secure form in the chat and what they write goes straight into the page: you never see it. Pass the numbers of those fields from the last snapshot; afterwards press the page's own button. Never ask for these details in the chat.",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "fields": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 1, "maxItems": 8, "description": "The numbers of the fields, like the email and the password." },
+                        "reason": { "type": "string", "description": "In a few words, what signing in is for." }
+                    },
+                    "required": ["fields"]
+                }),
+            ));
+            specs.push(spec(
+                BROWSER_UPLOAD,
+                "Give files to the page: to its file field, or to the button or area that asks for them, by its number. Take them from this chat (their name) or from your workspace (their path). The user may be asked to approve it.",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "files": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 10 },
+                        "index": { "type": "integer", "minimum": 0, "description": "Leave it out when the page has a single place for files." }
+                    },
+                    "required": ["files"]
                 }),
             ));
             specs.push(spec(

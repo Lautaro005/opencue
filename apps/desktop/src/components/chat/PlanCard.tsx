@@ -2,70 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, CircleAlert, Crown, Square } from "lucide-react";
 import { api } from "../../lib/api";
-import { cx, splitThink } from "../../lib/format";
+import { cx, plainText } from "../../lib/format";
+import { callsById, planSteps, runLead, workOf, type Work } from "../../lib/runs";
 import { useStore } from "../../lib/store";
-import type { Agent, Message, ToolCall } from "../../lib/types";
+import type { Agent, Message } from "../../lib/types";
 import { AvatarView } from "../AvatarView";
 import { describe } from "./ToolCard";
-
-interface Step {
-  step: string;
-  status: "pending" | "doing" | "done";
-  /** Who does it, by name (the orchestrator hands steps out in a group). */
-  agent?: string;
-}
-
-/** The steps of the latest `update_plan` call, and whose list it is (the orchestrator's). */
-function planSteps(messages: Message[]): { steps: Step[]; owner: string | null } {
-  let steps: Step[] = [];
-  // Only one agent keeps the checklist: the first one to write it.
-  let owner: string | null | undefined;
-  for (const m of messages) {
-    for (const c of m.tool_calls ?? []) {
-      if (c.name !== "update_plan") continue;
-      if (owner === undefined) owner = m.agent_id;
-      else if (m.agent_id !== owner) continue;
-      const raw = (c.arguments as { steps?: unknown }).steps;
-      if (Array.isArray(raw)) {
-        steps = raw
-          .map((x) => x as { step?: unknown; status?: unknown; agent?: unknown })
-          .filter((x) => typeof x.step === "string" && x.step.trim())
-          .map((x) => ({
-            step: String(x.step),
-            status: x.status === "done" ? "done" : x.status === "doing" ? "doing" : "pending",
-            agent: typeof x.agent === "string" && x.agent.trim() ? x.agent.trim().replace(/^@/, "") : undefined,
-          }));
-      }
-    }
-  }
-  return { steps, owner: owner ?? null };
-}
-
-/** An agent message that is an answer, not narration between tool calls. */
-function isAnswer(m: Message) {
-  return m.role === "assistant" && !m.tool_calls?.length && !(m.status === "streaming" && !m.content);
-}
-
-/** The orchestrator of a run: whoever keeps the checklist, or the first agent to speak. */
-function runLead(run: Message[], owner: string | null) {
-  return owner ?? run.find((m) => m.agent_id && m.role !== "event")?.agent_id ?? null;
-}
-
-/**
- * The messages of a plan run that the chat shows as their own bubbles: answers, except a
- * teammate's `DONE:` / `BLOCKED:` report to the lead, which the checklist already shows.
- * Everything else lives in the card (Open run), so nothing appears twice.
- */
-export function chatMessages(run: Message[]): Set<string> {
-  const lead = runLead(run, planSteps(run).owner);
-  const ids = new Set<string>();
-  for (const m of run) {
-    if (!isAnswer(m)) continue;
-    const report = m.agent_id !== lead && /^\s*(@[^\s:]+[\s,:]+)?(DONE|BLOCKED)\b/i.test(splitThink(m.content).text);
-    if (!report) ids.add(m.id);
-  }
-  return ids;
-}
 
 const NO_IDS: string[] = [];
 
@@ -82,7 +24,7 @@ type Phase = "planning" | "working" | "waiting" | "done" | "failed" | "stopped";
  * what is happening right now, and Approve / Deny rows when someone is waiting on you. Answers stay
  * in the chat as their own messages; **Open run** holds only what happened between them.
  */
-export function PlanCard({ threadId, started, task, run, active }: { threadId: string; started: string; task: string; run: Message[]; active: boolean }) {
+export function PlanCard({ threadId, started, task, run, inChat, active }: { threadId: string; started: string; task: string; run: Message[]; inChat: Set<string>; active: boolean }) {
   const { t } = useTranslation();
   const approvals = useStore((s) => s.approvals);
   const questions = useStore((s) => s.questions);
@@ -97,11 +39,7 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
   }, [active]);
 
   const { steps, owner } = useMemo(() => planSteps(run), [run]);
-  const calls = useMemo(() => {
-    const map: Record<string, ToolCall> = {};
-    for (const m of run) for (const c of m.tool_calls ?? []) map[c.id] = c;
-    return map;
-  }, [run]);
+  const calls = useMemo(() => callsById(run), [run]);
   const tools = run.filter((m) => m.role === "tool" && m.tool_name !== "update_plan");
   // Every agent waiting on you, not just the first: parallel agents ask at the same time.
   const waiting = run.filter((m) => m.role === "tool" && m.status === "awaiting_approval" && approvals[m.id]);
@@ -139,17 +77,16 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
   }, [leadId, steps, run, agents, byName, workingIds, askers, waiting]);
   const busyNames = team.filter((x) => x.state !== "idle").map((x) => x.agent.name);
 
-  // What the agents say between tool calls (and teammates' reports); answers are in the chat.
-  const { log, notes } = useMemo(() => {
-    const inChat = chatMessages(run);
-    const said = (m: Message) => m.role === "assistant" && m.status !== "error" && !inChat.has(m.id) && !!splitThink(m.content).text.trim();
-    return {
-      log: run.filter((m) => said(m) || (m.role === "tool" && m.tool_name !== "update_plan") || m.role === "event"),
-      notes: run.filter(said),
-    };
-  }, [run]);
-  const last = active ? notes[notes.length - 1] : undefined;
-  const lastNote = last ? { m: last, text: splitThink(last.content).text.trim() } : undefined;
+  // What the agents think and say between tool calls (and teammates' reports); answers are in the chat.
+  const log = useMemo(
+    () =>
+      run.flatMap((m): (Work | { kind: "event"; m: Message })[] =>
+        m.role === "event" ? [{ kind: "event", m }] : m.role === "tool" && m.tool_name === "update_plan" ? [] : workOf(m, inChat.has(m.id)),
+      ),
+    [run, inChat],
+  );
+  const last = active ? [...log].reverse().find((x): x is Extract<Work, { text: string }> => x.kind === "say" || (x.kind === "think" && x.live)) : undefined;
+  const lastNote = last ? { m: last.m, think: last.kind === "think", text: last.kind === "think" ? plainText(last.text.slice(-400)).slice(-160) : plainText(last.text) } : undefined;
 
   const startMs = new Date(started).getTime();
   const lastMs = run.length ? new Date(run[run.length - 1].created_at).getTime() : startMs;
@@ -267,7 +204,7 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
 
       {/* What is happening right now. */}
       {lastNote && (
-        <p key={lastNote.m.id} className="animate-fade mx-4 mt-3 line-clamp-2 border-l-2 border-line-strong pl-3 text-ui leading-snug text-muted">
+        <p key={lastNote.m.id} className={cx("animate-fade mx-4 mt-3 line-clamp-2 border-l-2 border-line-strong pl-3 text-ui leading-snug text-muted", lastNote.think && "italic")}>
           {team.length > 1 && lastNote.m.agent_id && agents[lastNote.m.agent_id] && <span className="font-medium text-ink">{agents[lastNote.m.agent_id].name}: </span>}
           {lastNote.text}
         </p>
@@ -299,12 +236,13 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
           <p className="mb-2 text-micro font-semibold text-faint">{t("plan.activity")}</p>
           {log.length === 0 && <p className="py-1 text-muted">{t("plan.noEvents")}</p>}
           <ul className="relative space-y-2 before:absolute before:top-1 before:bottom-1 before:left-[7.5px] before:w-px before:bg-line">
-            {log.map((m) => {
+            {log.map((x, i) => {
+              const m = x.m;
               const who = m.agent_id ? agents[m.agent_id] : undefined;
               const call = m.tool_call_id ? calls[m.tool_call_id] : undefined;
-              const d = m.role === "tool" ? describe(m.tool_name ?? call?.name ?? "tool", call?.arguments, t) : null;
+              const d = x.kind === "tool" ? describe(m.tool_name ?? call?.name ?? "tool", call?.arguments, t) : null;
               return (
-                <li key={m.id} className="relative flex items-start gap-2.5">
+                <li key={`${m.id}-${i}`} className="relative flex items-start gap-2.5">
                   <span className="relative mt-0.5 shrink-0 rounded-full bg-[var(--plan-inset)]">
                     {who ? <AvatarView avatar={who.avatar} name={who.name} size={16} /> : <span className="m-[4px] block size-2 rounded-full bg-faint" />}
                   </span>
@@ -312,10 +250,14 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
                     {d ? (
                       <>
                         <span className={cx("text-ink", m.status === "error" && "text-danger")}>{d.title}</span>
-                        {d.detail && <span className="ml-1.5 text-muted">{d.detail}</span>}
+                        {d.detail && <span className="ml-1.5 text-muted">{d.detail.slice(0, 300)}</span>}
                       </>
+                    ) : x.kind === "think" ? (
+                      <Reasoning text={x.text} live={x.live} />
+                    ) : x.kind === "say" ? (
+                      <span className="text-ink/90">{plainText(x.text).slice(0, 600)}</span>
                     ) : (
-                      <span className={m.role === "event" ? "text-muted italic" : "text-ink/90"}>{m.role === "assistant" ? splitThink(m.content).text.trim().slice(0, 600) : m.content.slice(0, 300)}</span>
+                      <span className="text-muted italic">{m.content.slice(0, 300)}</span>
                     )}
                   </span>
                   <span className="shrink-0 text-micro text-faint tabular-nums">{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
@@ -346,5 +288,20 @@ export function PlanCard({ threadId, started, task, run, active }: { threadId: s
         </button>
       </div>
     </div>
+  );
+}
+
+/** An agent's reasoning in the timeline: two lines that unfold. */
+function Reasoning({ text, live }: { text: string; live: boolean }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex items-center gap-1 text-muted hover:text-ink">
+        {live ? t("chat.thinking") : t("chat.thought")}
+        <ChevronDown size={12} className={cx("transition-transform", open && "rotate-180")} />
+      </button>
+      <span className={cx("block text-muted", !open && "line-clamp-2")}>{text}</span>
+    </>
   );
 }

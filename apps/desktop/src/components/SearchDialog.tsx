@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { CornerDownLeft, Search } from "lucide-react";
 import { api } from "../lib/api";
-import { cx, splitThink } from "../lib/format";
+import { cx, plainText, splitThink } from "../lib/format";
 import { useStore } from "../lib/store";
 import type { SearchHit } from "../lib/types";
 import { AvatarView, GroupAvatar } from "./AvatarView";
@@ -11,7 +11,9 @@ import { Spinner } from "./ui";
 
 /** A short piece of the message around the first match, with the match marked. */
 function Snippet({ text, query }: { text: string; query: string }) {
-  const flat = splitThink(text).text.replace(/\s+/g, " ").trim();
+  // As it reads in the chat, unless what was typed only matches the Markdown.
+  const plain = plainText(text);
+  const flat = plain.toLowerCase().includes(query.toLowerCase()) ? plain : splitThink(text).text.replace(/\s+/g, " ").trim();
   const i = flat.toLowerCase().indexOf(query.toLowerCase());
   if (i < 0) return <>{flat.slice(0, 140)}</>;
   const start = Math.max(0, i - 40);

@@ -3969,7 +3969,7 @@ dependencies = [
 
 [[package]]
 name = "opencue-cli"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -3981,7 +3981,7 @@ dependencies = [
 
 [[package]]
 name = "opencue-core"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "async-imap",
@@ -4027,7 +4027,7 @@ dependencies = [
 
 [[package]]
 name = "opencue-desktop"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "async-trait",

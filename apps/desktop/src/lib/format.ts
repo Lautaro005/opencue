@@ -94,3 +94,56 @@ export function splitThink(content: string): { think: string; text: string; thin
   }
   return { think: think.trim(), text: text.replace(/^\s+/, ""), thinking };
 }
+
+/** The words of a message without Markdown or reasoning, on one line. For previews and other places
+ *  that can't draw Markdown; `plain.rs` does the same for notifications and the sidebar. */
+export function plainText(markdown: string): string {
+  const out: string[] = [];
+  let fenced = false;
+  for (const line of splitThink(markdown).text.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) {
+      out.push(line);
+      continue;
+    }
+    if (/^\s*(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,}|={3,})$/.test(line)) continue;
+    if (line.includes("|") && /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/.test(line)) continue;
+    out.push(plainInline(line.replace(/^\s*(?:>\s?)*\s*(?:#{1,6}\s+|[-*+]\s+(?:\[[ xX~]\]\s+)?|(\d+[.)])\s+\[[ xX~]\]\s+)?/, "$1 ")));
+  }
+  return out.join(" ").replace(/\s+/g, " ").trim();
+}
+
+function plainInline(line: string): string {
+  // What is inside backticks is not Markdown: it goes back as it was at the end.
+  const code: string[] = [];
+  let s = line.replace(/``\s?(.+?)\s?``|`([^`\n]+)`/g, (_, a, b) => {
+    code.push(a ?? b);
+    return "\uE000";
+  });
+  if (!code.length) s = s.replace(/\\([\\`*_{}[\]()#+\-.!|~<>])/g, "$1");
+  const cells = s.trim();
+  if (cells.length > 1 && cells.startsWith("|") && cells.endsWith("|")) {
+    s = cells
+      .split("|")
+      .map((c) => c.trim())
+      .filter(Boolean)
+      .join(" · ");
+  }
+  // Twice: neighbours share the space between them, so one pass skips every other one.
+  for (let pass = 0; pass < 2; pass++) {
+    s = s
+      .replace(/!?\[([^[\]]*)\]\((?:[^()\s]|\([^()]*\))*(?:\s+[^)]*)?\)/g, "$1")
+      .replace(/<((?:https?|mailto):[^>\s]+)>/g, "$1")
+      .replace(/<\/?(?:br|b|i|u|em|strong|p|sub|sup|kbd|details|summary)\s*\/?>/gi, " ")
+      .replace(/\*\*([^\s*](?:.*?[^\s])?)\*\*/g, "$1")
+      .replace(/(^|[^\p{L}\p{N}_])__([^\s_](?:.*?[^\s])?)__($|[^\p{L}\p{N}_])/gu, "$1$2$3")
+      .replace(/~~([^\s~](?:.*?[^\s])?)~~/g, "$1")
+      .replace(/(^|[^\p{L}\p{N}_*])\*([^\s*](?:[^*\n]*[^\s*])?)\*($|[^\p{L}\p{N}_*])/gu, "$1$2$3")
+      .replace(/(^|[^\p{L}\p{N}_])_([^\s_](?:[^\n]*?[^\s_])?)_($|[^\p{L}\p{N}_])/gu, "$1$2$3");
+  }
+  let i = 0;
+  return s.replace(/\uE000/g, () => code[i++] ?? "");
+}

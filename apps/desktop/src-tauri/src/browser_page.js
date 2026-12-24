@@ -15,7 +15,7 @@
     /* another site's frame: a root of its own */
   }
   if (!W.__opencue) {
-    Object.defineProperty(W, '__opencue', { value: { els: [], base: 0, last: null, cur: null } });
+    Object.defineProperty(W, '__opencue', { value: { els: [], base: 0, last: null, cur: null, priv: new WeakSet(), files: [], pick: null, veil: null } });
   }
   const S = W.__opencue;
   const MAX_TEXT = 400000;
@@ -105,11 +105,45 @@
   const SKIP = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|HEAD|META|LINK|TITLE|OBJECT|EMBED)$/;
   const USE = 'a[href],button,input,textarea,select,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=treeitem],[role=combobox],[role=textbox],[role=searchbox],[role=slider],[onclick],[contenteditable=""],[contenteditable=true],[contenteditable=plaintext-only]';
 
-  /** Passwords, one-time codes and card details are for the user to type, never read or written. */
+  /** Passwords, one-time codes, card details and what the user filled in through a secure form: the
+   * agent never reads or writes them. Once private, a field stays so ("show password" makes it text). */
   function secret(el) {
     if (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') return false;
-    return el.type === 'password' || /password|one-time-code|cc-(number|csc|exp)/i.test(el.getAttribute('autocomplete') || '');
+    if (S.priv.has(el)) return true;
+    const yes = el.type === 'password' || /password|one-time-code|cc-(number|csc|exp)/i.test(el.getAttribute('autocomplete') || '');
+    if (yes) S.priv.add(el);
+    return yes;
   }
+  const REFUSED = 'Refused: that field is private. Use browser_credentials, so the user fills it in.';
+
+  /** Everything that matches, in shadow roots and frames of the same site too. */
+  function deep(selector) {
+    const out = [];
+    const look = (root) => {
+      out.push(...root.querySelectorAll(selector));
+      for (const n of root.querySelectorAll('*')) {
+        if (n.shadowRoot) look(n.shadowRoot);
+        else if (n.tagName === 'IFRAME' || n.tagName === 'FRAME') {
+          let inner = null;
+          try { inner = n.contentDocument; } catch (_) { /* another site */ }
+          if (inner) look(inner);
+        }
+      }
+    };
+    look(D);
+    return out;
+  }
+
+  /** What a field is called on the page. */
+  function nameOf(el) {
+    const label = el.labels && el.labels.length ? el.labels[0].innerText : '';
+    const by = (el.getAttribute('aria-labelledby') || '').split(/\s+/).map((id) => id && el.getRootNode().getElementById && el.getRootNode().getElementById(id)).filter(Boolean).map((n) => n.innerText).join(' ');
+    return squash(el.getAttribute('aria-label')) || squash(by) || squash(label) || squash(el.getAttribute('placeholder')) || squash(el.title) || squash(el.name);
+  }
+
+  const TEXTUAL = /^(text|email|tel|password|number|search|url)$/;
+  /** Tells a field from the others, to find it again if the page draws it anew. */
+  const sigOf = (el) => JSON.stringify([el.name, el.id, el.getAttribute('autocomplete'), nameOf(el)]);
 
   function describe(el, editor) {
     const tag = el.tagName.toLowerCase();
@@ -121,13 +155,12 @@
     let own = '';
     if (tag === 'select') own = [...el.selectedOptions].map((o) => o.label).join(', ');
     else if (tag !== 'input' && tag !== 'textarea') own = el.innerText;
-    const label = el.labels && el.labels.length ? el.labels[0].innerText : '';
-    const name = squash(own) || squash(el.getAttribute('aria-label')) || squash(label) || squash(el.getAttribute('placeholder'))
-      || squash(el.title) || squash(el.querySelector && el.querySelector('img[alt]') ? el.querySelector('img[alt]').alt : '') || squash(el.name);
+    const img = el.querySelector && el.querySelector('img[alt]');
+    const name = squash(own) || nameOf(el) || squash(img ? img.alt : '');
     let out = kind + ' "' + name.slice(0, 80) + '"';
     if (tag === 'a') out += ' -> ' + String(el.href || '').slice(0, 100);
     if ((tag === 'input' && !/^(checkbox|radio|submit|button|file|image|reset)$/.test(el.type)) || tag === 'textarea') {
-      if (secret(el)) out += ' (private: the user types it)';
+      if (secret(el)) out += ' (private, ' + (el.value ? 'filled in' : 'empty') + ')';
       else if (el.value) out += ' = "' + squash(el.value).slice(0, 80) + '"';
     }
     if (tag === 'select') out += ' options: ' + [...el.options].slice(0, 12).map((o) => squash(o.label)).join(' | ').slice(0, 200);
@@ -249,6 +282,8 @@
     }
 
     if (D.body) visit(D.body, { pre: false, hidden: false, inside: false, cursor: '' });
+    // Places for files are usually out of sight, behind a button of the page's own.
+    if (withEls) for (const f of deep('input[type=file]')) if (!els.includes(f) && !f.disabled) { add(f, null); lines[lines.length - 1] += ' (out of sight)'; }
     if (withEls) { S.els = els; S.base = a.base; }
     text = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     const root = D.scrollingElement || D.documentElement;
@@ -598,7 +633,7 @@
       const t = target();
       if (!t.el) return answer(t);
       const el = t.el;
-      if (el.tagName === 'INPUT' && el.type === 'file') return answer({ error: 'Choosing a file is for the user: ask them to do it in the pane.' });
+      if (el.tagName === 'INPUT' && el.type === 'file') return answer({ error: 'That takes files: use browser_upload with its number.' });
       if (el.disabled) return answer({ error: 'That is disabled right now.' });
       const m = t.x === undefined ? show(el) : t;
       press(m.x, m.y);
@@ -625,7 +660,7 @@
         if (inner) el = inner;
         else return answer({ error: 'Nothing can be typed there. Pick a field from the last snapshot.' });
       }
-      if (!ed && secret(el)) return answer({ error: 'Refused: passwords, codes and card details are typed by the user in the pane. Ask them.' });
+      if (!ed && secret(el)) return answer({ error: REFUSED });
       S.last = el;
       if (ed) {
         ed.focus();
@@ -667,7 +702,7 @@
         if (f.elsewhere || (f.none && !a.force)) return answer({ missing: true });
         el = f.el;
       }
-      if (secret(el) && k.key.length === 1) return answer({ error: 'Refused: passwords, codes and card details are typed by the user in the pane. Ask them.' });
+      if (secret(el) && (k.key.length === 1 || /^(Backspace|Delete)$/.test(k.key))) return answer({ error: REFUSED });
       const times = Math.min(Math.max(a.times | 0, 1), 50);
       for (let i = 0; i < times && el.isConnected; i++) { strike(el, k); el = focused().el || el; }
       return answer({ ok: true, say: 'Pressed ' + a.key + (times > 1 ? ' ' + times + ' times' : '') + '.' });
@@ -692,6 +727,171 @@
       const pct = Math.round((box.scrollTop / Math.max(1, box.scrollHeight - box.clientHeight)) * 100);
       const where = left < 4 ? 'at the end' : box.scrollTop < 4 ? 'at the start' : pct + '% of the way down';
       return answer({ ok: true, say: (Math.abs(box.scrollTop - before) < 1 ? 'It did not move: ' : 'Scrolled: ') + where + '.' });
+    }
+
+    // ---------- private fields ----------
+
+    case 'where': {
+      if (a.index !== undefined && a.index !== null) { const t = target(); if (!t.el) return answer(t); }
+      return answer({ origin: location.origin });
+    }
+    case 'fields': {
+      const fields = [];
+      for (const i of a.fields) {
+        const el = S.els[i - S.base];
+        if (!el || i < S.base) return answer(fields.length ? { error: 'Those fields are not in the same form: ask for them one at a time.' } : { missing: true });
+        if (!el.isConnected) return answer({ error: 'Element ' + i + ' is no longer on the page. Take a new snapshot.' });
+        if (el.tagName !== 'INPUT' || !TEXTUAL.test(el.type)) return answer({ error: 'Element ' + i + ' is not a text field: ' + squash(describe(el, null)).slice(0, 80) });
+        if (el.disabled || el.readOnly) return answer({ error: 'Element ' + i + ' can’t be written right now.' });
+        fields.push({ index: i, label: nameOf(el).slice(0, 60) || (el.type === 'text' ? 'Field ' + i : el.type), secret: secret(el), sig: sigOf(el) });
+      }
+      return answer({ origin: location.origin, fields });
+    }
+    case 'fill': {
+      if (location.origin !== a.form.origin) return answer({ missing: true });
+      const taken = [];
+      for (const f of a.form.fields) {
+        let el = S.els[f.index - S.base];
+        if (!el || !el.isConnected || el.tagName !== 'INPUT' || !TEXTUAL.test(el.type) || sigOf(el) !== f.sig) {
+          el = deep('input').find((e) => TEXTUAL.test(e.type) && !taken.includes(e) && sigOf(e) === f.sig && e.getClientRects().length);
+        }
+        if (!el || el.disabled || el.readOnly) return answer({ gone: true });
+        taken.push(el);
+      }
+      taken.forEach((el, i) => {
+        S.priv.add(el);
+        el.focus({ preventScroll: true });
+        writeInto(el, a.values[i], false);
+        S.last = el;
+      });
+      return answer({ ok: true });
+    }
+
+    // Before a picture is taken, the app says which of these texts show something private: the page
+    // is never told what it is.
+    case 'texts': {
+      const nodes = [];
+      const texts = [];
+      const look = (root) => {
+        const walk = root.ownerDocument || root;
+        const it = walk.createTreeWalker(root, 5);
+        for (let n = it.currentNode; n && nodes.length < 60000; n = it.nextNode()) {
+          if (n.nodeType === 3) { if (n.data.trim() && !(n.parentElement && SKIP.test(n.parentElement.tagName))) { nodes.push(n); texts.push(n.data); } continue; }
+          if (n.nodeType !== 1) continue;
+          if (n.shadowRoot) look(n.shadowRoot);
+          if ((n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') && n.type !== 'hidden') { nodes.push(n); texts.push(secret(n) ? null : n.value || n.placeholder || ''); }
+          if (n.tagName === 'IFRAME' || n.tagName === 'FRAME') {
+            let inner = null;
+            try { inner = n.contentDocument; } catch (_) { /* another site */ }
+            if (inner && inner.body) look(inner.body);
+            else if (a.frames) { nodes.push(n); texts.push(null); }
+          }
+        }
+      };
+      if (D.body) look(D.body);
+      S.veil = { nodes, undo: [] };
+      return answer({ texts });
+    }
+    case 'veil': {
+      if (!S.veil) return answer({ ok: true });
+      for (const i of a.hide) {
+        const n = S.veil.nodes[i];
+        const el = n && (n.nodeType === 3 ? n.parentElement || n.getRootNode().host : n);
+        if (!el) continue;
+        const frame = /^I?FRAME$/.test(el.tagName);
+        const was = el.getAttribute('style');
+        S.veil.undo.push(() => { if (was === null) el.removeAttribute('style'); else el.setAttribute('style', was); });
+        const set = (k, v) => el.style.setProperty(k, v, 'important');
+        set('transition', 'none');
+        if (frame) set('visibility', 'hidden');
+        else { set('color', 'transparent'); set('-webkit-text-fill-color', 'transparent'); set('text-shadow', 'none'); set('background-image', 'none'); }
+      }
+      return answer({ ok: true });
+    }
+    case 'unveil': {
+      if (S.veil) for (const f of S.veil.undo.reverse()) f();
+      S.veil = null;
+      return answer({ ok: true });
+    }
+
+    // ---------- files ----------
+
+    /** Finds what takes the files: a file field, or the page's own button (what it opens is caught
+     * in 'attach', a moment later). */
+    case 'pick': {
+      if (a.origin && location.origin !== a.origin) return answer({ missing: true });
+      const isFile = (e) => !!e && e.tagName === 'INPUT' && e.type === 'file';
+      let el;
+      if (a.index === undefined || a.index === null) {
+        const all = deep('input[type=file]').filter((e) => !e.disabled);
+        if (!all.length) return answer(a.force ? { error: 'This page has no field for files. Pass the number of the button or area that takes them.' } : { missing: true });
+        if (all.length > 1) return answer({ error: 'This page takes files in ' + all.length + ' places: take a snapshot and pass `index`.' });
+        el = all[0];
+      } else {
+        const t = target();
+        if (!t.el) return answer(t);
+        el = t.el;
+        if (!isFile(el)) {
+          const inside = (el.control && isFile(el.control) && el.control) || (el.closest('label') && isFile(el.closest('label').control) && el.closest('label').control) || [...el.querySelectorAll('input[type=file]')].pop();
+          if (inside) el = inside;
+        }
+        const m = show(isFile(el) && !el.getClientRects().length ? t.el : el);
+        press(m.x, m.y);
+      }
+      S.files = [];
+      S.pick = { el, input: isFile(el) ? el : null, undo: [] };
+      if (!S.pick.input) {
+        const pick = S.pick;
+        for (const w of new Set([W, viewOf(el)])) {
+          const proto = w.HTMLInputElement.prototype;
+          for (const k of ['click', 'showPicker']) {
+            const real = proto[k];
+            const own = Object.getOwnPropertyDescriptor(proto, k);
+            if (typeof real !== 'function') continue;
+            Object.defineProperty(proto, k, { configurable: true, writable: true, value: function () { if (isFile(this)) pick.input = this; else return real.apply(this, arguments); } });
+            pick.undo.push(() => { if (own) Object.defineProperty(proto, k, own); else delete proto[k]; });
+          }
+        }
+        mouse(el);
+      }
+      return answer({ ok: true, wait: !S.pick.input });
+    }
+    case 'chunk': {
+      if (!S.pick) return answer({ missing: true });
+      const raw = atob(a.data);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      (S.files[a.file] = S.files[a.file] || []).push(bytes);
+      return answer({ ok: true });
+    }
+    case 'attach': {
+      const pick = S.pick;
+      if (!pick) return answer({ missing: true });
+      S.pick = null;
+      pick.undo.forEach((f) => f());
+      if (a.cancel) { S.files = []; return answer({ ok: true }); }
+      const el = pick.input || pick.el;
+      const w = viewOf(el);
+      const dt = new w.DataTransfer();
+      a.files.forEach((f, i) => dt.items.add(new w.File(S.files[i] || [], f.name, { type: f.mime })));
+      S.files = [];
+      const names = a.files.map((f) => f.name).join(', ');
+      if (pick.input) {
+        if (a.files.length > 1 && !el.multiple) return answer({ error: 'That place takes one file at a time.' });
+        const takes = squash(el.accept).toLowerCase().split(/\s*,\s*/).filter(Boolean);
+        const bad = a.files.filter((f) => takes.length && !takes.some((k) => k === '*/*' || k === '*' || (k[0] === '.' ? f.name.toLowerCase().endsWith(k) : k.endsWith('/*') ? f.mime.startsWith(k.slice(0, -1)) : f.mime === k)));
+        if (bad.length) return answer({ error: 'The page doesn’t take ' + bad.map((f) => f.name).join(', ') + ' there: only ' + takes.join(', ') + '.' });
+        el.files = dt.files;
+        fire(el);
+        return answer({ ok: true, say: 'Gave the page ' + names + '.' });
+      }
+      const m = middle(el);
+      const send = (type) => el.dispatchEvent(new w.DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: dt, clientX: m.x, clientY: m.y }));
+      send('dragenter');
+      const took = !send('dragover');
+      const dropped = !send('drop');
+      if (!took && !dropped) return answer({ error: 'Nothing there asked for a file. If it opened a menu, take a snapshot and choose the option for files; otherwise the user can add it in the pane.' });
+      return answer({ ok: true, say: 'Dropped ' + names + ' there.' });
     }
     default:
       return answer({ error: 'unknown command' });

@@ -2,6 +2,7 @@
 
 #[doc(hidden)]
 pub mod browser;
+mod browser_private;
 mod commands;
 #[doc(hidden)]
 pub mod native;
@@ -27,6 +28,13 @@ fn show_main(app: &tauri::AppHandle) {
         let _ = w.unminimize();
         let _ = w.set_focus();
     }
+}
+
+/// Bring the main window up on a chat (the notch does it for what can only be done there).
+#[tauri::command]
+fn open_chat(app: tauri::AppHandle, thread_id: String) {
+    show_main(&app);
+    let _ = app.emit_to("main", "tray-action", format!("chat:{thread_id}"));
 }
 
 /// WebKitGTK blocks getUserMedia by default; enable it for the voice button and approve only
@@ -274,6 +282,7 @@ pub fn run() {
             commands::set_call_mode,
             commands::resolve_approval,
             commands::answer_question,
+            commands::submit_credentials,
             commands::catalog_status,
             commands::catalog_connect,
             commands::catalog_disconnect,
@@ -371,6 +380,7 @@ pub fn run() {
             commands::notch_place,
             commands::notch_hide,
             commands::main_in_view,
+            open_chat,
             commands::github_create_pr,
             commands::github_merge_pr,
             commands::github_comment,

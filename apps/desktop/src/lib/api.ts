@@ -103,6 +103,7 @@ export const api = {
   notchInfo: () => invokeImpl<{ macos: boolean; notch_height: number }>("notch_info"),
   notchPlace: (width: number, height: number) => invokeImpl<void>("notch_place", { width, height }),
   notchHide: () => invokeImpl<void>("notch_hide"),
+  openChat: (threadId: string) => invokeImpl<void>("open_chat", { threadId }),
   mainInView: () => invokeImpl<boolean>("main_in_view"),
   testNotification: (title: string, body: string) => invokeImpl<void>("test_notification", { title, body }),
   listMemory: (scope: MemoryScope, agentId?: string) => invokeImpl<MemoryEntry[]>("list_memory", { scope, agentId }),
@@ -168,6 +169,8 @@ export const api = {
   clearThread: (threadId: string) => invokeImpl<void>("clear_thread", { threadId }),
   resolveApproval: (approvalId: string, approved: boolean) => invokeImpl<boolean>("resolve_approval", { approvalId, approved }),
   answerQuestion: (questionId: string, answer: string) => invokeImpl<boolean>("answer_question", { questionId, answer }),
+  /** What the user wrote in a sign-in card: straight to the page, never to the agent. */
+  submitCredentials: (questionId: string, values: string[]) => invokeImpl<boolean>("submit_credentials", { questionId, values }),
   pendingQuestions: () => invokeImpl<Question[]>("pending_questions"),
   dockerSetup: () => invokeImpl<DockerSetup>("docker_setup"),
   dockerPrepare: () => invokeImpl<void>("docker_prepare"),

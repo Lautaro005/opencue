@@ -159,7 +159,7 @@
         </ul>
 
         <h2 id="files">Files</h2>
-        <p>Attach files with <strong>+ → Files</strong> in the message box, by dragging them onto the chat, or by pasting an image. Up to 10 files per message, 25 MB each.</p>
+        <p>Attach files with <strong>+ → Files</strong> in the message box, by dropping them anywhere on the chat, or by pasting an image. Up to 10 files per message, 25 MB each.</p>
         <ul>
           <li>Each file is copied into the workspace of the agent (or of every member of a group) as <code>files/&lt;name&gt;</code>, so agents with a computer can open it with their tools.</li>
           <li>Pictures (PNG, JPEG, GIF, WebP) are sent to models that can see images; small text files (up to 40 KB) are included in the message.</li>
@@ -192,7 +192,7 @@
         <p>The <strong>+</strong> in the message box lists <strong>Skills</strong> in two groups: the <em>system</em> commands and, under their own label, <em>your skills</em>.</p>
         <table>
           <tr><th>Command</th><th>What it does</th></tr>
-          <tr><td><code>/plan</code></td><td>The agent plans (<code>update_plan</code>), then carries the plan out step by step without stopping to ask, with up to 80 tool steps. The reply is a card: what it is doing now, the checklist ticking itself (with who does each step), <strong>Approve / Deny</strong> when it needs you, Stop, and <em>Open run</em> for the tool calls and notes in between (answers stay in the chat). In a group one agent orchestrates — the first one you name — and hands the steps to its teammates, who report back with <code>DONE:</code> or <code>BLOCKED:</code>.</td></tr>
+          <tr><td><code>/plan</code></td><td>The agent plans (<code>update_plan</code>), then carries the plan out step by step without stopping to ask, with up to 80 tool steps (Settings → General, or the agent's Model page, change that and the 16 of a normal message). If you write meanwhile, it reads you at its next step and the plan goes on. A plan the agent starts by itself works the same. The reply is a card: what it is doing now, the checklist ticking itself (with who does each step), <strong>Approve / Deny</strong> when it needs you, Stop, and <em>Open run</em> for the tool calls and notes in between (answers stay in the chat). In a group one agent orchestrates — the first one you name — and hands the steps to its teammates, who report back with <code>DONE:</code> or <code>BLOCKED:</code>.</td></tr>
           <tr><td><code>/dashboard</code></td><td>Redesign the home screen (the agent chosen in Settings → General).</td></tr>
           <tr><td><code>/create-skill</code>, <code>/create-automation</code></td><td>The agent writes a skill or an automation for itself.</td></tr>
           <tr><td><code>/artifact</code></td><td>The agent makes a page, document, diagram or file as an artifact. While it writes, the chat shows a card with progress; when finished, click it to open the preview in the side panel.</td></tr>
@@ -329,12 +329,14 @@ args = ["--mcp", "E7D-your-machine-id"]</code></pre>
         </ul>
 
         <h2 id="browser">Built-in browser</h2>
-        <p>Turn on <strong>Browser</strong> in an agent's <strong>Computer</strong> page and the agent can use a browser pane: <code>browser_open</code>, <code>browser_snapshot</code> (the page text and a numbered list of what can be clicked or typed into), <code>browser_read</code> (long pages in parts, or from a word on), <code>browser_click</code>, <code>browser_type</code>, <code>browser_press</code> (keys and shortcuts), <code>browser_scroll</code>, <code>browser_wait</code>, <code>browser_tabs</code>, <code>browser_screenshot</code> and <code>browser_close</code>. A cursor with the agent's name shows where it is about to act. The Computer panel opens by itself on its <strong>Browser</strong> tab (next to the VM; the terminal is always below) so you watch it work, and you can type an address or log in yourself.</p>
+        <p>Turn on <strong>Browser</strong> in an agent's <strong>Computer</strong> page and the agent can use a browser pane: <code>browser_open</code>, <code>browser_snapshot</code> (the page text and a numbered list of what can be clicked or typed into), <code>browser_read</code> (long pages in parts, or from a word on), <code>browser_click</code>, <code>browser_type</code>, <code>browser_press</code> (keys and shortcuts), <code>browser_scroll</code>, <code>browser_wait</code>, <code>browser_tabs</code>, <code>browser_screenshot</code>, <code>browser_upload</code> (files of the chat or its workspace), <code>browser_credentials</code> (a form for you) and <code>browser_close</code>. A cursor with the agent's name shows where it is about to act. The Computer panel opens by itself on its <strong>Browser</strong> tab (next to the VM; the terminal is always below) so you watch it work, and you can type an address or log in yourself.</p>
         <ul>
           <li>A tab strip lets you open, switch and close pages; agents can open a page in a new tab.</li>
           <li>Frames and code editors (Jupyter-style notebooks, CodeMirror, Monaco, ACE) are read and used too. Frames of other sites are reached on macOS only; elsewhere the agent is told their address.</li>
           <li>The pane has its own cookies and storage, separate from your browsers; <em>Clear browsing data</em> wipes them.</li>
-          <li>In <em>Ask first</em> mode a new site asks first. Only public http/https pages open, and the agent never types passwords, one-time codes or cards: it asks you to.</li>
+          <li>In <em>Ask first</em> mode a new site asks first. Only public http/https pages open, and the agent never types passwords, one-time codes or cards.</li>
+          <li>When a page asks to sign in, a card in the chat shows the site and its fields. What you write goes straight to the page: the agent never sees it and OpenCue doesn't save it.</li>
+          <li>Uploading a file asks first, with the site and the file names, unless the agent is set to <em>Allow all</em>.</li>
           <li>It uses your system's web engine (WebKit or WebView2), so a few sites may look slightly different from Chrome.</li>
         </ul>
 

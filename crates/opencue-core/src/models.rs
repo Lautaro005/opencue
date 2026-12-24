@@ -164,6 +164,12 @@ pub struct AgentSettings {
     /// Empty: what its server says, or the usual sizes for a cloud model.
     #[serde(default)]
     pub context_tokens: Option<u32>,
+    /// Steps this agent may take for a message, and while it carries out a plan. Empty: the
+    /// numbers for every agent (Settings → General).
+    #[serde(default)]
+    pub max_steps: Option<u32>,
+    #[serde(default)]
+    pub max_plan_steps: Option<u32>,
     /// Its folder inside the brain vault; chosen on the first sync when empty.
     #[serde(default)]
     pub brain_folder: Option<String>,

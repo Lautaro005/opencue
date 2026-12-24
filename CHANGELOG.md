@@ -2,6 +2,37 @@
 
 All notable changes to OpenCue. The website version is at <https://lautaro005.github.io/opencue/changelog/>.
 
+## 0.7.0 — 2026-12-24
+
+### New
+
+- **Drop files anywhere on a chat** and they are attached to your message.
+- **You choose how far an agent goes by itself.** Settings → General has the tool steps per message (16) and per plan
+  (80), and each agent can have its own on its Model page, from 1 to 1000. It doesn't apply to the CLI agents (Claude
+  Code, Codex…), which keep their own count.
+- **Write while a plan runs.** What you send no longer ends a `/plan`: the agent reads it at its next step, answers, adds,
+  removes or changes what you ask, and goes on. A CLI agent reads it when its current call ends.
+- **A plan is a plan, however it starts.** When an agent decides by itself that something needs one, it gets the same
+  card, the same steps and the same way of working as with `/plan`.
+- **Agents upload files to sites** (`browser_upload`): files of the chat or of their workspace, to a file field, the
+  page's own button or a drop area. Sending them asks first, with the site and the file names, unless the agent is set to
+  "Allow all".
+- **A form for passwords that the agent never sees** (`browser_credentials`). When a page asks to sign in, you fill in a
+  card in the chat and it goes straight to that page. It is not saved, and it is taken out of what the agent reads
+  afterwards: text, addresses, titles and pictures of the page.
+
+### Changed
+
+- What an agent does before it answers (reasoning, tools, changes of plan) is one list you can open, above the answer.
+- During a plan, what the agents say and think on the way goes straight to **Open run** instead of showing up as a
+  message first. Only answers are in the chat.
+
+### Fixed
+
+- Notifications and the last message in the sidebar no longer show Markdown characters.
+- The gap under a plan's card is the same as between any other messages.
+- In long runs the agent no longer loses sight of the message that started them.
+
 ## 0.6.2 — 2026-12-23
 
 ### New

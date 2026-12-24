@@ -20,8 +20,8 @@ use crate::Core;
 const ASK_TIMEOUT: Duration = Duration::from_secs(60 * 60);
 const POLL: Duration = Duration::from_millis(400);
 
-/// A question for the user. `kind` is "question" (free text or choices) or "permission"
-/// (Accept / Reject).
+/// A question for the user. `kind` is "question" (free text or choices), "permission"
+/// (Accept / Reject) or "credentials" (a form whose values go to a page and to nobody else).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Question {
     pub id: String,
@@ -32,6 +32,19 @@ pub struct Question {
     pub body: String,
     #[serde(default)]
     pub options: Vec<QOption>,
+    /// Of a credentials card: the site that gets them, and its fields, as the page itself says.
+    #[serde(default)]
+    pub site: String,
+    #[serde(default)]
+    pub fields: Vec<QField>,
+}
+
+/// A field of a credentials card. `secret` ones are not shown while they are written.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct QField {
+    pub label: String,
+    #[serde(default)]
+    pub secret: bool,
 }
 
 /// One answer an agent offers: a short title and a line explaining what choosing it means.
@@ -44,6 +57,7 @@ pub struct QOption {
 
 pub const APPROVED: &str = "approved";
 pub const REJECTED: &str = "rejected";
+pub(crate) const CREDENTIALS: &str = "credentials";
 
 /// Id of the conversation two agents share; the same for both directions.
 pub fn dm_thread_id(a: &str, b: &str) -> String {
@@ -67,11 +81,15 @@ fn row_to_question(id: &str, agent_id: &str, thread_id: &str, payload: &str) -> 
         id: id.into(),
         thread_id: thread_id.into(),
         agent_id: agent_id.into(),
-        kind: if text("kind") == "permission" {
-            "permission".into()
-        } else {
-            "question".into()
+        kind: match text("kind").as_str() {
+            k @ ("permission" | CREDENTIALS) => k.into(),
+            _ => "question".into(),
         },
+        site: text("site"),
+        fields: v
+            .get("fields")
+            .and_then(|f| serde_json::from_value(f.clone()).ok())
+            .unwrap_or_default(),
         title: text("title"),
         body: text("body"),
         options: v
@@ -111,6 +129,18 @@ impl Core {
         payload: Value,
         token: Option<&CancellationToken>,
     ) -> anyhow::Result<String> {
+        self.ask_user_as(&new_id(), thread_id, agent, payload, token)
+            .await
+    }
+
+    async fn ask_user_as(
+        &self,
+        id: &str,
+        thread_id: &str,
+        agent: &Agent,
+        payload: Value,
+        token: Option<&CancellationToken>,
+    ) -> anyhow::Result<String> {
         // A WhatsApp turn has no chat the owner is watching: its cards go to the agent's own chat.
         // A CLI agent's own tools ask without knowing the chat: put the card where it is working,
         // so a permission in a group shows up in the group.
@@ -125,11 +155,10 @@ impl Core {
         } else {
             thread_id
         };
-        let id = new_id();
         // The primary process shows the card itself; a secondary one leaves the row for it.
         let status = if self.primary { "announced" } else { "pending" };
         sqlx::query("INSERT INTO bridge (id, kind, agent_id, thread_id, payload, status, created_at) VALUES (?, 'ask', ?, ?, ?, ?, ?)")
-            .bind(&id)
+            .bind(id)
             .bind(&agent.id)
             .bind((!thread_id.is_empty()).then_some(thread_id))
             .bind(payload.to_string())
@@ -144,14 +173,14 @@ impl Core {
                 thread_id
             };
             self.emit(CoreEvent::QuestionRequested {
-                question: row_to_question(&id, &agent.id, thread, &payload.to_string()),
+                question: row_to_question(id, &agent.id, thread, &payload.to_string()),
             });
         }
         let started = std::time::Instant::now();
         loop {
             let row: Option<(String, Option<String>)> =
                 sqlx::query_as("SELECT status, result FROM bridge WHERE id = ?")
-                    .bind(&id)
+                    .bind(id)
                     .fetch_optional(&self.store.db)
                     .await?;
             match row {
@@ -173,7 +202,7 @@ impl Core {
                 }
             };
             if cancelled || started.elapsed() > ASK_TIMEOUT {
-                self.cancel_question(&id).await;
+                self.cancel_question(id).await;
                 anyhow::bail!(if cancelled {
                     "Cancelled."
                 } else {
@@ -203,6 +232,57 @@ impl Core {
         Ok(answer == APPROVED)
     }
 
+    /// Show a form for a page's private fields and give back what the user wrote, or none if they
+    /// said no. Only for the process that shows the card: the values never leave its memory.
+    pub(crate) async fn ask_credentials(
+        &self,
+        agent: &Agent,
+        site: &str,
+        reason: &str,
+        fields: &[QField],
+        token: Option<&CancellationToken>,
+    ) -> anyhow::Result<Option<Vec<String>>> {
+        anyhow::ensure!(self.primary, "only the app can ask for this");
+        let id = new_id();
+        let answer = self
+            .ask_user_as(
+                &id,
+                "",
+                agent,
+                json!({ "kind": CREDENTIALS, "body": reason, "site": site, "fields": fields }),
+                token,
+            )
+            .await;
+        let values = self.credentials.lock().unwrap().remove(&id);
+        Ok(values.filter(|_| answer.is_ok_and(|a| a == APPROVED)))
+    }
+
+    /// The user filled in a credentials card. The database only learns that they did.
+    pub async fn submit_credentials(&self, id: &str, values: Vec<String>) -> anyhow::Result<bool> {
+        let Some(q) = self
+            .pending_questions()
+            .await
+            .into_iter()
+            .find(|q| q.id == id && q.kind == CREDENTIALS)
+        else {
+            return Ok(false);
+        };
+        anyhow::ensure!(
+            values.len() == q.fields.len() && values.iter().all(|v| !v.is_empty()),
+            "fill in every field"
+        );
+        anyhow::ensure!(values.iter().all(|v| v.len() <= 4_000), "that is too long");
+        self.credentials
+            .lock()
+            .unwrap()
+            .insert(id.to_string(), values);
+        let done = self.resolve_question(id, APPROVED).await;
+        if !done {
+            self.credentials.lock().unwrap().remove(id);
+        }
+        Ok(done)
+    }
+
     async fn cancel_question(&self, id: &str) {
         let _ = sqlx::query(
             "UPDATE bridge SET status = 'cancelled' WHERE id = ? AND status IN ('pending', 'announced')",
@@ -218,6 +298,21 @@ impl Core {
 
     /// The user answered a question card. False when it was already resolved.
     pub async fn answer_question(&self, id: &str, answer: &str) -> bool {
+        // A credentials card is filled in with `submit_credentials`. Here it can only be turned
+        // down, so nothing written in it ends up in the database as an answer.
+        if answer != REJECTED
+            && self
+                .pending_questions()
+                .await
+                .iter()
+                .any(|q| q.id == id && q.kind == CREDENTIALS)
+        {
+            return false;
+        }
+        self.resolve_question(id, answer).await
+    }
+
+    async fn resolve_question(&self, id: &str, answer: &str) -> bool {
         let done = sqlx::query(
             "UPDATE bridge SET status = 'done', result = ? WHERE id = ? AND kind = 'ask' AND status IN ('pending', 'announced')",
         )

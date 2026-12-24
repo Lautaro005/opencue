@@ -8,15 +8,18 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
+use crate::bridge::QField;
 use crate::db::{new_id, now};
 use crate::events::CoreEvent;
-use crate::models::{Agent, ApprovalMode};
+use crate::models::{Agent, ApprovalMode, Verdict};
 use crate::tools::{
-    arg_str, ToolOutput, BROWSER_CLICK, BROWSER_CLOSE, BROWSER_OPEN, BROWSER_PRESS, BROWSER_READ,
-    BROWSER_SCREENSHOT, BROWSER_SCROLL, BROWSER_SNAPSHOT, BROWSER_TABS, BROWSER_TYPE, BROWSER_WAIT,
+    arg_str, ToolOutput, BROWSER_CLICK, BROWSER_CLOSE, BROWSER_CREDENTIALS, BROWSER_OPEN,
+    BROWSER_PRESS, BROWSER_READ, BROWSER_SCREENSHOT, BROWSER_SCROLL, BROWSER_SNAPSHOT,
+    BROWSER_TABS, BROWSER_TYPE, BROWSER_UPLOAD, BROWSER_WAIT,
 };
 use crate::Core;
 
@@ -47,7 +50,13 @@ impl From<&str> for BrowserReply {
 
 /// What the desktop app does for the browser tools. Every agent has its own tabs. `action` is the
 /// tool's name without `browser_` (`open`, `snapshot`, `read`, `click`, `type`, `press`, `scroll`,
-/// `wait`, `tabs`, `screenshot`, `close`).
+/// `wait`, `tabs`, `screenshot`, `close`), or one of the parts of the ones that need the user:
+///
+/// - `where` (`index`?) answers the origin of the page, or of the frame that element is in;
+/// - `fields` (`fields`) answers a [`FormFields`] as JSON;
+/// - `fill` (`form`, `values`) writes them in the page, keeps them out of everything the page says
+///   from then on, and answers nothing about them;
+/// - `upload` (`files`: `[{name, mime, path}]`, `index`?, `origin`) gives files to the page.
 #[async_trait]
 pub trait BrowserHost: Send + Sync {
     async fn run(&self, agent_id: &str, action: &str, args: Value) -> anyhow::Result<BrowserReply>;
@@ -99,6 +108,33 @@ pub(crate) fn is_local_host(host: &str) -> bool {
     false
 }
 
+/// The fields of a page the user is about to fill in, named by the page itself.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct FormFields {
+    /// Who gets the values. They are only written while the page is still from here.
+    pub origin: String,
+    pub fields: Vec<FormField>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct FormField {
+    pub index: u64,
+    pub label: String,
+    pub secret: bool,
+    /// How to find it again if the page draws it anew while the user writes.
+    #[serde(default)]
+    pub sig: String,
+}
+
+/// Longest a request from another process waits for the app: the user may have to fill in a form.
+const REMOTE_WAIT: Duration = Duration::from_secs(120);
+const REMOTE_WAIT_USER: Duration = Duration::from_secs(65 * 60);
+
+/// `https://example.com` as a person reads it; one without encryption keeps its `http://`.
+fn site_name(origin: &str) -> &str {
+    origin.strip_prefix("https://").unwrap_or(origin)
+}
+
 impl Core {
     /// Give the app's webview to the core (the desktop app does this at startup).
     pub fn set_browser_host(&self, host: Arc<dyn BrowserHost>) {
@@ -108,6 +144,7 @@ impl Core {
     /// Run one browser tool for an agent.
     pub(crate) async fn browser_tool(
         self: &Arc<Self>,
+        thread_id: &str,
         agent: &Agent,
         name: &str,
         args: &Value,
@@ -146,6 +183,9 @@ impl Core {
             self.browser_allowed.lock().unwrap().insert(key);
             args["url"] = json!(url.as_str());
         }
+        if name == BROWSER_UPLOAD {
+            args = self.prepare_upload(thread_id, agent, &args, token).await?;
+        }
         if args.is_object() {
             // The pointer drawn over the page carries the agent's name and color.
             args["agent_name"] = json!(agent.name);
@@ -156,14 +196,163 @@ impl Core {
             agent_id: agent.id.clone(),
         });
         if self.primary {
-            let host = self.browser_host.lock().unwrap().clone();
-            let host = host.ok_or_else(|| {
-                anyhow::anyhow!("the browser is only available in the desktop app")
-            })?;
-            let reply = host.run(&agent.id, action, args).await?;
-            return self.browser_output(reply);
+            return self.browser_here(agent, action, args, token).await;
         }
-        self.browser_remote(agent, action, args).await
+        self.browser_remote(agent, action, args, token).await
+    }
+
+    /// Run an action on the app's webview, in the process that has it.
+    async fn browser_here(
+        &self,
+        agent: &Agent,
+        action: &str,
+        mut args: Value,
+        token: Option<&CancellationToken>,
+    ) -> anyhow::Result<ToolOutput> {
+        let host = self.browser_host.lock().unwrap().clone();
+        let host = host
+            .ok_or_else(|| anyhow::anyhow!("the browser is only available in the desktop app"))?;
+        match action {
+            "credentials" => {
+                return self
+                    .browser_credentials(host.as_ref(), agent, args, token)
+                    .await
+                    .map(Into::into)
+            }
+            // Only this process writes in private fields, with what the user put in the form.
+            "fill" => anyhow::bail!("unknown browser action"),
+            "upload" => {
+                let files: Vec<crate::models::Attachment> =
+                    serde_json::from_value(args["files"].take()).unwrap_or_default();
+                let mut list = vec![];
+                for a in &files {
+                    anyhow::ensure!(
+                        a.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'),
+                        "not a file"
+                    );
+                    let path = self
+                        .paths()
+                        .attachment_file(&a.id, &crate::files::clean_name(&a.name));
+                    list.push(json!({ "name": a.name, "mime": a.mime, "path": path }));
+                }
+                args["files"] = json!(list);
+            }
+            _ => {}
+        }
+        let reply = host.run(&agent.id, action, args).await?;
+        self.browser_output(reply)
+    }
+
+    /// The files of an upload and the user's permission to send them to that site.
+    async fn prepare_upload(
+        self: &Arc<Self>,
+        thread_id: &str,
+        agent: &Agent,
+        args: &Value,
+        token: Option<&CancellationToken>,
+    ) -> anyhow::Result<Value> {
+        // Some models send one name instead of a list.
+        let names: Vec<String> = match &args["files"] {
+            Value::String(s) => vec![s.clone()],
+            v => serde_json::from_value(v.clone()).unwrap_or_default(),
+        };
+        let names: Vec<String> = names
+            .into_iter()
+            .map(|n| n.trim().to_string())
+            .filter(|n| !n.is_empty())
+            .collect();
+        anyhow::ensure!(
+            !names.is_empty(),
+            "`files` is required: names of files of the chat, or paths in your workspace"
+        );
+        anyhow::ensure!(names.len() <= 10, "up to 10 files at a time");
+        let mode = &agent.settings.approval_mode;
+        // Like sending an email: what leaves this computer can't be taken back.
+        let verdict = mode.verdict(true, true);
+        anyhow::ensure!(
+            verdict != Verdict::Block,
+            "uploading files is off for this agent: it can only read"
+        );
+        let index = args.get("index").cloned().unwrap_or_default();
+        let ask = json!({ "index": index });
+        let origin = if self.primary {
+            self.browser_here(agent, "where", ask, token).await?
+        } else {
+            self.browser_remote(agent, "where", ask, token).await?
+        }
+        .text;
+        let files = self.files_to_upload(thread_id, agent, &names).await?;
+        if verdict == Verdict::Ask {
+            let list: Vec<String> = files
+                .iter()
+                .map(|a| format!("{} ({})", a.name, crate::files::human_size(a.size)))
+                .collect();
+            let site = site_name(&origin);
+            let ok = self
+                .ask_permission(
+                    "",
+                    agent,
+                    "",
+                    &format!("Upload to {site}:\n{}", list.join("\n")),
+                    token,
+                )
+                .await?;
+            anyhow::ensure!(
+                ok,
+                "The user rejected uploading that to {site}. Don't upload it; adapt or ask what they prefer."
+            );
+        }
+        Ok(json!({ "files": files, "index": index, "origin": origin }))
+    }
+
+    /// Ask the user for what a page wants to know about them and write it there. The agent is told
+    /// which fields were filled in, never with what.
+    async fn browser_credentials(
+        &self,
+        host: &dyn BrowserHost,
+        agent: &Agent,
+        mut args: Value,
+        token: Option<&CancellationToken>,
+    ) -> anyhow::Result<String> {
+        if args["fields"].is_u64() {
+            args["fields"] = json!([args["fields"]]);
+        }
+        let asked = args["fields"].as_array().map_or(0, Vec::len);
+        anyhow::ensure!(
+            (1..=8).contains(&asked),
+            "`fields` is required: the numbers of the fields in the last snapshot (up to 8)"
+        );
+        let form = host.run(&agent.id, "fields", args.clone()).await?.text;
+        let form: FormFields = serde_json::from_str(&form)
+            .map_err(|_| anyhow::anyhow!("those fields can't be filled in from here"))?;
+        let site = site_name(&form.origin).to_string();
+        let shown: Vec<QField> = form
+            .fields
+            .iter()
+            .map(|f| QField {
+                label: f.label.clone(),
+                secret: f.secret,
+            })
+            .collect();
+        let reason: String = arg_str(&args, "reason")
+            .unwrap_or_default()
+            .chars()
+            .take(200)
+            .collect();
+        let values = self
+            .ask_credentials(agent, &site, &reason, &shown, token)
+            .await?
+            .ok_or_else(|| {
+                anyhow::anyhow!("The user chose not to fill that in for {site}. Don't insist: go on without it, or ask how they want to proceed.")
+            })?;
+        args["form"] = json!(form);
+        args["values"] = json!(values);
+        host.run(&agent.id, "fill", args).await?;
+        let labels: Vec<String> = shown.iter().map(|f| format!("“{}”", f.label)).collect();
+        Ok(format!(
+            "The user filled in {} on {site}. You can't see what they wrote and it is hidden from what you read of the pages. Now use the page's own button to go on, and take a snapshot.",
+            labels.join(", ")
+        ))
     }
 
     /// A picture is kept like any file of the chat, so the model, the app and later turns see it.
@@ -183,7 +372,13 @@ impl Core {
         agent: &Agent,
         action: &str,
         args: Value,
+        token: Option<&CancellationToken>,
     ) -> anyhow::Result<ToolOutput> {
+        let wait = if action == "credentials" {
+            REMOTE_WAIT_USER
+        } else {
+            REMOTE_WAIT
+        };
         let id = new_id();
         sqlx::query("INSERT INTO bridge (id, kind, agent_id, thread_id, payload, status, created_at) VALUES (?, 'browser', ?, NULL, ?, 'pending', ?)")
             .bind(&id)
@@ -215,7 +410,11 @@ impl Core {
                 _ => {}
             }
             anyhow::ensure!(
-                started.elapsed() < Duration::from_secs(120),
+                !token.is_some_and(CancellationToken::is_cancelled),
+                "Cancelled."
+            );
+            anyhow::ensure!(
+                started.elapsed() < wait,
                 "The app did not answer. Is OpenCue open?"
             );
         }
@@ -226,17 +425,32 @@ impl Core {
         let v: Value = serde_json::from_str(payload).unwrap_or_default();
         let action = v.get("action").and_then(Value::as_str).unwrap_or_default();
         let args = v.get("args").cloned().unwrap_or_default();
-        let host = self.browser_host.lock().unwrap().clone();
-        match host {
-            Some(h) => match h
-                .run(agent_id, action, args)
-                .await
-                .and_then(|r| self.browser_output(r))
-            {
-                Ok(out) => pack(&out),
-                Err(e) => format!("Error: {e:#}"),
-            },
-            None => "Error: the browser is only available in the desktop app".into(),
+        let out = match self.store.get_agent(agent_id).await {
+            Ok(agent) => {
+                // The other process can't say that the run was stopped, and a form would stay open:
+                // it goes away with the work that asked for it.
+                let token = CancellationToken::new();
+                let working = || self.active_threads.lock().unwrap().contains_key(agent_id);
+                let stopped = async {
+                    if !working() {
+                        return std::future::pending().await;
+                    }
+                    while working() {
+                        tokio::time::sleep(POLL).await;
+                    }
+                    token.cancel();
+                    std::future::pending::<()>().await
+                };
+                tokio::select! {
+                    out = self.browser_here(&agent, action, args, Some(&token)) => out,
+                    _ = stopped => unreachable!("it never ends"),
+                }
+            }
+            Err(e) => Err(e),
+        };
+        match out {
+            Ok(out) => pack(&out),
+            Err(e) => format!("Error: {e:#}"),
         }
     }
 }
@@ -277,6 +491,8 @@ pub fn is_browser_tool(name: &str) -> bool {
             | BROWSER_TABS
             | BROWSER_SCREENSHOT
             | BROWSER_CLOSE
+            | BROWSER_UPLOAD
+            | BROWSER_CREDENTIALS
     )
 }
 

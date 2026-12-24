@@ -218,6 +218,79 @@ impl Core {
         Ok(att)
     }
 
+    /// The files an agent wants to give to a page: shared in this chat (by name or id), or in its
+    /// workspace. The ones from the workspace are copied, so what the user approves is what goes.
+    pub(crate) async fn files_to_upload(
+        &self,
+        thread_id: &str,
+        agent: &Agent,
+        names: &[String],
+    ) -> anyhow::Result<Vec<Attachment>> {
+        let shared = self.store.thread_files(thread_id).await?;
+        let mut out: Vec<Attachment> = vec![];
+        for wanted in names {
+            let plain = clean_name(wanted).to_lowercase();
+            let exact = shared
+                .iter()
+                .find(|(a, _)| a.id == *wanted || a.name == *wanted);
+            // A path is the workspace's; a bare name may be either, the chat's first.
+            let (bytes, name) = match exact {
+                Some((a, _)) => {
+                    out.push(a.clone());
+                    continue;
+                }
+                None => match self.workspace_file(agent, wanted).await {
+                    Ok(found) => found,
+                    Err(e) => match shared.iter().find(|(a, _)| a.name.to_lowercase() == plain) {
+                        Some((a, _)) => {
+                            out.push(a.clone());
+                            continue;
+                        }
+                        None => anyhow::bail!(
+                            "“{wanted}” is not a file of this chat or of your workspace ({e:#}). Files of the chat: {}",
+                            if shared.is_empty() {
+                                "none".into()
+                            } else {
+                                shared
+                                    .iter()
+                                    .take(30)
+                                    .map(|(a, _)| a.name.as_str())
+                                    .collect::<Vec<_>>()
+                                    .join(", ")
+                            }
+                        ),
+                    },
+                },
+            };
+            out.push(self.keep_file(&name, &bytes)?);
+        }
+        Ok(out)
+    }
+
+    /// A file of the agent's workspace: its bytes and its name.
+    async fn workspace_file(&self, agent: &Agent, rel: &str) -> anyhow::Result<(Vec<u8>, String)> {
+        let cfg = self.computer_config().await;
+        let computer = self.computer_for(agent, &cfg);
+        let bytes = if agent.settings.computer == crate::computer::ComputerBackend::Space {
+            let cancel = tokio_util::sync::CancellationToken::new();
+            computer.read(rel, &cancel).await?.into_bytes()
+        } else {
+            let path = computer.resolve(rel)?;
+            anyhow::ensure!(path.is_file(), "{rel} is not a file in your workspace");
+            std::fs::read(&path)?
+        };
+        let name = Path::new(rel.trim())
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_else(|| "file".into());
+        anyhow::ensure!(
+            bytes.len() <= MAX_FILE_BYTES,
+            "{name} is larger than {}",
+            human_size(MAX_FILE_BYTES as u64)
+        );
+        Ok((bytes, clean_name(&name)))
+    }
+
     /// The text of a shared file. What takes work to get out (PDF, Office, notebooks) is kept next
     /// to the file, failures included, so it is worked out once.
     pub(crate) async fn attachment_text(&self, a: &Attachment) -> anyhow::Result<String> {
@@ -420,38 +493,8 @@ impl Core {
         rel: &str,
         caption: &str,
     ) -> anyhow::Result<Attachment> {
-        let cfg = self.computer_config().await;
-        let computer = self.computer_for(agent, &cfg);
-        let bytes = if agent.settings.computer == crate::computer::ComputerBackend::Space {
-            let cancel = tokio_util::sync::CancellationToken::new();
-            computer.read(rel, &cancel).await?.into_bytes()
-        } else {
-            let path = computer.resolve(rel)?;
-            anyhow::ensure!(path.is_file(), "{rel} is not a file in your workspace");
-            std::fs::read(&path)?
-        };
-        let name = Path::new(rel.trim())
-            .file_name()
-            .map(|n| n.to_string_lossy().to_string())
-            .unwrap_or_else(|| "file".into());
-        anyhow::ensure!(
-            bytes.len() <= MAX_FILE_BYTES,
-            "{name} is larger than {}",
-            human_size(MAX_FILE_BYTES as u64)
-        );
-        let name = clean_name(&name);
-        let att = Attachment {
-            id: new_id(),
-            mime: mime_for(&name).to_string(),
-            size: bytes.len() as u64,
-            name,
-            artifact: None,
-        };
-        let path = self.paths().attachment_file(&att.id, &att.name);
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        std::fs::write(&path, &bytes)?;
+        let (bytes, name) = self.workspace_file(agent, rel).await?;
+        let att = self.keep_file(&name, &bytes)?;
         let mut m = crate::runtime::new_message(
             thread_id,
             Role::Assistant,

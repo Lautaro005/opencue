@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, CircleHelp, Send, ShieldAlert, X } from "lucide-react";
 import { api } from "../lib/api";
+import { plainText } from "../lib/format";
 import { useStore } from "../lib/store";
 import type { Agent, ApprovalRequest, Question } from "../lib/types";
 import { AvatarView } from "./AvatarView";
@@ -153,9 +154,11 @@ function AskPanel({ ask, strip, agents, count }: { ask: Ask; strip: number; agen
   const [text, setText] = useState("");
   const agent = agents[ask.kind === "approval" ? ask.a.agent_id : ask.q.agent_id];
   const permission = ask.kind === "approval" || ask.q.kind === "permission";
+  // A form with private fields is only filled in in the chat.
+  const form = ask.kind === "question" && ask.q.kind === "credentials";
   const id = ask.kind === "approval" ? ask.a.id : ask.q.id;
-  const body = ask.kind === "approval" ? ask.a.reason : ask.q.kind === "permission" ? ask.q.body : ask.q.title || ask.q.body;
-  const sub = ask.kind === "question" && ask.q.kind !== "permission" && ask.q.title ? ask.q.body : "";
+  const body = ask.kind === "approval" ? ask.a.reason : ask.q.kind === "permission" ? ask.q.body : form ? t("ask.credentialsTitle", { site: ask.q.site }) : plainText(ask.q.title || ask.q.body);
+  const sub = ask.kind === "question" && ask.q.kind !== "permission" && ask.q.title ? plainText(ask.q.body) : "";
   const options = ask.kind === "question" && ask.q.kind !== "permission" ? ask.q.options.slice(0, 3) : [];
   const answer = (a: string) => void api.answerQuestion(id, a);
   const decide = (yes: boolean) => (ask.kind === "approval" ? void api.resolveApproval(id, yes) : answer(yes ? "approved" : "rejected"));
@@ -179,6 +182,10 @@ function AskPanel({ ask, strip, agents, count }: { ask: Ask; strip: number; agen
               <X size={14} /> {t("ask.reject")}
             </button>
           </div>
+        ) : form ? (
+          <button onClick={() => void api.openChat(ask.q.thread_id)} className="mt-3 rounded-full bg-white px-4 py-1.5 text-note font-semibold text-black hover:bg-white/90">
+            {t("ask.openChat")}
+          </button>
         ) : (
           <div className="mt-3 space-y-1.5">
             {options.map((o) => (

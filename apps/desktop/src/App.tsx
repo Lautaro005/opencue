@@ -48,6 +48,7 @@ export default function App() {
     void onTrayAction((action) => {
       const st = useStore.getState();
       if (action === "settings") st.openSettings();
+      if (action.startsWith("chat:")) st.select(action.slice(5));
       if (action === "check-updates") {
         st.openSettings("about");
         useStore.setState((s) => ({ updateCheckNonce: s.updateCheckNonce + 1 }));
