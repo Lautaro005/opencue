@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AudioLines, Box, Brain, ChevronLeft, ChevronRight, Cpu, FileText, FolderOpen, Ghost, Mail, Monitor, Paperclip, Plus, Shield, Sparkles, Trash2, X } from "lucide-react";
+import { PLAN_STEPS, STEPS, StepsInput, stepSetting } from "../StepsInput";
 import { useStore } from "../../lib/store";
 import { BrainFolder, brainSlug } from "./BrainFolder";
 import { api, pickFolder } from "../../lib/api";
@@ -290,6 +291,7 @@ function ModelSection({ agent }: { agent: Agent }) {
       {info && info.api !== "cli" && provider && (agent.model || provider.default_model) && (
         <ContextField key={agent.id} agent={agent} providerId={provider.id} model={agent.model || provider.default_model || ""} />
       )}
+      {info && info.api !== "cli" && <StepsField agent={agent} />}
     </Page>
   );
 }
@@ -363,6 +365,30 @@ function ContextField({ agent, providerId, model }: { agent: Agent; providerId: 
         )}
       </div>
       <p className="mt-1.5 text-micro text-faint">{found?.source === "cloud" ? "" : tooMuch ? t("profile.context.tooMuch") : t("profile.context.hint")}</p>
+    </div>
+  );
+}
+
+/** How long the agent may go on by itself, when it should differ from the other agents. */
+function StepsField({ agent }: { agent: Agent }) {
+  const { t } = useTranslation();
+  const showToast = useStore((s) => s.showToast);
+  const settings = useStore((s) => s.settings);
+  const save = (s: Partial<AgentSettings>) => void api.updateAgent(agent.id, { settings: { ...agent.settings, ...s } }).catch((e) => showToast(String(e)));
+  return (
+    <div className="mt-3 rounded-xl border-[1.5px] border-edge px-3 py-2.5">
+      <p className="text-ui font-medium">{t("steps.title")}</p>
+      <p className="text-micro text-muted">{t("steps.agentHint")}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <label htmlFor="agent-steps" className="flex items-center gap-2 text-note">
+          <StepsInput id="agent-steps" label={t("steps.perMessage")} value={agent.settings.max_steps ?? null} usual={stepSetting(settings.max_steps, STEPS)} onSave={(n) => save({ max_steps: n })} />
+          <span className="w-24 shrink-0">{t("steps.perMessage")}</span>
+        </label>
+        <label htmlFor="agent-plan-steps" className="flex items-center gap-2 text-note">
+          <StepsInput id="agent-plan-steps" label={t("steps.perPlan")} value={agent.settings.max_plan_steps ?? null} usual={stepSetting(settings.max_plan_steps, PLAN_STEPS)} onSave={(n) => save({ max_plan_steps: n })} />
+          <span className="w-24 shrink-0">{t("steps.perPlan")}</span>
+        </label>
+      </div>
     </div>
   );
 }

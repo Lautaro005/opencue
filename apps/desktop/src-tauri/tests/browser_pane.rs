@@ -53,6 +53,25 @@ mod check {
     const FRAME: &str = "<!doctype html><title>Frame</title><p>Cell from another site</p>\
         <button onclick=\"this.textContent='Cell ran'\">Run cell</button>";
 
+    /// A site to sign in to and hand files in: a file field, a button that opens a hidden one, one
+    /// that only makes it when clicked, and an area to drop files on. Once signed in it shows what
+    /// it knows of the user everywhere a page can.
+    const FORM: &str = "<!doctype html><title>Campus</title>\
+        <form id=f><label>Email <input name=email type=email></label>\
+        <label>Password <input name=pass type=password></label><button>Sign in</button></form>\
+        <p id=hi></p><p id=got>no files</p>\
+        <button onclick='hid.click()'>Attach work</button><input id=hid type=file style='display:none' multiple>\
+        <button onclick=\"const i=document.createElement('input');i.type='file';i.onchange=()=>show(i.files);setTimeout(()=>i.click(),200)\">Add from device</button>\
+        <div id=drop tabindex=0 role=button style='width:200px;height:60px;background:#eee'>Drop here</div>\
+        <script>\
+        const show=async(l)=>{const t=[];for(const x of l)t.push(x.name+'='+(await x.text()).length+' '+(await x.text()).slice(-4)+' '+x.type);got.textContent='got '+t.join(', ')};\
+        hid.onchange=()=>show(hid.files);\
+        drop.ondragover=(e)=>e.preventDefault();drop.ondrop=(e)=>{e.preventDefault();show(e.dataTransfer.files)};\
+        f.onsubmit=(e)=>{e.preventDefault();const m=f.email.value,p=f.pass.value;hi.textContent='Welcome '+m+', key '+p;\
+        document.title='Mail of '+m;history.replaceState(0,'','?u='+encodeURIComponent(m));f.pass.type='text';\
+        const i=document.createElement('input');i.setAttribute('aria-label','Echo');i.value=p;document.body.append(i)}\
+        </script>";
+
     /// A web server with these pages, on any free port.
     fn serve() -> u16 {
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -64,7 +83,9 @@ mod check {
                     let mut buf = [0u8; 8192];
                     let n = s.read(&mut buf).unwrap_or(0);
                     let req = String::from_utf8_lossy(&buf[..n]).to_string();
-                    let body = match req.split_whitespace().nth(1).unwrap_or("/") {
+                    let path = req.split_whitespace().nth(1).unwrap_or("/");
+                    let body = match path {
+                        p if p.starts_with("/form") => FORM.to_string(),
                         "/ui" => UI.to_string(),
                         "/frame" => FRAME.to_string(),
                         "/other" => "<title>Other</title><p>Another tab</p>".to_string(),
@@ -182,6 +203,106 @@ mod check {
             .expect("the tab's page")
     }
 
+    async fn files_and_private_fields(b: &TauriBrowser, port: u16) {
+        let shot = tool(
+            b,
+            "open",
+            json!({ "url": format!("http://127.0.0.1:{port}/form") }),
+        )
+        .await;
+        let origin = tool(b, "where", json!({})).await;
+        assert_eq!(origin, format!("http://127.0.0.1:{port}"));
+
+        // Files: straight to the hidden field, through the page's buttons, and dropped.
+        let dir = tempfile::tempdir().unwrap();
+        let big = "x".repeat(2_000_000) + "tail";
+        let mut files = vec![];
+        for (name, text) in [("one.txt", "hello"), ("two.txt", big.as_str())] {
+            let path = dir.path().join(name);
+            std::fs::write(&path, text).unwrap();
+            files.push(json!({ "name": name, "mime": "text/plain", "path": path }));
+        }
+        let hidden = number_of(&shot, "(out of sight)");
+        for (index, count) in [
+            (json!(null), 2),
+            (json!(hidden), 1),
+            (json!(number_of(&shot, "Attach work")), 2),
+            (json!(number_of(&shot, "Add from device")), 1),
+            (json!(number_of(&shot, "Drop here")), 2),
+        ] {
+            let args = json!({ "index": index, "origin": origin, "files": files[..count] });
+            tool(b, "upload", args).await;
+            pause(300).await;
+            let read = tool(b, "read", json!({})).await;
+            assert!(read.contains("got one.txt=5 ello text/plain"), "{read}");
+            assert_eq!(read.contains("two.txt=2000004 tail"), count == 2, "{read}");
+            tool(b, "snapshot", json!({})).await;
+        }
+        // Not to another site than the one the user agreed to.
+        let elsewhere = json!({ "origin": "https://other.example", "files": files });
+        assert!(b.run("a1", "upload", elsewhere).await.is_err());
+
+        // Private fields: the page names them; the agent can't write in the password.
+        let shot = tool(b, "snapshot", json!({})).await;
+        let (mail, pass) = (
+            number_of(&shot, "\"Email\""),
+            number_of(&shot, "\"Password\""),
+        );
+        let sneaky = json!({ "index": pass, "text": "guess" });
+        assert!(b.run("a1", "type", sneaky).await.is_err());
+        let form: Value =
+            serde_json::from_str(&tool(b, "fields", json!({ "fields": [mail, pass] })).await)
+                .unwrap();
+        assert_eq!(form["origin"], origin.as_str());
+        assert_eq!(form["fields"][0]["label"], "Email");
+        assert_eq!(form["fields"][0]["secret"], false);
+        assert_eq!(form["fields"][1]["secret"], true);
+        let values = json!(["ada@example.com", "Hunter2 zebra"]);
+        let mut wrong = form.clone();
+        wrong["origin"] = json!("https://other.example");
+        assert!(b
+            .run("a1", "fill", json!({ "form": wrong, "values": values }))
+            .await
+            .is_err());
+        tool(b, "fill", json!({ "form": form, "values": values })).await;
+
+        // The page got them and shows them all over; the agent reads none of it.
+        let clean = |text: &str| {
+            let low = text.to_lowercase();
+            for v in ["ada@", "ada%40", "hunter2", "zebra"] {
+                assert!(!low.contains(v), "{v} in:\n{text}");
+            }
+        };
+        let shot = tool(b, "snapshot", json!({})).await;
+        assert!(shot.contains("private, filled in"), "{shot}");
+        clean(&shot);
+        clean(&tool(b, "click", json!({ "index": number_of(&shot, "Sign in") })).await);
+        pause(500).await;
+        for (action, args) in [
+            ("snapshot", json!({})),
+            ("read", json!({})),
+            ("tabs", json!({})),
+        ] {
+            let text = tool(b, action, args).await;
+            clean(&text);
+            if action == "read" {
+                assert!(text.contains("Welcome •••, key •••"), "{text}");
+            }
+        }
+        // Nor can it find out by guessing.
+        for guess in ["ada@example.com", "Hunter2 zebra"] {
+            let find = b.run("a1", "read", json!({ "find": guess })).await;
+            assert!(find.is_err());
+        }
+        let pic = b.run("a1", "screenshot", json!({})).await.unwrap();
+        clean(&pic.text);
+        if let Ok(to) = std::env::var("OPENCUE_SHOT") {
+            std::fs::write(format!("{to}.form"), &pic.image.unwrap().1).unwrap();
+        }
+        // The pane itself stays as it was for the user.
+        assert_eq!(b.state("a1").await.1, "Mail of ada@example.com");
+    }
+
     async fn steps(ui: tauri::WebviewWindow, b: std::sync::Arc<TauriBrowser>, port: u16) {
         pause(1500).await;
         let (x, y, w, h) = BOX;
@@ -260,6 +381,9 @@ mod check {
         b.place("main", "a1", x, y, w, h);
         pause(400).await;
         in_its_box(&ui, &view(&ui, 1), "back to the first").await;
+
+        files_and_private_fields(&b, port).await;
+        b.place("main", "a1", x, y, w, h);
 
         #[cfg(target_os = "macos")]
         {

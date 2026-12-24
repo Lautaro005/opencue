@@ -1036,7 +1036,8 @@ async fn a_message_sent_while_the_agent_works_is_queued_and_read_at_the_next_ste
         .iter()
         .position(|m| m.content == "and make it short")
         .expect("the queued message is in the chat");
-    assert_eq!(msgs[at].status, "done");
+    // Read in the middle of the run: the app shows it as part of it.
+    assert_eq!(msgs[at].status, "joined");
     assert!(msgs[at + 1..]
         .iter()
         .any(|m| m.role == Role::Assistant && m.content.contains("green tea")));

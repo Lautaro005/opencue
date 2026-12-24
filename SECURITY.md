@@ -8,7 +8,7 @@ and handled privately.
 
 | Version | Supported |
 |---|---|
-| Latest release (`0.6.x`, currently `0.6.2`) | ✅ |
+| Latest release (`0.7.x`, currently `0.7.0`) | ✅ |
 | `0.2.x` | ⚠️ critical fixes only — 0.3 updates itself, please update |
 | Older | ❌ — please update first |
 
@@ -49,6 +49,8 @@ In scope:
   workspace because of how OpenCue mounts, names or talks to it; file tools escaping an agent's workspace folder
 - **Artifact and dashboard escapes** — a page an agent wrote reaching the app, its commands, other artifacts or the network, or an artifact/dashboard source that executes outside its sandbox
 - **Browser and messenger abuse** — a web page or a WhatsApp message making an agent act without the approval the mode requires, a page reaching OpenCue's commands or the host's network, or the WhatsApp session leaking
+- **Sign-in forms and uploads** — what the user writes in a sign-in card reaching the agent, the database, a log, another
+  process or another site than the one the card names; or an agent uploading a file without the approval its mode requires
 - **Secret exposure** — API keys, email passwords, the SPACE token or an app's OAuth tokens leaking from `secrets.json` or `oauth/` (both `0600`), logs, the UI, the agent's context or network traffic; SPACE session tokens sent to a host
   other than the configured server
 - **Webhooks and the desktop view** — the automation server or a Docker desktop port reachable from other machines, or
@@ -130,6 +132,15 @@ Out of scope:
   Browser switch; they open only `http`/`https` pages (never `localhost`, private networks, `file:` or `javascript:`),
   ask before a site the agent has not used yet in "Ask first" mode, refuse to type into password fields and treat page
   text as data. "Clear browsing data" wipes the session.
+- **Sign-in cards**: when a page needs a password, a code or your details, the agent asks for them by field number and the
+  app shows you a card; the site and the field names come from the page, not from the agent. What you write goes from the
+  app's memory to that page, only while it is still on the same site, and is never written to disk by OpenCue. While the
+  app stays open those values are replaced by `•••` in what the agent gets from its pages (text, addresses, titles, errors) and
+  painted over in its screenshots. Limits: this covers the browser tools only; a page that shows a value split up or
+  transformed, drawn as an image, or values under three characters are not recognised; and the site itself receives them, as
+  with any sign-in.
+- **Uploads**: the files an agent gives a site are the ones of its chat or its workspace, and sending them asks first with
+  the site and the names in every mode but "Allow all" ("Nothing runs" refuses them).
 - **Artifacts and the dashboard**: pages an agent writes (HTML artifacts, the dashboard) are served from OpenCue's own
   `opencue-view` scheme into frames with `sandbox` (no access to the app's origin, commands or storage) and their own
   Content-Security-Policy: scripts and styles are allowed but `connect-src` is `none`, images and fonts are limited to

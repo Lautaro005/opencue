@@ -2,6 +2,7 @@
 // developed and previewed. Data lives in memory only.
 
 import dashboardHtml from "../../../../crates/opencue-core/src/dashboard_default.html?raw";
+import { plainText } from "./format";
 import type { Agent, Artifact, ArtifactKind, Attachment, Automation, CoreEvent, EmailAccount, Group, McpServerConfig, Message, ProviderConfig, ProviderInfo } from "./types";
 
 const listeners = new Set<(ev: CoreEvent) => void>();
@@ -163,7 +164,7 @@ function threads() {
   const rows = [
     ...agents.map((a) => ({ kind: "agent" as const, id: a.id, name: a.name, avatars: [a.avatar] })),
     ...groups.map((g) => ({ kind: "group" as const, id: g.id, name: g.name, avatars: g.members.map((m) => agents.find((a) => a.id === m.agent_id)!.avatar).filter(Boolean) })),
-  ].map((r) => ({ ...r, last_message: last(r.id)?.content.slice(0, 120) ?? null, last_at: last(r.id)?.created_at ?? null, busy: busy.has(r.id) }));
+  ].map((r) => ({ ...r, last_message: plainText(last(r.id)?.content ?? "").slice(0, 120) || null, last_at: last(r.id)?.created_at ?? null, busy: busy.has(r.id) }));
   return rows.sort((a, b) => (b.last_at ?? "").localeCompare(a.last_at ?? ""));
 }
 
@@ -184,6 +185,14 @@ async function simulateReply(threadId: string, text: string) {
         body: permission ? "Run COMPOSIO_SEARCH_TOOLS on Trello to find the cards in the brain column of cue-agents." : "There are two boards with a brain column.",
         options: permission ? [] : [{ title: "cue-agents", description: "The team board, where the brain column is used the most." }, { title: "personal", description: "Your own board, with fewer cards." }],
       },
+    });
+    return;
+  }
+  // Preview-only: the form an agent shows when a page asks to sign in.
+  if (/^\/signin\b/.test(text)) {
+    emit({
+      type: "question_requested",
+      question: { id: id(), thread_id: threadId, agent_id: threadId, kind: "credentials", title: "", body: "Entrar al campus para subir el **trabajo práctico**.", options: [], site: text.includes("http") ? "http://campus.example.edu" : "campus.example.edu", fields: [{ label: "Usuario o email", secret: false }, { label: "Contraseña", secret: true }] },
     });
     return;
   }
@@ -224,6 +233,8 @@ async function simulateReply(threadId: string, text: string) {
   }
   const g = groups.find((x) => x.id === threadId);
   if (g && /^\/plan\b/.test(text)) return simulatePlan(g, text);
+  // Preview-only: "/work" thinks and uses tools before answering; "/auto" makes a plan on its own.
+  if (!g && /^\/(work|auto|plan)\b/.test(text)) return simulateWork(threadId, text);
   const agentId = g ? g.members[0].agent_id : threadId;
   busy.add(threadId);
   emit({ type: "threads_changed" });
@@ -245,9 +256,69 @@ async function simulateReply(threadId: string, text: string) {
   emit({ type: "threads_changed" });
 }
 
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** What the user wrote while a preview run goes on is read at its next step, and answered. */
+function readQueued(threadId: string, agentId: string) {
+  for (const m of messages.filter((x) => x.thread_id === threadId && x.status === "queued")) {
+    m.status = "joined";
+    m.created_at = new Date().toISOString();
+    emit({ type: "message", message: { ...m } });
+    const r = msg(threadId, "assistant", "Anotado, lo sumo y **sigo** con el plan.", 0, agentId);
+    messages.push(r);
+    emit({ type: "message", message: { ...r } });
+  }
+}
+
+/** Preview of one agent that reasons, uses tools and, with /plan or /auto, works through a plan. */
+async function simulateWork(threadId: string, text: string) {
+  const plan = /^\/(plan|auto)\b/.test(text);
+  const stream = async (parts: string[], extra: Partial<Message> = {}) => {
+    const m = msg(threadId, "assistant", "", 0, threadId, { status: "streaming" });
+    messages.push(m);
+    emit({ type: "message", message: { ...m } });
+    for (const part of parts) {
+      await wait(160);
+      m.content += part;
+      emit({ type: "delta", thread_id: threadId, message_id: m.id, agent_id: threadId, text: part });
+    }
+    Object.assign(m, { status: "done" }, extra);
+    emit({ type: "message", message: { ...m } });
+  };
+  const use = async (say: string[], name: string, args: Record<string, unknown>, result: string, status = "done") => {
+    const call = { id: id(), name, arguments: args };
+    await stream(say, { tool_calls: [call] });
+    const r = msg(threadId, "tool", "", 0, threadId, { tool_call_id: call.id, tool_name: name, status: "running" });
+    messages.push(r);
+    emit({ type: "message", message: { ...r } });
+    await wait(500);
+    Object.assign(r, { status, content: result });
+    emit({ type: "message", message: { ...r } });
+    readQueued(threadId, threadId);
+  };
+  const steps = ["Leer el PDF adjunto", "Buscar las fechas en la web", "Escribir el resumen"].map((step) => ({ step, status: "pending" }));
+  const tick = (say: string[], i: number) => {
+    steps.forEach((s, j) => (s.status = j < i ? "done" : j === i ? "doing" : "pending"));
+    return use(say, "update_plan", { steps: steps.map((s) => ({ ...s })) }, "Plan saved.");
+  };
+  busy.add(threadId);
+  emit({ type: "threads_changed" });
+  emit({ type: "busy", thread_id: threadId, agent_id: threadId, busy: true });
+  await use(["<think>Primero miro ", "el archivo que mandó ", "y después decido.</think>", "Voy a leer el **adjunto**."], "read_attachment", { file: "programa.pdf" }, "12 páginas");
+  if (plan) await tick(["<think>Son varios pasos: ", "armo un plan.</think>", "Armo el plan y arranco."], 0);
+  await use(["Busco las fechas."], "web_search", { query: "calendario académico 2027" }, "5 results");
+  if (plan) await tick([], 1);
+  await use(["<think>La primera fuente ", "no carga.</think>"], "web_fetch", { url: "https://example.com/calendario" }, "404", "error");
+  if (plan) await tick([], 2);
+  if (plan) await tick(["Escribo el resumen."], 3);
+  await stream(["<think>Ya tengo todo.</think>", "Listo. ", "El programa tiene **12 páginas** ", "y las clases empiezan el *8 de marzo*."]);
+  busy.delete(threadId);
+  emit({ type: "busy", thread_id: threadId, agent_id: threadId, busy: false });
+  emit({ type: "threads_changed" });
+}
+
 /** Preview of a /plan run in a group: the lead plans, hands the steps out and ticks them. */
 async function simulatePlan(g: Group, text: string) {
-  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const lead = g.members.find((m) => m.is_owner)?.agent_id ?? g.members[0].agent_id;
   const mates = g.members.map((m) => m.agent_id).filter((x) => x !== lead);
   const nameOf = (a: string) => agents.find((x) => x.id === a)!.name;
@@ -296,6 +367,7 @@ async function simulatePlan(g: Group, text: string) {
     }
     plan[i].status = "done";
     update();
+    readQueued(g.id, lead);
   }
   await wait(500);
   say(lead, "Listo. Comparé las opciones, elegí la mejor para tu caso y dejé el resumen arriba. Si querés, lo paso a un documento.");
@@ -462,8 +534,10 @@ const handlers: Record<string, (a: Args) => unknown> = {
       blobs[aid] = { name: f.name, mime, url: `data:${mime};base64,${f.data}` };
       return { id: aid, name: f.name, mime, size: Math.round((f.data.length * 3) / 4) };
     });
+    if (busy.has(threadId)) m.status = "queued";
     messages.push(m);
-    emit({ type: "message", message: m });
+    emit({ type: "message", message: { ...m } });
+    if (m.status === "queued") return m;
     void simulateReply(threadId, text);
     return m;
   },
@@ -544,6 +618,11 @@ const handlers: Record<string, (a: Args) => unknown> = {
   resolve_approval: () => true,
   answer_question: ({ questionId, answer }) => {
     emit({ type: "question_resolved", question_id: questionId, answer });
+    return true;
+  },
+  // The values are dropped here, as the real app does once the page has them.
+  submit_credentials: ({ questionId }) => {
+    emit({ type: "question_resolved", question_id: questionId, answer: "approved" });
     return true;
   },
   pending_questions: () => [],

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Bot, Eraser, LayoutTemplate, MessageSquarePlus, PanelLeftClose, PanelLeftOpen, Pencil, Pin, PinOff, Plus, RotateCcw, Search, Settings, Sparkles, SquareTerminal, Trash2, Users } from "lucide-react";
 import { useStore } from "../lib/store";
-import { cx, shortTime, splitThink } from "../lib/format";
+import { cx, shortTime, plainText } from "../lib/format";
 import { api } from "../lib/api";
 import { confirmDialog } from "../lib/confirm";
 import { AvatarView, GroupAvatar, UserAvatar } from "./AvatarView";
@@ -308,7 +308,7 @@ export function Sidebar() {
                               )}
                             </span>
                           ) : (
-                            (th.last_message ? splitThink(th.last_message).text || " " : " ")
+                            plainText(th.last_message ?? "") || " "
                           )}
                         </span>
                       </span>

@@ -551,7 +551,7 @@ button {
 
 /* A message the search jumped to. */
 @keyframes flash-bg { from { background: color-mix(in srgb, var(--brand) 30%, transparent); } to { background: transparent; } }
-[data-mid].flash + * { animation: flash-bg 1.8s ease-out; border-radius: 12px; }
+.flash { animation: flash-bg 1.8s ease-out; border-radius: 12px; }
 
 @keyframes bar-slide {
   0% { transform: translateX(-100%); }

@@ -8,6 +8,7 @@ import { IconButton, useClickOutside } from "../ui";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
 import { DmView } from "./DmView";
+import { DropZone } from "./DropZone";
 import { Dashboard } from "../dashboard/Dashboard";
 
 const NO_WORKERS: string[] = [];
@@ -62,7 +63,7 @@ export function ChatView() {
   const subtitle = busy && workerNames.length ? t("chat.working", { name: workerNames.join(", ") }) : group ? members!.map((m) => m.name).join(", ") : agent?.model ?? "";
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-bg">
+    <DropZone name={name}>
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4" data-tauri-drag-region>
         <button onClick={() => setPanel(panel ? null : group ? "group" : "profile")} className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 pr-2 pl-1 hover:bg-hover">
           {group ? <GroupAvatar avatars={thread?.avatars ?? []} size={30} /> : <AvatarView avatar={agent!.avatar} name={name} size={30} />}
@@ -114,7 +115,7 @@ export function ChatView() {
         </span>
       </div>
       <Composer threadId={selected} name={name} members={members} mentionable={others} busy={busy} onSend={(text, files) => void send(selected, text, files)} onStop={() => void api.stopThread(selected)} />
-    </main>
+    </DropZone>
   );
 }
 

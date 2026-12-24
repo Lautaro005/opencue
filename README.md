@@ -74,7 +74,7 @@ creates your first agent. Replay it any time from **Settings → General**.
   </tr>
   <tr>
     <td valign="top"><b>🎙️ Talk &amp; chat</b><br>ElevenLabs voice and calls, and WhatsApp: link a number with a QR and an agent answers its chats.</td>
-    <td valign="top"><b>🌐 Browse</b><br>Free web search (DuckDuckGo, Wikipedia, optional SearXNG), page → Markdown, and a built-in browser pane agents read, click, type, scroll and take pictures in while you watch their cursor.</td>
+    <td valign="top"><b>🌐 Browse</b><br>Free web search (DuckDuckGo, Wikipedia, optional SearXNG), page → Markdown, and a built-in browser pane agents read, click, type, scroll, upload files and take pictures in while you watch their cursor. Passwords go in a form they never see.</td>
   </tr>
   <tr>
     <td valign="top"><b>🧱 Make things (Artifacts)</b><br>Agents hand you web pages, diagrams, code, and real <code>.xlsx</code>, <code>.docx</code>, <code>.pptx</code> and <code>.pdf</code> files in a side panel, with versions. Each one is kept in the agent's Files.</td>
@@ -240,6 +240,8 @@ Changes to `site/` deploy the website.
 - [x] **0.6.2**: a better browser for agents (scroll, keys, tabs, pictures, notebooks and frames, with their cursor in
   sight), any shared file read by every agent, the Llama app for Mac as a provider, and local models kept within their
   real context.
+- [x] **0.7.0**: files dropped on the chat, step limits you choose, messages that join a running plan, uploads to sites,
+  and a sign-in form the agent never sees.
 - [ ] Still open: notarized macOS and code-signed Windows installers (need an Apple Developer ID and a Windows certificate).
 
 ## Use cases

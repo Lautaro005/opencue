@@ -31,6 +31,7 @@ pub mod models;
 pub mod office;
 pub mod paths;
 pub mod personaplex;
+pub mod plain;
 pub mod providers;
 pub mod reader;
 pub mod secrets;
@@ -57,7 +58,7 @@ use tokio::sync::{broadcast, oneshot};
 use tokio_util::sync::CancellationToken;
 
 pub use events::CoreEvent;
-pub use runtime::MAX_TOOL_STEPS;
+pub use runtime::{MAX_TOOL_STEPS, PLAN_TOOL_STEPS};
 
 use crate::mcp::McpManager;
 use crate::models::*;
@@ -89,6 +90,9 @@ pub struct Core {
     /// Agents (with their model) already warned about a context size that was assumed.
     pub(crate) assumed_told: Mutex<std::collections::HashSet<String>>,
     pub(crate) browser_allowed: Mutex<std::collections::HashSet<String>>,
+    /// What the user wrote in a sign-in card, by question, until the page has it. It only ever
+    /// lives here: not in the database, the messages or the logs.
+    pub(crate) credentials: Mutex<std::collections::HashMap<String, Vec<String>>>,
     /// Docker computers are shared by every agent (mirrors the setting, for sync callers).
     shared_vm: std::sync::atomic::AtomicBool,
     idle_started: std::sync::atomic::AtomicBool,
@@ -162,6 +166,7 @@ impl Core {
             blind_models: Mutex::new(Default::default()),
             assumed_told: Mutex::new(Default::default()),
             browser_allowed: Mutex::new(Default::default()),
+            credentials: Mutex::new(Default::default()),
             shared_vm: std::sync::atomic::AtomicBool::new(false),
             idle_started: std::sync::atomic::AtomicBool::new(false),
             computer_used: Mutex::new(HashMap::new()),

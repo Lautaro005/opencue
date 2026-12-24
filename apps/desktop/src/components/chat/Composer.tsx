@@ -5,6 +5,7 @@ import type { Agent, CliSkill, SkillSummary } from "../../lib/types";
 import { api } from "../../lib/api";
 import { cx, formatBytes } from "../../lib/format";
 import { AvatarView } from "../AvatarView";
+import { ADD_FILES } from "./DropZone";
 import { IconButton, useClickOutside } from "../ui";
 import { useStore } from "../../lib/store";
 import { systemSkills, SkillIcon } from "../../lib/skills";
@@ -43,7 +44,6 @@ export function Composer({
   useClickOutside(plusRef, () => { setPlus(false); setSub(null); }, plus);
   const [voice, setVoice] = useState<"idle" | "recording" | "transcribing">("idle");
   const [files, setFiles] = useState<File[]>([]);
-  const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => cancelRecording(), [threadId]);
@@ -59,6 +59,15 @@ export function Composer({
     setFiles((cur) => [...cur, ...picked.filter((f) => f.size <= 25 * 1024 * 1024)].slice(0, 10));
     ref.current?.focus();
   };
+
+  // Files dropped anywhere on the chat (DropZone) land here.
+  const add = useRef(addFiles);
+  add.current = addFiles;
+  useEffect(() => {
+    const onFiles = (e: Event) => add.current((e as CustomEvent<File[]>).detail);
+    window.addEventListener(ADD_FILES, onFiles);
+    return () => window.removeEventListener(ADD_FILES, onFiles);
+  }, []);
 
   const toggleVoice = async () => {
     const toast = useStore.getState().showToast;
@@ -190,21 +199,7 @@ export function Composer({
   };
 
   return (
-    <div
-      className="mx-auto w-full max-w-[860px] px-4 pb-4"
-      onDragOver={(e) => {
-        if (e.dataTransfer.types.includes("Files")) {
-          e.preventDefault();
-          setDragging(true);
-        }
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragging(false);
-        addFiles(e.dataTransfer.files);
-      }}
-    >
+    <div className="mx-auto w-full max-w-[860px] px-4 pb-4">
       <input ref={fileInput} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
       <div className="relative">
         {slashOpen && (
@@ -267,7 +262,6 @@ export function Composer({
           className={cx(
             "composer-box relative rounded-[24px] border-[1.5px] border-edge p-1.5",
             reply && "-mt-2",
-            dragging && "ring-4 ring-brand",
           )}
         >
           {files.length > 0 && (

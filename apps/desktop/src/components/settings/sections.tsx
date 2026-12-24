@@ -9,6 +9,7 @@ import { compact, cx } from "../../lib/format";
 import { LANGUAGES, setLanguage } from "../../i18n";
 import { getTheme, setTheme, type Theme } from "../../lib/theme";
 import { Button, IconButton, Input, Select, Textarea, Toggle } from "../ui";
+import { PLAN_STEPS, STEPS, StepsInput } from "../StepsInput";
 import { Card, CardRow, PageTitle } from "./SettingsModal";
 
 /** Who edits the dashboard (the page on the home screen) and how to ask for changes. */
@@ -146,6 +147,12 @@ export function GeneralSection() {
         </CardRow>
         <CardRow label={t("settings.general.autoOpenArtifact")} hint={t("settings.general.autoOpenArtifactHint")}>
           <Toggle checked={settings.artifact_auto_open === "true"} onChange={(v) => void setSetting("artifact_auto_open", String(v))} />
+        </CardRow>
+        <CardRow label={t("steps.title")} hint={t("steps.hint")}>
+          <StepsInput id="max-steps" label={t("steps.title")} value={Number(settings.max_steps) || null} usual={STEPS} onSave={(n) => void setSetting("max_steps", n ? String(n) : "")} />
+        </CardRow>
+        <CardRow label={t("steps.plan")} hint={t("steps.planHint")}>
+          <StepsInput id="max-plan-steps" label={t("steps.plan")} value={Number(settings.max_plan_steps) || null} usual={PLAN_STEPS} onSave={(n) => void setSetting("max_plan_steps", n ? String(n) : "")} />
         </CardRow>
       </Card>
       <DashboardCard />

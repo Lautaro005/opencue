@@ -525,12 +525,20 @@ impl Store {
     }
 
     /// A queued message was read: it joins the conversation now, at the end.
-    pub async fn deliver_message(&self, id: &str, created_at: &str) -> anyhow::Result<()> {
-        sqlx::query("UPDATE messages SET status = 'done', created_at = ? WHERE id = ? AND status = 'queued'")
-            .bind(created_at)
-            .bind(id)
-            .execute(&self.db)
-            .await?;
+    pub async fn deliver_message(
+        &self,
+        id: &str,
+        created_at: &str,
+        status: &str,
+    ) -> anyhow::Result<()> {
+        sqlx::query(
+            "UPDATE messages SET status = ?, created_at = ? WHERE id = ? AND status = 'queued'",
+        )
+        .bind(status)
+        .bind(created_at)
+        .bind(id)
+        .execute(&self.db)
+        .await?;
         Ok(())
     }
 
@@ -684,27 +692,20 @@ impl Store {
         &self,
         thread_id: &str,
     ) -> anyhow::Result<(Option<String>, Option<String>)> {
-        let row = sqlx::query(
+        // A few, because the last one may hold nothing but reasoning.
+        let rows = sqlx::query(
             "SELECT content, created_at FROM messages WHERE thread_id = ? AND role IN ('user','assistant','event') AND content != ''
-             ORDER BY created_at DESC, rowid DESC LIMIT 1",
+             ORDER BY created_at DESC, rowid DESC LIMIT 8",
         )
         .bind(thread_id)
-        .fetch_optional(&self.db)
+        .fetch_all(&self.db)
         .await?;
-        Ok(match row {
-            Some(r) => {
-                let content: String = r.get("content");
-                let preview: String = content
-                    .split_whitespace()
-                    .collect::<Vec<_>>()
-                    .join(" ")
-                    .chars()
-                    .take(120)
-                    .collect();
-                (Some(preview), Some(r.get("created_at")))
-            }
-            None => (None, None),
-        })
+        let at = rows.first().map(|r| r.get("created_at"));
+        let text = rows
+            .iter()
+            .map(|r| crate::plain::snippet(r.get("content"), 120))
+            .find(|t| !t.is_empty());
+        Ok((text, at))
     }
 
     /// Messages and tokens per day (UTC) since `since` (an RFC 3339 date), oldest first:

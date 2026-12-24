@@ -25,13 +25,9 @@ fn window_in_view(app: &AppHandle) -> bool {
         .unwrap_or(false)
 }
 
+/// Notifications are plain text: the Markdown of the message stays in the chat.
 fn snippet(text: &str) -> String {
-    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if flat.chars().count() > 140 {
-        format!("{}…", flat.chars().take(140).collect::<String>())
-    } else {
-        flat
-    }
+    opencue_core::plain::snippet(text, 140)
 }
 
 static NEXT_ID: AtomicI32 = AtomicI32::new(1);
@@ -84,7 +80,17 @@ pub async fn on_event(app: &AppHandle, core: &Core, ev: &CoreEvent) {
         CoreEvent::QuestionRequested { question } => (
             "notify_approvals",
             question.agent_id.clone(),
-            (false, question.body.clone()),
+            (
+                false,
+                // A permission shows exactly what would run; a question is the agent's own Markdown.
+                if question.kind == "permission" {
+                    question.body.clone()
+                } else if question.kind == "credentials" {
+                    format!("Open the chat to sign in to {}.", question.site)
+                } else {
+                    snippet(&question.body)
+                },
+            ),
         ),
         _ => return,
     };

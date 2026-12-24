@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ArrowUpRight, BookmarkPlus, Brain, ChevronRight, FileText, FolderOpen, Globe, HelpCircle, Inbox, Mail, Plug, Search, Send, ShieldAlert, Sparkles, SquareTerminal, Trash2 } from "lucide-react";
+import { ArrowUpRight, BookmarkPlus, Brain, ChevronRight, FileText, FolderOpen, Globe, HelpCircle, Inbox, KeyRound, Mail, MousePointerClick, Paperclip, Plug, Search, Send, ShieldAlert, Sparkles, SquareTerminal, Trash2, Upload } from "lucide-react";
 import type { Agent, ApprovalRequest, Message, ToolCall } from "../../lib/types";
 import { api } from "../../lib/api";
 import { cx } from "../../lib/format";
@@ -50,6 +50,26 @@ export function describe(name: string, args: Record<string, unknown> | undefined
       return { icon: <FileText size={14} />, title: t("chat.tools.create_artifact"), detail: String(a.title ?? "") };
     case "read_artifact":
       return { icon: <FileText size={14} />, title: t("chat.tools.read_artifact"), detail: "" };
+    case "read_attachment":
+      return { icon: <Paperclip size={14} />, title: t("chat.tools.read_attachment"), detail: String(a.file ?? a.name ?? a.id ?? "") };
+    case "browser_open":
+      return { icon: <Globe size={14} />, title: t("chat.tools.browser_open"), detail: String(a.url ?? "") };
+    case "browser_read":
+    case "browser_snapshot":
+    case "browser_screenshot":
+    case "browser_wait":
+    case "browser_tabs":
+    case "browser_close":
+      return { icon: <Globe size={14} />, title: t(`chat.tools.${name}`), detail: "" };
+    case "browser_click":
+    case "browser_type":
+    case "browser_press":
+    case "browser_scroll":
+      return { icon: <MousePointerClick size={14} />, title: t(`chat.tools.${name}`), detail: String(a.text ?? a.key ?? "") };
+    case "browser_upload":
+      return { icon: <Upload size={14} />, title: t("chat.tools.browser_upload"), detail: Array.isArray(a.files) ? a.files.join(", ") : String(a.files ?? "") };
+    case "browser_credentials":
+      return { icon: <KeyRound size={14} />, title: t("chat.tools.browser_credentials"), detail: "" };
     case "update_plan":
       return { icon: <Sparkles size={14} />, title: t("chat.tools.update_plan"), detail: "" };
     case "send_email":
@@ -72,6 +92,7 @@ export function ToolCard({
   agentName,
   agentId,
   isGroup,
+  listed,
 }: {
   message: Message;
   call?: ToolCall;
@@ -79,6 +100,8 @@ export function ToolCard({
   agentName: string;
   agentId?: string | null;
   isGroup?: boolean;
+  /** One line of the list of what was done, where every tool shows, artifacts included. */
+  listed?: boolean;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -90,7 +113,7 @@ export function ToolCard({
   const waiting = status === "awaiting_approval";
 
   // An artifact being made is a card with a progress bar; the finished one is the card that follows.
-  if (name === "create_artifact" && (status === "running" || status === "done")) {
+  if (!listed && name === "create_artifact" && (status === "running" || status === "done")) {
     if (status === "done") return null;
     const a = call?.arguments ?? {};
     return <ArtifactProgress title={typeof a.title === "string" ? a.title : null} chars={typeof a.content === "string" ? a.content.length : undefined} canvas={a.canvas === true} kind={typeof a.type === "string" ? (a.type as never) : undefined} />;

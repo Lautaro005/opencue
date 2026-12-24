@@ -8,10 +8,13 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use opencue_core::browser::{checked_url, BrowserHost, BrowserReply};
+use base64::Engine;
+use opencue_core::browser::{checked_url, BrowserHost, BrowserReply, FormFields};
 use serde_json::{json, Value};
 use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Webview, WebviewUrl};
+
+use crate::browser_private::Private;
 
 const LABEL: &str = "browser";
 
@@ -24,6 +27,8 @@ const READ_TEXT: usize = 12_000;
 const SNAPSHOT_ELEMENTS: usize = 150;
 /// Tabs one agent may have: pages can open tabs of their own.
 const MAX_TABS: usize = 12;
+/// A file goes into the page in pieces of this size.
+const CHUNK: usize = 750_000;
 
 #[derive(Default, Clone, Copy)]
 struct Bounds {
@@ -79,6 +84,8 @@ pub struct TauriBrowser {
     win: Mutex<String>,
     pages: Mutex<HashMap<String, Arc<Page>>>,
     tabs: Mutex<HashMap<String, Tabs>>,
+    /// What each agent's user filled in through a form, to keep it from the agent. Only in memory.
+    private: Mutex<HashMap<String, Private>>,
 }
 
 /// The agent's name as it appears in webview labels and profile folders.
@@ -123,6 +130,7 @@ impl TauriBrowser {
             win: Mutex::new("main".into()),
             pages: Mutex::new(HashMap::new()),
             tabs: Mutex::new(HashMap::new()),
+            private: Mutex::new(HashMap::new()),
         })
     }
 
@@ -577,6 +585,10 @@ fn find_in(text: &str, what: &str, offset: usize) -> Option<usize> {
         .map(|i| i.saturating_sub(200).max(offset))
 }
 
+fn one_line(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 fn one_lower(c: char) -> char {
     c.to_lowercase().next().unwrap_or(c)
 }
@@ -620,8 +632,40 @@ impl TauriBrowser {
         serde_json::from_str(&raw).map_err(|_| anyhow::anyhow!("the page did not answer"))
     }
 
-    /// Read the page with its frames. Elements are numbered across all of them.
-    async fn read(&self, view: &Webview, elements: bool) -> anyhow::Result<Reading> {
+    /// Read the page with its frames, without anything the user filled in privately. Elements are
+    /// numbered across all of them.
+    async fn read(
+        &self,
+        view: &Webview,
+        agent_id: &str,
+        elements: bool,
+    ) -> anyhow::Result<Reading> {
+        let mut r = self.read_raw(view, elements).await?;
+        let private = self.private(agent_id);
+        if !private.is_empty() {
+            for s in [&mut r.url, &mut r.title, &mut r.text] {
+                *s = private.hide(s);
+            }
+            for e in &mut r.elements {
+                *e = private.hide_listed(e);
+            }
+            for u in &mut r.unread {
+                *u = private.hide(u);
+            }
+        }
+        Ok(r)
+    }
+
+    fn private(&self, agent_id: &str) -> Private {
+        self.private
+            .lock()
+            .unwrap()
+            .get(agent_id)
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    async fn read_raw(&self, view: &Webview, elements: bool) -> anyhow::Result<Reading> {
         let mut out = Reading::default();
         let mut read_urls: Vec<String> = vec![];
         for root in self.roots(view).await {
@@ -754,13 +798,21 @@ impl TauriBrowser {
         }
         loop {
             let mut has = false;
-            for root in self.roots(view).await {
-                // A page in the middle of loading may not answer: look again.
-                if let Ok(v) = self
-                    .call(view, &root, "has", &json!({ "base": 0, "text": text }))
+            if !self.private(agent_id).is_empty() {
+                // Searching the page itself would tell whether a guess of what is hidden is right.
+                has = self
+                    .read(view, agent_id, false)
                     .await
-                {
-                    has |= v["has"].as_bool().unwrap_or(false);
+                    .is_ok_and(|r| find_in(&one_line(&r.text), &one_line(text), 0).is_some());
+            } else {
+                for root in self.roots(view).await {
+                    // A page in the middle of loading may not answer: look again.
+                    if let Ok(v) = self
+                        .call(view, &root, "has", &json!({ "base": 0, "text": text }))
+                        .await
+                    {
+                        has |= v["has"].as_bool().unwrap_or(false);
+                    }
                 }
             }
             if has != gone {
@@ -848,6 +900,169 @@ fn said(v: &Value) -> anyhow::Result<String> {
 #[async_trait]
 impl BrowserHost for TauriBrowser {
     async fn run(&self, agent_id: &str, action: &str, args: Value) -> anyhow::Result<BrowserReply> {
+        let out = self.act_out(agent_id, action, args).await;
+        // Whatever the page answers, titles, addresses and errors included.
+        let private = self.private(agent_id);
+        if private.is_empty() || matches!(action, "where" | "fields") {
+            return out;
+        }
+        match out {
+            Ok(mut r) => {
+                r.text = private.hide(&r.text);
+                Ok(r)
+            }
+            Err(e) => Err(anyhow::anyhow!("{}", private.hide(&format!("{e:#}")))),
+        }
+    }
+}
+
+impl TauriBrowser {
+    /// The form of a page the user is about to fill in.
+    async fn fields(&self, view: &Webview, args: &Value) -> anyhow::Result<String> {
+        let v = self
+            .act(view, "fields", json!({ "fields": args["fields"] }))
+            .await?;
+        if let Some(e) = v["error"].as_str() {
+            anyhow::bail!("{e}");
+        }
+        anyhow::ensure!(
+            v["fields"].is_array(),
+            "Those fields are not in the last snapshot: take a new one."
+        );
+        Ok(v.to_string())
+    }
+
+    /// Write what the user filled in. No error here says any of it.
+    async fn fill(&self, agent_id: &str, view: &Webview, args: &Value) -> anyhow::Result<()> {
+        let values: Vec<String> = serde_json::from_value(args["values"].clone())
+            .map_err(|_| anyhow::anyhow!("nothing to fill in"))?;
+        let form: FormFields = serde_json::from_value(args["form"].clone())
+            .map_err(|_| anyhow::anyhow!("nothing to fill in"))?;
+        anyhow::ensure!(values.len() == form.fields.len(), "nothing to fill in");
+        // Before the page has them: from here on nothing it says shows them.
+        self.private
+            .lock()
+            .unwrap()
+            .entry(agent_id.to_string())
+            .or_default()
+            .add(&values);
+        let v = self
+            .act(view, "fill", json!({ "form": form, "values": values }))
+            .await
+            .map_err(|_| anyhow::anyhow!("the page did not take it: take a snapshot"))?;
+        anyhow::ensure!(
+            v["ok"].as_bool() == Some(true),
+            "The page changed while the user was filling in the form, so nothing was written. Take a snapshot and ask again."
+        );
+        Ok(())
+    }
+
+    async fn upload(&self, view: &Webview, args: &Value, js: &Value) -> anyhow::Result<String> {
+        let files = args["files"].as_array().cloned().unwrap_or_default();
+        let mut pick = js.clone();
+        pick["files"] = Value::Null;
+        let v = self.act(view, "pick", pick).await?;
+        said(&v)?;
+        anyhow::ensure!(
+            v["ok"].as_bool() == Some(true),
+            "The page changed: take a new snapshot and try again."
+        );
+        if v["wait"].as_bool() == Some(true) {
+            // Its button may take a moment to ask for the file.
+            tokio::time::sleep(Duration::from_millis(900)).await;
+        }
+        let sent = self.send_files(view, &files).await;
+        if sent.is_err() {
+            let _ = self.act(view, "attach", json!({ "cancel": true })).await;
+        }
+        sent
+    }
+
+    async fn send_files(&self, view: &Webview, files: &[Value]) -> anyhow::Result<String> {
+        let b64 = base64::engine::general_purpose::STANDARD;
+        for (i, f) in files.iter().enumerate() {
+            let name = f["name"].as_str().unwrap_or("file");
+            let bytes = tokio::fs::read(f["path"].as_str().unwrap_or_default())
+                .await
+                .map_err(|_| anyhow::anyhow!("{name} is no longer on disk"))?;
+            for part in bytes.chunks(CHUNK) {
+                let v = self
+                    .act(
+                        view,
+                        "chunk",
+                        json!({ "file": i, "data": b64.encode(part) }),
+                    )
+                    .await?;
+                anyhow::ensure!(
+                    v["ok"].as_bool() == Some(true),
+                    "The page changed while the files were going in: take a new snapshot and try again."
+                );
+            }
+        }
+        let list: Vec<Value> = files
+            .iter()
+            .map(|f| json!({ "name": f["name"], "mime": f["mime"] }))
+            .collect();
+        let v = self.act(view, "attach", json!({ "files": list })).await?;
+        anyhow::ensure!(
+            v["missing"].as_bool() != Some(true),
+            "The page changed while the files were going in: take a new snapshot and try again."
+        );
+        said(&v)
+    }
+
+    /// A picture of the page with what is private painted over. The page says what texts it has and
+    /// is told which ones to hide, never why.
+    async fn picture(
+        &self,
+        agent_id: &str,
+        view: &Webview,
+    ) -> anyhow::Result<crate::native::Picture> {
+        let private = self.private(agent_id);
+        let roots = self.roots(view).await;
+        let ask = json!({ "frames": !private.is_empty() && !cfg!(target_os = "macos") });
+        let mut veiled = Ok(());
+        for root in &roots {
+            let first = matches!(root, Root::Page);
+            let hidden = async {
+                let v = self.call(view, root, "texts", &ask).await?;
+                let hide: Vec<usize> = v["texts"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .enumerate()
+                    .filter(|(_, t)| t.as_str().is_none_or(|t| private.shows(t)))
+                    .map(|(i, _)| i)
+                    .collect();
+                self.call(view, root, "veil", &json!({ "hide": hide }))
+                    .await
+            }
+            .await;
+            if let (Err(e), true) = (hidden, first) {
+                veiled = Err(e);
+                break;
+            }
+        }
+        let pic = match veiled {
+            Ok(()) => {
+                // One frame, so the page is drawn that way.
+                tokio::time::sleep(Duration::from_millis(80)).await;
+                crate::native::picture(view).await
+            }
+            Err(e) => Err(e),
+        };
+        for root in &roots {
+            let _ = self.call(view, root, "unveil", &json!({})).await;
+        }
+        pic
+    }
+
+    async fn act_out(
+        &self,
+        agent_id: &str,
+        action: &str,
+        args: Value,
+    ) -> anyhow::Result<BrowserReply> {
         let view = match action {
             "open" => {
                 let url = args["url"].as_str().unwrap_or_default().to_string();
@@ -898,12 +1113,12 @@ impl BrowserHost for TauriBrowser {
             .unwrap_or("#1f6bff"));
         match action {
             "open" | "snapshot" => {
-                let r = self.read(&view, true).await?;
+                let r = self.read(&view, agent_id, true).await?;
                 let from = args["elements_from"].as_u64().unwrap_or(0) as usize;
                 Ok(Self::snapshot_text(&r, from).into())
             }
             "read" => {
-                let r = self.read(&view, false).await?;
+                let r = self.read(&view, agent_id, false).await?;
                 let mut offset = args["offset"].as_u64().unwrap_or(0) as usize;
                 if let Some(what) = args["find"].as_str().filter(|w| !w.trim().is_empty()) {
                     offset = find_in(&r.text, what, offset).ok_or_else(|| {
@@ -951,9 +1166,24 @@ impl BrowserHost for TauriBrowser {
                 tokio::time::sleep(Duration::from_millis(400)).await;
                 Ok(format!("{out} Take a snapshot to see what is there now.").into())
             }
+            "where" => {
+                let v = self.act(&view, "where", js).await?;
+                said(&v)?;
+                Ok(v["origin"].as_str().unwrap_or_default().into())
+            }
+            "fields" => Ok(self.fields(&view, &args).await?.into()),
+            "fill" => {
+                self.fill(agent_id, &view, &args).await?;
+                Ok("Filled in.".into())
+            }
+            "upload" => {
+                let out = self.upload(&view, &args, &js).await?;
+                self.settle(agent_id, true).await;
+                Ok(format!("{out} Take a snapshot to check that the page took it.").into())
+            }
             "wait" => Ok(self.wait_for(&view, agent_id, &args).await?.into()),
             "screenshot" => {
-                let pic = crate::native::picture(&view).await?;
+                let pic = self.picture(agent_id, &view).await?;
                 let (url, title) = self.state(agent_id).await;
                 Ok(BrowserReply {
                     text: format!("Picture of {title} ({url})."),

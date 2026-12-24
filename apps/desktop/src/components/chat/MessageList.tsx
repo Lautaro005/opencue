@@ -3,20 +3,23 @@ import { useTranslation } from "react-i18next";
 import { AlertCircle, Check, ChevronRight, Clock, Copy, Mail, MessageCircle, Pencil, RefreshCw, Reply, Sparkles, Zap } from "lucide-react";
 import { useStore } from "../../lib/store";
 import { api } from "../../lib/api";
-import type { Agent, Message, ToolCall } from "../../lib/types";
-import { clockTime, cx, splitThink } from "../../lib/format";
+import type { Agent, Message } from "../../lib/types";
+import { clockTime, cx } from "../../lib/format";
+import { callsById, layout, type Row } from "../../lib/runs";
 import { AvatarView } from "../AvatarView";
-import { IconButton, Spinner, Typing } from "../ui";
+import { IconButton, Typing } from "../ui";
 import { Markdown } from "./Markdown";
 import { ToolCard } from "./ToolCard";
 import { AttachmentList } from "./Attachments";
 import { QuestionCards } from "./AskCard";
 import { ArtifactProgress } from "./ArtifactProgress";
-import { chatMessages, PlanCard } from "./PlanCard";
+import { PlanCard } from "./PlanCard";
+import { WorkList } from "./WorkList";
 import { useFamilyInstalled } from "../../lib/family";
 import openblocksLogo from "../../assets/workstudio/openblocks.svg";
 
 const EMPTY: Message[] = [];
+const NO_WORKERS: string[] = [];
 
 function dayLabel(iso: string, lang: string) {
   const d = new Date(iso);
@@ -27,24 +30,20 @@ function dayLabel(iso: string, lang: string) {
 
 export function MessageList({ threadId, isGroup }: { threadId: string; isGroup: boolean }) {
   const { t, i18n } = useTranslation();
-  const all = useStore((s) => s.messages[threadId] ?? EMPTY);
-  // What the user wrote while the agents were busy waits at the bottom until they read it.
-  const messages = useMemo(() => (all.some((m) => m.status === "queued") ? [...all.filter((m) => m.status !== "queued"), ...all.filter((m) => m.status === "queued")] : all), [all]);
+  const messages = useStore((s) => s.messages[threadId] ?? EMPTY);
   const agents = useStore((s) => s.agents);
   const approvals = useStore((s) => s.approvals);
   const toolProgress = useStore((s) => s.toolProgress);
-  const workingNow = useStore((s) => (s.working[threadId]?.length ?? 0) > 0);
+  const working = useStore((s) => s.working[threadId] ?? NO_WORKERS);
   const questionCount = useStore((s) => Object.keys(s.questions).length);
   const openSettings = useStore((s) => s.openSettings);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
 
   // Index tool calls so tool result cards can show their arguments.
-  const calls = useMemo(() => {
-    const map: Record<string, ToolCall> = {};
-    for (const m of messages) for (const c of m.tool_calls ?? []) map[c.id] = c;
-    return map;
-  }, [messages]);
+  const calls = useMemo(() => callsById(messages), [messages]);
+  // The agents' work is folded above their answers, or in the card of the plan they carry out.
+  const rows = useMemo(() => layout(messages, { working, approvals, toolProgress }), [messages, working, approvals, toolProgress]);
 
   useEffect(() => {
     stick.current = true;
@@ -54,7 +53,7 @@ export function MessageList({ threadId, isGroup }: { threadId: string; isGroup: 
   const focusMessage = useStore((s) => s.focusMessage);
   useEffect(() => {
     if (!focusMessage) return;
-    const el = scroller.current?.querySelector<HTMLElement>(`[data-mid="${focusMessage}"]`);
+    const el = scroller.current?.querySelector<HTMLElement>(`[data-mid="${focusMessage}"], [data-mids~="${focusMessage}"]`);
     if (!el) return;
     stick.current = false;
     el.scrollIntoView({ block: "center" });
@@ -73,95 +72,92 @@ export function MessageList({ threadId, isGroup }: { threadId: string; isGroup: 
     if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   };
 
-  // A /plan message owns what follows it up to the next message from the user: that is one card.
-  // Of those, only the answers show in the chat as well (`shown`); the rest is in the card.
-  const planRuns = useMemo(() => {
-    const runs = new Map<string, Message[]>();
-    const owner = new Map<string, string>();
-    const shown = new Set<string>();
-    let cur: Message[] | null = null;
-    let curId = "";
-    for (const m of messages) {
-      if (m.role === "user" && m.status === "queued") continue;
-      if (m.role === "user") {
-        cur = /^\/plan(\s|$)/i.test(m.content.trimStart()) ? [] : null;
-        curId = m.id;
-        if (cur) runs.set(m.id, cur);
-      } else if (cur) {
-        cur.push(m);
-        owner.set(m.id, curId);
-      }
-    }
-    for (const run of runs.values()) for (const id of chatMessages(run)) shown.add(id);
-    return { runs, owner, shown };
-  }, [messages]);
-
   const lastUserId = useMemo(() => [...messages].reverse().find((m) => m.role === "user" && m.status !== "queued")?.id, [messages]);
 
   let lastDay = "";
   let prevAuthor: string | null = null;
 
+  // Search jumps to a message by `data-mid`; one that is folded somewhere, to what holds it.
+  const draw = (row: Row, firstOfRun: boolean, agent: Agent | undefined) => {
+    switch (row.kind) {
+      case "user":
+        return (
+          <div data-mid={row.m.id}>
+            <UserBubble m={row.m} firstOfRun={firstOfRun} isLast={row.m.id === lastUserId} />
+          </div>
+        );
+      case "event":
+        return (
+          <div data-mid={row.m.id}>
+            <EventCard m={row.m} />
+          </div>
+        );
+      case "plan":
+        return (
+          <div className="mt-1" data-mids={row.mids.join(" ")}>
+            <PlanCard threadId={threadId} started={row.start.created_at} task={row.task} run={row.run} inChat={row.inChat} active={row.active} />
+          </div>
+        );
+      case "work":
+        return (
+          <AgentRow agent={agent} showHeader={firstOfRun} isGroup={isGroup} mids={row.mids.join(" ")}>
+            <WorkList items={row.items} calls={calls} live={row.live} plan={row.plan} agentName={agent?.name ?? ""} isGroup={isGroup} />
+          </AgentRow>
+        );
+      case "tool":
+        return (
+          <AgentRow agent={agent} showHeader={firstOfRun} isGroup={isGroup} mid={row.m.id}>
+            <ToolCard message={row.m} call={row.m.tool_call_id ? calls[row.m.tool_call_id] : undefined} approval={approvals[row.m.id]} agentName={agent?.name ?? ""} agentId={row.m.agent_id} isGroup={isGroup} />
+          </AgentRow>
+        );
+      case "answer": {
+        const m = row.m;
+        const progress = m.status === "streaming" ? toolProgress[m.id] : undefined;
+        return (
+          <AgentRow agent={agent} showHeader={firstOfRun || (isGroup && row.inPlan)} isGroup={isGroup} mid={m.id}>
+            {m.status === "error" ? (
+              <div className="max-w-full rounded-2xl rounded-tl-md border-[1.5px] border-danger bg-elevated px-3.5 py-2.5 text-ui">
+                <div className="flex items-center gap-1.5 font-medium text-danger">
+                  <AlertCircle size={15} /> {t("chat.errorTitle")}
+                </div>
+                <p className="selectable mt-1 whitespace-pre-wrap text-ink/90">{m.content}</p>
+                {/settings|ajustes|api key|provider/i.test(m.content) && (
+                  <button onClick={() => openSettings("providers")} className="mt-2 text-note font-medium text-ink underline underline-offset-3 decoration-line-strong hover:decoration-current">
+                    {t("chat.openSettings")}
+                  </button>
+                )}
+              </div>
+            ) : row.text ? (
+              <AssistantText m={m} text={row.text} />
+            ) : m.status === "streaming" && !m.content && !progress ? (
+              <div className="bubble-agent inline-flex h-10 items-center px-4">
+                <Typing />
+              </div>
+            ) : null}
+            {progress && <ArtifactProgress title={progress.title} chars={progress.chars} />}
+            {m.attachments?.length ? <AttachmentList items={m.attachments} /> : null}
+          </AgentRow>
+        );
+      }
+    }
+  };
+
   return (
     <div ref={scroller} onScroll={onScroll} className="flex-1 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-[860px] flex-col gap-1 px-4 pt-6 pb-3">
-        {messages.map((m) => {
+        {rows.map((row) => {
+          const m = row.kind === "plan" ? row.start : row.kind === "work" ? row.items[0].m : row.m;
           const day = new Date(m.created_at).toDateString();
           const divider = day !== lastDay ? dayLabel(m.created_at, i18n.language) : null;
           lastDay = day;
-          // Assistant turns that only carry tool calls render nothing themselves.
-          const invisible = m.role === "assistant" && !m.content && !m.attachments?.length && m.status === "done";
-          const author = m.role === "user" ? "user" : m.role === "event" ? "event" : m.agent_id;
-          const firstOfRun = !invisible && author !== prevAuthor;
-          if (!invisible) prevAuthor = author;
-          const agent = m.agent_id ? agents[m.agent_id] : undefined;
-
+          const agentId = row.kind === "work" ? row.agentId : m.agent_id;
+          const author = row.kind === "user" || row.kind === "event" || row.kind === "plan" ? row.kind : agentId;
+          const firstOfRun = author !== prevAuthor;
+          prevAuthor = author;
           return (
-            <Fragment key={m.id}>
-              <span data-mid={m.id} className="block h-0" />
+            <Fragment key={row.kind === "plan" || row.kind === "work" ? row.key : m.id}>
               {divider && <div className="my-3 text-center text-micro font-medium text-faint">{divider}</div>}
-              {m.role === "user" && <UserBubble m={m} firstOfRun={firstOfRun} isLast={m.id === lastUserId} />}
-              {m.role === "user" && planRuns.runs.has(m.id) && (
-                <div className="mt-1 mb-1">
-                  <PlanCard
-                    threadId={threadId}
-                    started={m.created_at}
-                    task={m.content.trimStart().replace(/^\/plan\s*/i, "").split("\n")[0].slice(0, 120)}
-                    run={planRuns.runs.get(m.id)!}
-                    active={workingNow && m.id === lastUserId}
-                  />
-                </div>
-              )}
-              {m.role === "event" && <EventCard m={m} />}
-              {m.role === "assistant" && (!planRuns.owner.has(m.id) || planRuns.shown.has(m.id)) && (
-                <AgentRow agent={agent} showHeader={firstOfRun || (isGroup && planRuns.owner.has(m.id))} isGroup={isGroup}>
-                  {m.status === "error" ? (
-                    <div className="max-w-full rounded-2xl rounded-tl-md border-[1.5px] border-danger bg-elevated px-3.5 py-2.5 text-ui">
-                      <div className="flex items-center gap-1.5 font-medium text-danger">
-                        <AlertCircle size={15} /> {t("chat.errorTitle")}
-                      </div>
-                      <p className="selectable mt-1 whitespace-pre-wrap text-ink/90">{m.content}</p>
-                      {/settings|ajustes|api key|provider/i.test(m.content) && (
-                        <button onClick={() => openSettings("providers")} className="mt-2 text-note font-medium text-ink underline underline-offset-3 decoration-line-strong hover:decoration-current">
-                          {t("chat.openSettings")}
-                        </button>
-                      )}
-                    </div>
-                  ) : m.content ? (
-                    <AssistantText m={m} />
-                  ) : m.status === "streaming" && !toolProgress[m.id] ? (
-                    <div className="bubble-agent inline-flex h-10 items-center px-4">
-                      <Typing />
-                    </div>
-                  ) : null}
-                  {m.status === "streaming" && toolProgress[m.id] && <ArtifactProgress title={toolProgress[m.id].title} chars={toolProgress[m.id].chars} />}
-                  {m.attachments?.length ? <AttachmentList items={m.attachments} /> : null}
-                </AgentRow>
-              )}
-              {m.role === "tool" && !planRuns.owner.has(m.id) && (
-                <AgentRow agent={agent} showHeader={firstOfRun} isGroup={isGroup}>
-                  <ToolCard message={m} call={m.tool_call_id ? calls[m.tool_call_id] : undefined} approval={approvals[m.id]} agentName={agent?.name ?? ""} agentId={m.agent_id} isGroup={isGroup} />
-                </AgentRow>
-              )}
+              {draw(row, firstOfRun, agentId ? agents[agentId] : undefined)}
             </Fragment>
           );
         })}
@@ -171,40 +167,16 @@ export function MessageList({ threadId, isGroup }: { threadId: string; isGroup: 
   );
 }
 
-/** An agent's reply; its reasoning, if any, is a folded message above the answer. */
-function AssistantText({ m }: { m: Message }) {
+/** An agent's reply. */
+function AssistantText({ m, text }: { m: Message; text: string }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const split = splitThink(m.content);
-  // What an agent says while it still has tools to call is its train of thought, not the answer.
-  const narrating = !!m.tool_calls?.length;
-  const think = [split.think, narrating ? split.text : ""].filter(Boolean).join("\n\n");
-  const text = narrating ? "" : split.text;
-  const thinking = split.thinking && m.status === "streaming";
   return (
     <div className="group/msg flex min-w-0 max-w-full flex-col items-start gap-0.5">
-      {think && (
-        <div className="max-w-full">
-          <button onClick={() => setOpen((v) => !v)} className="inline-flex items-center gap-1 text-note text-faint transition-colors hover:text-muted">
-            {thinking ? <Spinner size={11} /> : null}
-            <span>{thinking ? t("chat.thinking") : t("chat.thought")}</span>
-            <ChevronRight size={12} className={cx("transition-transform", open && "rotate-90")} />
-          </button>
-          {open && <div className="selectable mt-1 max-h-72 overflow-y-auto whitespace-pre-wrap border-l-2 border-line pl-3 text-note leading-relaxed text-muted">{think}</div>}
-        </div>
-      )}
-      {text && (
-        <div className="max-w-full bubble-agent px-4 py-2.5 text-read leading-relaxed">
-          <Markdown text={text} />
-          {m.status === "stopped" && <div className="mt-1 text-micro text-muted">— {t("chat.stopped")}</div>}
-        </div>
-      )}
-      {!text && !think && m.status === "streaming" && (
-        <div className="bubble-agent inline-flex h-10 items-center px-4">
-          <Typing />
-        </div>
-      )}
-      {text && m.status !== "streaming" && (
+      <div className="max-w-full bubble-agent px-4 py-2.5 text-read leading-relaxed">
+        <Markdown text={text} />
+        {m.status === "stopped" && <div className="mt-1 text-micro text-muted">— {t("chat.stopped")}</div>}
+      </div>
+      {m.status !== "streaming" && (
         <div className="ml-1 flex h-6 items-center opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100">
           <ReplyButton m={m} text={text} />
           <CopyButton text={text} />
@@ -381,10 +353,10 @@ function UserBubble({ m, firstOfRun, isLast }: { m: Message; firstOfRun: boolean
   );
 }
 
-function AgentRow({ agent, showHeader, isGroup, children }: { agent?: Agent; showHeader: boolean; isGroup: boolean; children: React.ReactNode }) {
+function AgentRow({ agent, showHeader, isGroup, mid, mids, children }: { agent?: Agent; showHeader: boolean; isGroup: boolean; mid?: string; mids?: string; children: React.ReactNode }) {
   if (!children) return null;
   return (
-    <div className={cx("flex items-start gap-2.5", showHeader && "mt-3")}>
+    <div data-mid={mid} data-mids={mids} className={cx("flex items-start gap-2.5", showHeader && "mt-3")}>
       {isGroup && <div className="w-8 shrink-0">{showHeader && agent && <AvatarView avatar={agent.avatar} name={agent.name} size={30} />}</div>}
       <div className="flex min-w-0 max-w-[85%] flex-col items-start gap-1">
         {showHeader && isGroup && agent && <span className="ml-1 text-note font-medium text-muted">{agent.name}</span>}

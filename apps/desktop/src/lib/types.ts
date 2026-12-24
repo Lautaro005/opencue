@@ -13,6 +13,9 @@ export interface AgentSettings {
   temperature: number | null;
   /** How much the model can read at once, in tokens, set by hand; null uses what its server says. */
   context_tokens?: number | null;
+  /** Steps it may take for a message, and while it carries out a plan; null uses the ones in Settings → General. */
+  max_steps?: number | null;
+  max_plan_steps?: number | null;
   computer: ComputerBackend;
   skills: boolean;
   /** Lets the agent drive the built-in browser. */
@@ -218,7 +221,7 @@ export interface Message {
   tool_calls: ToolCall[] | null;
   tool_call_id: string | null;
   tool_name: string | null;
-  status: string; // done | streaming | running | awaiting_approval | denied | error | stopped
+  status: string; // done | streaming | running | awaiting_approval | denied | error | stopped | queued | joined
   input_tokens: number;
   output_tokens: number;
   created_at: string;
@@ -419,10 +422,13 @@ export interface Question {
   id: string;
   thread_id: string;
   agent_id: string;
-  kind: "question" | "permission";
+  kind: "question" | "permission" | "credentials";
   title: string;
   body: string;
   options: { title: string; description: string }[];
+  /** Of a credentials card: who gets what the user writes, and the fields, as the page names them. */
+  site?: string;
+  fields?: { label: string; secret: boolean }[];
 }
 
 export interface DockerSetup {
