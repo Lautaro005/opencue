@@ -131,7 +131,7 @@ mod sys {
                     // Fixed: a resizing parent must not stretch it; the UI places it again itself.
                     let _: () = msg_send![child, setAutoresizingMask: 0usize];
                     // The page inside never sits under the title bar, so it needs no room for one.
-                    // (It is born far off screen, where WebKit could think that it does.)
+                    // (Where it is born matters too: see `BIRTHPLACE` in browser.rs.)
                     let can: bool = msg_send![child, respondsToSelector: sel!(_setAutomaticallyAdjustsContentInsets:)];
                     if can {
                         let _: () = msg_send![child, _setAutomaticallyAdjustsContentInsets: false];

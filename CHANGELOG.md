@@ -2,6 +2,12 @@
 
 All notable changes to OpenCue. The website version is at <https://lautaro005.github.io/opencue/changelog/>.
 
+## Unreleased
+
+### Fixed
+
+- macOS: a page of the agents' browser could now and then be laid out with a wrong height (a huge empty margin on top).
+
 ## 0.7.0 — 2026-12-24
 
 ### New
