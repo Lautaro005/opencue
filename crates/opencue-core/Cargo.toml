@@ -43,7 +43,7 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2-zli
 quick-xml = "0.42"
 calamine = { version = "0.40", features = ["chrono"] }
 pdf-extract = "0.12"
-bzip2 = "0.5"
+bzip2 = "0.6"
 tar = "0.4"
 portable-pty = "0.9"
 
