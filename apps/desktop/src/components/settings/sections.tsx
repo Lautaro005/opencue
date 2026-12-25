@@ -250,17 +250,18 @@ export function UsageSection() {
   const { t } = useTranslation();
   const [rows, setRows] = useState<UsageRow[] | null>(null);
   useEffect(() => void api.usage().then(setRows), []);
-  const total = (rows ?? []).reduce((a, r) => ({ i: a.i + r.input_tokens, o: a.o + r.output_tokens, n: a.n + r.messages }), { i: 0, o: 0, n: 0 });
+  const total = (rows ?? []).reduce((a, r) => ({ i: a.i + r.input_tokens, c: a.c + (r.cached_tokens ?? 0), o: a.o + r.output_tokens, n: a.n + r.messages }), { i: 0, c: 0, o: 0, n: 0 });
   return (
     <>
       <PageTitle title={t("settings.usage.title")} hint={t("settings.usage.hint")} />
       {rows && rows.length === 0 && <p className="text-ui text-muted">{t("settings.usage.empty")}</p>}
       {rows && rows.length > 0 && (
         <>
-          <div className="mb-5 grid grid-cols-3 gap-3">
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               [t("settings.usage.messages"), total.n],
               [t("settings.usage.input"), total.i],
+              [t("settings.usage.cached"), total.c],
               [t("settings.usage.output"), total.o],
             ].map(([label, v]) => (
               <div key={label as string} className="rounded-xl border-[1.5px] border-edge px-4 py-3">
@@ -276,6 +277,7 @@ export function UsageSection() {
                   <th className="px-4 py-2 font-medium">{t("settings.usage.agent")}</th>
                   <th className="px-4 py-2 text-right font-medium">{t("settings.usage.messages")}</th>
                   <th className="px-4 py-2 text-right font-medium">{t("settings.usage.input")}</th>
+                  <th className="px-4 py-2 text-right font-medium">{t("settings.usage.cached")}</th>
                   <th className="px-4 py-2 text-right font-medium">{t("settings.usage.output")}</th>
                 </tr>
               </thead>
@@ -285,6 +287,7 @@ export function UsageSection() {
                     <td className="px-4 py-2">{r.agent_name ?? <span className="text-muted">{t("settings.usage.removed")}</span>}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{r.messages}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{compact(r.input_tokens)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{compact(r.cached_tokens ?? 0)}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{compact(r.output_tokens)}</td>
                   </tr>
                 ))}

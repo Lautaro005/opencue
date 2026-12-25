@@ -123,7 +123,13 @@ export function workOf(m: Message, textInChat: boolean): Work[] {
 
 export function callsById(messages: Message[]): Record<string, ToolCall> {
   const map: Record<string, ToolCall> = {};
-  for (const m of messages) for (const c of m.tool_calls ?? []) map[c.id] = c;
+  for (const m of messages) {
+    for (const c of m.tool_calls ?? []) {
+      // A tool of a connected app that was looked up: what matters is the call inside.
+      const inner = c.name === "use_tool" ? (c.arguments as { name?: string; arguments?: unknown }) : null;
+      map[c.id] = inner?.name ? { ...c, name: inner.name, arguments: (inner.arguments ?? {}) as ToolCall["arguments"] } : c;
+    }
+  }
   return map;
 }
 

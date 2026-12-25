@@ -45,6 +45,7 @@ fn message_from_row(r: &sqlx::sqlite::SqliteRow) -> Message {
         tool_name: r.get("tool_name"),
         status: r.get("status"),
         input_tokens: r.get("input_tokens"),
+        cached_tokens: r.get("cached_tokens"),
         output_tokens: r.get("output_tokens"),
         created_at: r.get("created_at"),
         attachments: r
@@ -460,8 +461,8 @@ impl Store {
 
     pub async fn insert_message(&self, m: &Message) -> anyhow::Result<()> {
         sqlx::query(
-            "INSERT INTO messages (id, thread_id, role, agent_id, content, tool_calls, tool_call_id, tool_name, status, input_tokens, output_tokens, created_at, attachments)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO messages (id, thread_id, role, agent_id, content, tool_calls, tool_call_id, tool_name, status, input_tokens, output_tokens, created_at, attachments, cached_tokens)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(&m.id)
         .bind(&m.thread_id)
@@ -480,18 +481,20 @@ impl Store {
                 .then(|| serde_json::to_string(&m.attachments))
                 .transpose()?,
         )
+        .bind(m.cached_tokens)
         .execute(&self.db)
         .await?;
         Ok(())
     }
 
     pub async fn update_message(&self, m: &Message) -> anyhow::Result<()> {
-        sqlx::query("UPDATE messages SET content = ?, tool_calls = ?, status = ?, input_tokens = ?, output_tokens = ?, attachments = COALESCE(?, attachments) WHERE id = ?")
+        sqlx::query("UPDATE messages SET content = ?, tool_calls = ?, status = ?, input_tokens = ?, output_tokens = ?, cached_tokens = ?, attachments = COALESCE(?, attachments) WHERE id = ?")
             .bind(&m.content)
             .bind(m.tool_calls.as_ref().map(serde_json::to_string).transpose()?)
             .bind(&m.status)
             .bind(m.input_tokens)
             .bind(m.output_tokens)
+            .bind(m.cached_tokens)
             .bind(
                 (!m.attachments.is_empty())
                     .then(|| serde_json::to_string(&m.attachments))
@@ -736,7 +739,7 @@ impl Store {
 
     pub async fn usage(&self) -> anyhow::Result<Vec<UsageRow>> {
         let rows = sqlx::query(
-            "SELECT m.agent_id, a.name, COUNT(*) AS n, SUM(m.input_tokens) AS i, SUM(m.output_tokens) AS o
+            "SELECT m.agent_id, a.name, COUNT(*) AS n, SUM(m.input_tokens) AS i, SUM(m.output_tokens) AS o, SUM(m.cached_tokens) AS c
              FROM messages m LEFT JOIN agents a ON a.id = m.agent_id
              WHERE m.role = 'assistant' GROUP BY m.agent_id ORDER BY o DESC",
         )
@@ -750,6 +753,7 @@ impl Store {
                 messages: r.get("n"),
                 input_tokens: r.get::<Option<i64>, _>("i").unwrap_or(0),
                 output_tokens: r.get::<Option<i64>, _>("o").unwrap_or(0),
+                cached_tokens: r.get::<Option<i64>, _>("c").unwrap_or(0),
             })
             .collect())
     }
@@ -982,6 +986,18 @@ impl Store {
         sqlx::query("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)")
             .bind(key)
             .bind(value)
+            .execute(&self.db)
+            .await?;
+        Ok(())
+    }
+
+    /// Delete a setting and the ones under it (`key:…`).
+    pub async fn delete_settings(&self, key: &str) -> anyhow::Result<()> {
+        let under = format!("{key}:");
+        sqlx::query("DELETE FROM settings WHERE key = ? OR substr(key, 1, ?) = ?")
+            .bind(key)
+            .bind(under.chars().count() as i64)
+            .bind(&under)
             .execute(&self.db)
             .await?;
         Ok(())

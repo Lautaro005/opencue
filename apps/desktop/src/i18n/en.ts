@@ -883,7 +883,7 @@ export const en = {
     },
     usage: {
       title: "Usage",
-      hint: "Tokens reported by providers, per agent.",
+      hint: "Tokens reported by providers, per agent. “Reused” is the part of the input the model had already read: it answers sooner and costs much less in the cloud.",
       limits: "Subscription limits",
       limitsHint: "From the CLIs you connected: how much of each window is left and when it resets.",
       left: "left",
@@ -894,6 +894,7 @@ export const en = {
       agent: "Agent",
       messages: "Replies",
       input: "Input",
+      cached: "Reused",
       output: "Output",
       empty: "No usage yet.",
       removed: "Deleted agent",

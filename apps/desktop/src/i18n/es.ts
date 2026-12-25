@@ -885,7 +885,7 @@ export const es: Dict = {
     },
     usage: {
       title: "Uso",
-      hint: "Tokens informados por los proveedores, por agente.",
+      hint: "Tokens informados por los proveedores, por agente. «Reutilizada» es la parte de la entrada que el modelo ya había leído: responde antes y en la nube cuesta mucho menos.",
       limits: "Límites de suscripción",
       limitsHint: "De los CLI que conectaste: cuánto queda de cada ventana y cuándo se reinicia.",
       left: "restante",
@@ -896,6 +896,7 @@ export const es: Dict = {
       agent: "Agente",
       messages: "Respuestas",
       input: "Entrada",
+      cached: "Reutilizada",
       output: "Salida",
       empty: "Todavía no hay uso.",
       removed: "Agente eliminado",

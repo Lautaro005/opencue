@@ -8,8 +8,8 @@ use futures::StreamExt;
 use serde_json::{json, Value};
 
 use super::{
-    error_for_status, http_client, ChatRequest, ChatResponse, ChatRole, DeltaSink, LlmProvider,
-    ProviderKind,
+    error_for_status, http_client, post_json, ChatRequest, ChatResponse, ChatRole, DeltaSink,
+    LlmProvider, ProviderKind,
 };
 use crate::models::ToolCall;
 
@@ -127,7 +127,8 @@ pub(crate) fn to_openai_messages_for(req: &ChatRequest, mistral: bool) -> Vec<Va
             out.push(json!({ "role": "user", "content": parts }));
         }
     };
-    for m in &req.messages {
+    let messages = req.tailed();
+    for m in messages.iter() {
         if m.role != ChatRole::Tool {
             flush(&mut shown, &mut out);
         }
@@ -169,6 +170,30 @@ pub(crate) fn to_openai_messages_for(req: &ChatRequest, mistral: bool) -> Vec<Va
     out
 }
 
+/// OpenRouter hands Claude's prompt cache on, but the parts to keep have to be marked: the
+/// instructions and the conversation, without the tail.
+fn mark_for_claude(messages: &mut [Value], tail: &str) {
+    let marked = |text: &str| json!({ "type": "text", "text": text, "cache_control": { "type": "ephemeral" } });
+    if let Some(m) = messages.first_mut().filter(|m| m["role"] == "system") {
+        m["content"] = json!([marked(m["content"].as_str().unwrap_or_default())]);
+    }
+    let Some(m) = messages.last_mut().filter(|m| m["role"] != "system") else {
+        return;
+    };
+    let Some(text) = m["content"].as_str().map(str::to_string) else {
+        return;
+    };
+    let kept = text.strip_suffix(tail).unwrap_or(&text).trim_end();
+    if kept.is_empty() {
+        return;
+    }
+    let mut parts = vec![marked(kept)];
+    if !tail.is_empty() {
+        parts.push(json!({ "type": "text", "text": tail }));
+    }
+    m["content"] = json!(parts);
+}
+
 #[derive(Default)]
 struct PartialCall {
     id: String,
@@ -189,6 +214,23 @@ impl LlmProvider for OpenAiProvider {
             "messages": to_openai_messages_for(&req, mistral),
             "stream": true,
         });
+        if let Some(id) = &req.cache {
+            // Requests of one conversation should reach the machine that has it in its cache.
+            match self.kind {
+                ProviderKind::Openai | ProviderKind::Xai | ProviderKind::MistralApi => {
+                    body["prompt_cache_key"] = json!(id);
+                }
+                ProviderKind::Openrouter => {
+                    body["session_id"] = json!(id);
+                    if req.model.contains("anthropic/") {
+                        if let Some(m) = body["messages"].as_array_mut() {
+                            mark_for_claude(m, &req.tail);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
         // Mistral rejects request fields it doesn't know and reports usage on its own.
         if !mistral {
             body["stream_options"] = json!({ "include_usage": true });
@@ -204,12 +246,12 @@ impl LlmProvider for OpenAiProvider {
                 .collect();
         }
 
-        let resp = self
-            .request(reqwest::Method::POST, "/chat/completions")
-            .json(&body)
-            .send()
-            .await?;
-        let resp = error_for_status(resp).await?;
+        let resp = post_json(
+            &self.base_url,
+            || self.request(reqwest::Method::POST, "/chat/completions"),
+            body,
+        )
+        .await?;
 
         let mut out = ChatResponse::default();
         let mut calls: BTreeMap<u64, PartialCall> = BTreeMap::new();
@@ -238,6 +280,9 @@ impl LlmProvider for OpenAiProvider {
                 out.output_tokens = usage["completion_tokens"]
                     .as_i64()
                     .unwrap_or(out.output_tokens);
+                out.cached_tokens = usage["prompt_tokens_details"]["cached_tokens"]
+                    .as_i64()
+                    .unwrap_or(out.cached_tokens);
             }
             let Some(delta) = chunk.pointer("/choices/0/delta") else {
                 continue;

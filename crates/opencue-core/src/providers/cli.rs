@@ -253,7 +253,8 @@ fn transcript(req: &ChatRequest, include_system: bool) -> String {
         s.push_str(&req.system);
         s.push_str("\n</instructions>\n\n");
     }
-    let history = &req.messages[..req.messages.len().saturating_sub(1)];
+    let messages = req.tailed();
+    let history = &messages[..messages.len().saturating_sub(1)];
     if !history.is_empty() {
         s.push_str("<conversation>\n");
         for m in history {
@@ -267,7 +268,7 @@ fn transcript(req: &ChatRequest, include_system: bool) -> String {
         }
         s.push_str("</conversation>\n\n");
     }
-    if let Some(last) = req.messages.last() {
+    if let Some(last) = messages.last() {
         s.push_str(&last.content);
     }
     s
@@ -566,10 +567,12 @@ impl LlmProvider for CliProvider {
                     }
                     Some("result") => {
                         final_text = v["result"].as_str().map(str::to_string);
-                        out.input_tokens = v
-                            .pointer("/usage/input_tokens")
-                            .and_then(Value::as_i64)
-                            .unwrap_or(0);
+                        // `input_tokens` is only what the cache had no part in.
+                        let usage = |k: &str| v["usage"][k].as_i64().unwrap_or(0);
+                        out.cached_tokens = usage("cache_read_input_tokens");
+                        out.input_tokens = usage("input_tokens")
+                            + usage("cache_creation_input_tokens")
+                            + out.cached_tokens;
                         out.output_tokens = v
                             .pointer("/usage/output_tokens")
                             .and_then(Value::as_i64)
@@ -608,6 +611,9 @@ impl LlmProvider for CliProvider {
                             usage["input_tokens"].as_i64().unwrap_or(out.input_tokens);
                         out.output_tokens =
                             usage["output_tokens"].as_i64().unwrap_or(out.output_tokens);
+                        out.cached_tokens = usage["cached_input_tokens"]
+                            .as_i64()
+                            .unwrap_or(out.cached_tokens);
                     }
                 }
             }
