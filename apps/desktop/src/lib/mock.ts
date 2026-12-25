@@ -102,7 +102,7 @@ const instructions: Record<string, string> = { a1: "You are my travel and admin 
 const memory: Record<string, string[]> = { a1: ["Prefers window seats", "Lives in Buenos Aires"], global: ["User's name is Lauti"] };
 
 const msg = (thread_id: string, role: Message["role"], content: string, minAgo: number, agent_id: string | null = null, extra: Partial<Message> = {}): Message => ({
-  id: id(), thread_id, role, agent_id, content, tool_calls: null, tool_call_id: null, tool_name: null, status: "done", input_tokens: 0, output_tokens: 0, created_at: ago(minAgo), ...extra,
+  id: id(), thread_id, role, agent_id, content, tool_calls: null, tool_call_id: null, tool_name: null, status: "done", input_tokens: 0, cached_tokens: 0, output_tokens: 0, created_at: ago(minAgo), ...extra,
 });
 
 const messages: Message[] = [
@@ -443,7 +443,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
   test_notification: () => undefined,
   greet_agent: ({ id: agentId, text }) => {
     if (messages.some((m) => m.thread_id === agentId)) return;
-    const m: Message = { id: id(), thread_id: agentId, role: "assistant", agent_id: agentId, content: text, tool_calls: null, tool_call_id: null, tool_name: null, status: "done", input_tokens: 0, output_tokens: 0, created_at: ago(0), attachments: [] };
+    const m: Message = { id: id(), thread_id: agentId, role: "assistant", agent_id: agentId, content: text, tool_calls: null, tool_call_id: null, tool_name: null, status: "done", input_tokens: 0, cached_tokens: 0, output_tokens: 0, created_at: ago(0), attachments: [] };
     messages.push(m);
     emit({ type: "message", message: m });
   },
@@ -812,7 +812,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
   personaplex_install: () => void Object.assign(persona, { installed: true }),
   personaplex_start: () => void Object.assign(persona, { running: true, ready: true, url: "https://localhost:8998" }),
   personaplex_stop: () => void Object.assign(persona, { running: false, ready: false, url: null }),
-  usage: () => agents.map((a, i) => ({ agent_id: a.id, agent_name: a.name, messages: [12, 9, 6, 4, 3, 1][i] ?? 1, input_tokens: Math.round(48210 / (i + 1)), output_tokens: Math.round(9120 / (i + 1)) })),
+  usage: () => agents.map((a, i) => ({ agent_id: a.id, agent_name: a.name, messages: [12, 9, 6, 4, 3, 1][i] ?? 1, input_tokens: Math.round(48210 / (i + 1)), cached_tokens: Math.round(39100 / (i + 1)), output_tokens: Math.round(9120 / (i + 1)) })),
 };
 
 // Lets the browser preview be driven from a test or the console.

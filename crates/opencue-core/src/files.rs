@@ -20,6 +20,7 @@ const TEXT_COPY: &str = ".opencue-text";
 const MAX_IMAGE_BYTES: u64 = 5 * 1024 * 1024;
 
 /// How much of the files in a chat an agent sees in the messages themselves.
+#[derive(Clone, Copy)]
 pub(crate) struct FileView {
     /// Characters of each file's text shown in full.
     pub inline: usize,

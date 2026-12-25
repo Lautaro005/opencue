@@ -242,6 +242,8 @@ Changes to `site/` deploy the website.
   real context.
 - [x] **0.7.0**: files dropped on the chat, step limits you choose, messages that join a running plan, uploads to sites,
   and a sign-in form the agent never sees.
+- [x] **0.8.0**: agents that stay fast as a chat grows (the prompt keeps its start, so caches work), summaries by real
+  size also in the middle of a task and in groups, and the tools of big connected apps looked up when needed.
 - [ ] Still open: notarized macOS and code-signed Windows installers (need an Apple Developer ID and a Windows certificate).
 
 ## Use cases

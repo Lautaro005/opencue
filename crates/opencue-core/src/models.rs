@@ -300,6 +300,9 @@ pub struct Message {
     pub tool_name: Option<String>,
     pub status: String,
     pub input_tokens: i64,
+    /// The part of the input that the provider had already read (its prompt cache).
+    #[serde(default)]
+    pub cached_tokens: i64,
     pub output_tokens: i64,
     pub created_at: String,
     /// Files shared with this message (by the user, or by an agent with `share_file`).
@@ -421,6 +424,9 @@ pub struct UsageRow {
     pub agent_name: Option<String>,
     pub messages: i64,
     pub input_tokens: i64,
+    /// The part of the input that the provider had already read (its prompt cache).
+    #[serde(default)]
+    pub cached_tokens: i64,
     pub output_tokens: i64,
 }
 

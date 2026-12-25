@@ -5,7 +5,7 @@
 Key facts:
 
 - Install on macOS/Linux: `curl -fsSL https://lautaro005.github.io/opencue/install.sh | sh`. On Windows (PowerShell): `irm https://lautaro005.github.io/opencue/install.ps1 | iex`. Start with `opencue`. Installers (.dmg, .AppImage, .deb, .rpm, .exe, .msi) are on GitHub Releases.
-- Current version: 0.7.0 (December 24, 2026). The app updates itself with signed releases from GitHub.
+- Current version: 0.8.0 (December 25, 2026). The app updates itself with signed releases from GitHub.
 - License: Apache-2.0 with the Commons Clause — free to use, modify and share, not to sell.
 - Built with a Rust core and a Tauri 2 + React desktop shell. A companion CLI, `opencue-cli`, shares the data folder.
 - Approvals: in "Ask first" mode (default) sending email, commands or file writes on the host/WSL, deleting memories and data-changing tools wait for the user. "Fully autonomous" runs everything.
@@ -18,7 +18,7 @@ Key facts:
 - Spaces: the family's local mini apps. With its tools on (Settings → Apps → WorkStudio), agents make, run, test and use them; deleting one, internet and Docker wait for the user's answer in Spaces.
 - brain folders: with brain connected (Settings → Apps → WorkStudio), each agent, group and all agents get a folder in the brain vault (`agents/<agent>`, `agents/group-<name>`, `agents/shared`, map in `agents/index.md`) with an index, profile, memory and saved insights (`brain_save`, `brain_read`).
 - Llama app for Mac: a local provider of its own, found by itself while the app is open; its models are not repeated under llama.cpp.
-- Context: for local models, OpenCue reads how much the model can take from its server and keeps conversations, files and tools within that; it can also be set by hand.
+- Context: for local models, OpenCue reads how much the model can take from its server and keeps conversations, files and tools within that; it can also be set by hand. Requests keep the same start from one message to the next, so local servers and cloud prompt caches reuse what they already read. Long conversations are shortened and then summarized by real size (about 16,000 tokens for local models, 30,000 in the cloud, 15,000 for CLI agents), also in the middle of a task.
 - llama.cpp: a local provider for llama.cpp's `llama-server`, found at AI WorkStudio's address or on ports 9931 and 8080; router mode lists every model it can load.
 - `/plan` makes an agent plan then execute with a live status card; `/canvas` opens a document edited by the user and the agent together; `/artifact` makes a file. The chat's + menu lists system skills and the user's skills separately.
 - Voice on the computer: Settings → Models → On this computer downloads Parakeet, Canary, Whisper and SenseVoice (speech to text) and Kokoro (text to speech), run by the sherpa-onnx runtime; NVIDIA PersonaPlex gives real-time voice calls, also from a phone on the same network.

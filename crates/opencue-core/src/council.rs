@@ -194,6 +194,7 @@ impl Core {
             Ok(resp) => {
                 msg.content = resp.text.clone();
                 msg.input_tokens = resp.input_tokens;
+                msg.cached_tokens = resp.cached_tokens;
                 msg.output_tokens = resp.output_tokens;
                 msg.status = "done".into();
                 Some(crate::providers::strip_think(&resp.text)).filter(|t| !t.trim().is_empty())

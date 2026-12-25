@@ -452,6 +452,13 @@ pub struct ChatRequest {
     pub model: String,
     pub system: String,
     pub messages: Vec<ChatMessage>,
+    /// What changes from one step to the next (the plan, news in the memory). It goes after
+    /// everything else, so the rest starts the same way every time and doesn't have to be read,
+    /// or paid for, again.
+    pub tail: String,
+    /// The conversation this request goes on with: asks the provider to keep what it read for the
+    /// next one. Empty for one-off requests, where keeping it would only cost more.
+    pub cache: Option<String>,
     pub tools: Vec<ToolSpec>,
     pub temperature: Option<f32>,
     /// Set for agent turns, so CLI providers can hand OpenCue's tools to the CLI over MCP.
@@ -468,6 +475,22 @@ pub struct ChatRequest {
     pub permission: Option<crate::models::ApprovalMode>,
 }
 
+impl ChatRequest {
+    /// The messages with the tail at the end of the last one, for APIs where it can't go apart.
+    pub(crate) fn tailed(&self) -> std::borrow::Cow<'_, [ChatMessage]> {
+        if self.tail.is_empty() {
+            return (&self.messages[..]).into();
+        }
+        let mut all = self.messages.clone();
+        match all.last_mut().filter(|m| m.role != ChatRole::Assistant) {
+            Some(m) if m.content.is_empty() => m.content = self.tail.clone(),
+            Some(m) => m.content = format!("{}\n\n{}", m.content, self.tail),
+            None => all.push(ChatMessage::user(self.tail.clone())),
+        }
+        all.into()
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct ExtraMcp {
     pub name: String,
@@ -482,8 +505,11 @@ pub struct ChatResponse {
     pub rate_limits: Vec<Value>,
     pub text: String,
     pub tool_calls: Vec<ToolCall>,
+    /// Everything the model was given, reused or not.
     pub input_tokens: i64,
     pub output_tokens: i64,
+    /// The part of `input_tokens` that the provider had already read.
+    pub cached_tokens: i64,
 }
 
 /// Reasoning travels inside the text as `<think>…</think>`; the chat shows it folded, and it is
@@ -599,6 +625,89 @@ pub(crate) fn http_client() -> reqwest::Client {
         .expect("http client")
 }
 
+/// Request fields that help but that some models or servers refuse.
+const OPTIONAL_FIELDS: [&str; 3] = ["temperature", "prompt_cache_key", "session_id"];
+
+/// Takes the marks for the prompt cache out of a request. A message left with only plain text
+/// goes back to being a string.
+fn unmark(v: &mut Value) {
+    match v {
+        Value::Object(o) => {
+            o.remove("cache_control");
+            o.values_mut().for_each(unmark);
+            if o.contains_key("role") {
+                let text = o["content"].as_array().and_then(|parts| {
+                    parts
+                        .iter()
+                        .map(|p| p["text"].as_str())
+                        .collect::<Option<Vec<_>>>()
+                });
+                if let Some(t) = text {
+                    o["content"] = t.join("\n\n").into();
+                }
+            }
+        }
+        Value::Array(a) => a.iter_mut().for_each(unmark),
+        _ => {}
+    }
+}
+
+/// Send a request. When the server refuses it because of something that is only there to help (a
+/// temperature, the marks for its cache), it is sent again without that, and so are the next ones.
+pub(crate) async fn post_json(
+    place: &str,
+    request: impl Fn() -> reqwest::RequestBuilder,
+    mut body: Value,
+) -> anyhow::Result<reqwest::Response> {
+    use std::collections::HashSet;
+    use std::sync::{LazyLock, Mutex};
+    static REFUSED: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Default::default);
+    const MARKS: &str = "cache_control";
+
+    let model = body["model"].as_str().unwrap_or_default().to_string();
+    let id = |field: &str| format!("{place}|{model}|{field}");
+    let known = REFUSED.lock().unwrap().clone();
+    for f in OPTIONAL_FIELDS {
+        if known.contains(&id(f)) {
+            body.as_object_mut().map(|o| o.remove(f));
+        }
+    }
+    let mut marked = body.to_string().contains("\"cache_control\":{");
+    if marked && known.contains(&id(MARKS)) {
+        unmark(&mut body);
+        marked = false;
+    }
+    let mut without_marks = false;
+    loop {
+        let resp = request().json(&body).send().await?;
+        let bad = matches!(resp.status().as_u16(), 400 | 422);
+        let e = match error_for_status(resp).await {
+            Ok(r) => {
+                if without_marks {
+                    REFUSED.lock().unwrap().insert(id(MARKS));
+                }
+                return Ok(r);
+            }
+            Err(e) if !bad => return Err(e),
+            Err(e) => e,
+        };
+        let text = format!("{e:#}").to_lowercase();
+        let field = OPTIONAL_FIELDS
+            .into_iter()
+            .find(|f| body.get(f).is_some() && text.contains(f));
+        if let Some(f) = field {
+            REFUSED.lock().unwrap().insert(id(f));
+            body.as_object_mut().map(|o| o.remove(f));
+        } else if marked && crate::context::overflow(&text).is_none() {
+            unmark(&mut body);
+            marked = false;
+            without_marks = true;
+        } else {
+            return Err(e);
+        }
+    }
+}
+
 /// Turn a non-2xx response into a readable error.
 pub(crate) async fn error_for_status(resp: reqwest::Response) -> anyhow::Result<reqwest::Response> {
     if resp.status().is_success() {
@@ -628,6 +737,82 @@ pub(crate) async fn error_for_status(resp: reqwest::Response) -> anyhow::Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A server that refuses what it is told to, and the bodies it was sent.
+    async fn picky(refuses: &'static [(&'static str, &'static str)]) -> (String, Bodies) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let bodies: Bodies = Default::default();
+        let seen = bodies.clone();
+        tokio::spawn(async move {
+            while let Ok((mut sock, _)) = listener.accept().await {
+                let mut buf = vec![];
+                let body: Value = loop {
+                    let mut part = [0u8; 8192];
+                    let n = sock.read(&mut part).await.unwrap();
+                    buf.extend_from_slice(&part[..n]);
+                    let at = buf.windows(4).position(|w| w == b"\r\n\r\n");
+                    if let Some(Ok(v)) = at.map(|h| serde_json::from_slice(&buf[h + 4..])) {
+                        break v;
+                    }
+                };
+                let no = refuses
+                    .iter()
+                    .find(|(what, _)| body.to_string().contains(&format!("\"{what}\"")));
+                let (status, text) = no.map_or(("200 OK", "{}"), |r| ("400 Bad Request", r.1));
+                seen.lock().unwrap().push(body);
+                let resp = format!(
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
+                    text.len()
+                );
+                let _ = sock.write_all(resp.as_bytes()).await;
+                let _ = sock.shutdown().await;
+            }
+        });
+        (url, bodies)
+    }
+
+    type Bodies = std::sync::Arc<std::sync::Mutex<Vec<Value>>>;
+
+    #[tokio::test]
+    async fn what_a_server_refuses_is_left_out_from_then_on() {
+        let (url, bodies) = picky(&[
+            ("temperature", "`temperature` is deprecated for this model."),
+            (
+                "cache_control",
+                "messages.0: Extra inputs are not permitted",
+            ),
+        ])
+        .await;
+        let body = serde_json::json!({"model":"m","temperature":0.0,"messages":[
+            {"role":"user","content":[{"type":"text","text":"hi","cache_control":{"type":"ephemeral"}}]}]});
+        let client = http_client();
+        for _ in 0..2 {
+            post_json(&url, || client.post(&url), body.clone())
+                .await
+                .unwrap();
+        }
+        let bodies = bodies.lock().unwrap();
+        assert_eq!(bodies.len(), 4, "refused twice, and only the first time");
+        assert_eq!(bodies[2], bodies[3]);
+        assert_eq!(
+            bodies[3],
+            serde_json::json!({"model":"m","messages":[{"role":"user","content":"hi"}]})
+        );
+    }
+
+    #[tokio::test]
+    async fn any_other_refusal_is_an_error() {
+        let (url, bodies) = picky(&[("model", "no such model")]).await;
+        let client = http_client();
+        let body = serde_json::json!({"model":"m","temperature":0.0,"messages":[]});
+        let e = post_json(&url, || client.post(&url), body)
+            .await
+            .unwrap_err();
+        assert!(e.to_string().contains("no such model"), "{e:#}");
+        assert_eq!(bodies.lock().unwrap().len(), 1);
+    }
 
     #[test]
     fn gemini_and_muse_are_in_the_catalog() {

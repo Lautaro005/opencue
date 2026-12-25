@@ -44,6 +44,25 @@
     </div>
     <article class="prose">
       <div class="release">
+        <h2 id="v0.8.0">0.8.0 <time datetime="2026-12-25">December 25, 2026</time></h2>
+        <h3>New</h3>
+        <ul>
+          <li><strong>Agents stay fast as a chat grows</strong>: a local model only reads what is new. In a test with Qwen3 0.6B on llama.cpp, without a GPU, the first word went from about 20 seconds to 1.4.</li>
+          <li><strong>Cloud models reuse what they already read</strong>, for a fraction of its price where the provider offers it. Settings → Usage shows how much.</li>
+          <li><strong>Automatic summaries by real size</strong>, also in the middle of a long task and in groups, and made after the answer when they can wait.</li>
+          <li><strong>Many connected apps no longer fill the context</strong>: the tools of the biggest ones are looked up when they are needed, with the same permissions.</li>
+        </ul>
+        <h3>Changed</h3>
+        <ul>
+          <li>With a local model, the update of the memory stops when you write and is picked up after the next answer.</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul>
+          <li>Memory updates and summaries failed silently with models that don't accept a temperature, such as recent Claude and GPT ones.</li>
+          <li>The summary of your chat with an agent no longer shows up in its WhatsApp chats or in its chats with other agents.</li>
+        </ul>
+      </div>
+      <div class="release">
         <h2 id="v0.7.0">0.7.0 <time datetime="2026-12-24">December 24, 2026</time></h2>
         <h3>New</h3>
         <ul>

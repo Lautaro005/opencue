@@ -223,6 +223,7 @@ export interface Message {
   tool_name: string | null;
   status: string; // done | streaming | running | awaiting_approval | denied | error | stopped | queued | joined
   input_tokens: number;
+  cached_tokens: number;
   output_tokens: number;
   created_at: string;
   attachments?: Attachment[];
@@ -384,6 +385,7 @@ export interface UsageRow {
   agent_name: string | null;
   messages: number;
   input_tokens: number;
+  cached_tokens: number;
   output_tokens: number;
 }
 

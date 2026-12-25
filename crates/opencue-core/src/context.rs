@@ -425,7 +425,7 @@ pub async fn window(
 pub struct Budget {
     /// The window in tokens, when requests have to be fitted into one.
     pub window: Option<usize>,
-    /// Past this much conversation the older part is summarized…
+    /// Past this many tokens of conversation the older part is shortened or summarized…
     pub compact: usize,
     /// …keeping this many of the newest messages as they are.
     pub keep: usize,
@@ -440,7 +440,15 @@ pub struct Budget {
     pub page: usize,
     /// Too small for the long instructions.
     pub short_prompt: bool,
+    /// Past this many tokens, the tools of connected apps are looked up when they are needed.
+    pub app_tools: usize,
 }
+
+/// The conversation a model on this computer gets, however big its window: reading and answering
+/// get slower with every token.
+const LOCAL_CONVERSATION: usize = 16_000;
+/// The one a CLI gets: it reads all of it again on every message.
+const CLI_CONVERSATION: usize = 15_000;
 
 /// Characters per token, on the low side: code and Spanish take more tokens than English prose.
 const CHARS: usize = 3;
@@ -449,7 +457,7 @@ impl Budget {
     /// What OpenCue uses when the window is not a concern.
     pub const NORMAL: Budget = Budget {
         window: None,
-        compact: 90_000,
+        compact: 30_000,
         keep: 14,
         spill: 12_000,
         spill_head: 3_000,
@@ -457,9 +465,17 @@ impl Budget {
         inline: 40_000,
         page: 12_000,
         short_prompt: false,
+        app_tools: 12_000,
     };
 
-    pub fn for_window(w: &Window) -> Budget {
+    pub fn for_cli() -> Budget {
+        Budget {
+            compact: CLI_CONVERSATION,
+            ..Budget::NORMAL
+        }
+    }
+
+    pub fn for_window(w: &Window, local: bool) -> Budget {
         let n = Budget::NORMAL;
         let Some(tokens) = w.tokens else { return n };
         let chars = tokens * CHARS;
@@ -467,10 +483,10 @@ impl Budget {
         Budget {
             window: Some(tokens),
             // Set by hand, a bigger window also means summarizing later.
-            compact: if w.source == Source::Manual {
-                part(45, usize::MAX)
-            } else {
-                part(45, n.compact)
+            compact: match (w.source, local) {
+                (Source::Manual, _) => tokens,
+                (_, true) => LOCAL_CONVERSATION,
+                (_, false) => n.compact,
             },
             keep: match tokens {
                 0..=8_191 => 4,
@@ -483,6 +499,23 @@ impl Budget {
             inline: part(18, n.inline),
             page: part(12, n.page).max(500),
             short_prompt: tokens < 16_384,
+            app_tools: if local {
+                (tokens / 6).min(6_000)
+            } else {
+                n.app_tools
+            },
+        }
+    }
+
+    /// How much conversation fits, in tokens, next to `fixed` tokens of instructions and tools.
+    /// It stays under what [`fit`] would cut, so requests keep starting the same way.
+    pub fn conversation(&self, fixed: usize) -> usize {
+        match self.window {
+            None => self.compact,
+            Some(w) => (w * 65 / 100)
+                .saturating_sub(fixed.min(room_in(w) * 70 / 100))
+                .max(w / 5)
+                .min(self.compact),
         }
     }
 }
@@ -501,7 +534,26 @@ fn size(m: &ChatMessage) -> usize {
             .sum::<usize>()
 }
 
-fn tool_size(t: &ToolSpec) -> usize {
+/// About how many tokens a conversation takes.
+pub fn conversation_tokens(messages: &[ChatMessage]) -> usize {
+    messages.iter().map(size).sum()
+}
+
+/// An old tool result in short: enough to know what it was.
+pub fn shorten(result: &str) -> String {
+    let total = result.chars().count();
+    if total <= SHORT_RESULT {
+        return result.to_string();
+    }
+    let head: String = result.chars().take(500).collect();
+    let end: String = result.chars().skip(total - 150).collect();
+    format!("{head}\n…[{} characters left out to save room: use the tool again if you need them]…\n{end}", total - 650)
+}
+
+/// Tool results up to this many characters are never shortened.
+pub const SHORT_RESULT: usize = 900;
+
+pub(crate) fn tool_size(t: &ToolSpec) -> usize {
     tokens(&t.name) + tokens(&t.description) + tokens(&t.parameters.to_string())
 }
 
@@ -509,7 +561,7 @@ fn tool_size(t: &ToolSpec) -> usize {
 fn rank(name: &str) -> u8 {
     use crate::tools::*;
     match name {
-        WEB_SEARCH | READ_ATTACHMENT => 0,
+        WEB_SEARCH | READ_ATTACHMENT | FIND_TOOLS | USE_TOOL => 0,
         WEB_FETCH | BROWSER_OPEN | BROWSER_SNAPSHOT => 1,
         BROWSER_CLICK | BROWSER_TYPE | BROWSER_CREDENTIALS | RUN_COMMAND | READ_FILE => 2,
         REMEMBER | WRITE_FILE | BROWSER_READ | BROWSER_SCROLL | BROWSER_UPLOAD
@@ -614,7 +666,7 @@ fn squeeze(s: &str, max_tokens: usize) -> String {
 }
 
 /// What a request can take of a window, leaving some for the answer.
-fn room_in(window: usize) -> usize {
+pub(crate) fn room_in(window: usize) -> usize {
     window - (window / 4).clamp(256, 4_096).min(window / 2)
 }
 
@@ -768,17 +820,23 @@ mod tests {
 
     #[test]
     fn cloud_keeps_the_usual_sizes_and_small_windows_shrink() {
-        assert_eq!(Budget::for_window(&Window::CLOUD), Budget::NORMAL);
+        assert_eq!(Budget::for_window(&Window::CLOUD, false), Budget::NORMAL);
         let w = |n, source| Window {
             tokens: Some(n),
             source,
             max: None,
         };
-        let b = Budget::for_window(&w(4096, Source::Measured));
-        assert!(b.compact < 6_000 && b.output < 2_500 && b.short_prompt && b.keep == 4);
-        let big = Budget::for_window(&w(262_144, Source::Measured));
-        assert_eq!((big.compact, big.output), (90_000, 30_000));
-        assert!(Budget::for_window(&w(1_000_000, Source::Manual)).compact > 1_000_000);
+        let b = Budget::for_window(&w(4096, Source::Measured), true);
+        assert!(b.conversation(3_000) < 1_000 && b.output < 2_500 && b.short_prompt && b.keep == 4);
+        let big = Budget::for_window(&w(262_144, Source::Measured), true);
+        assert_eq!((big.conversation(5_000), big.output), (16_000, 30_000));
+        let set = Budget::for_window(&w(1_000_000, Source::Manual), false);
+        assert!(set.conversation(5_000) > 600_000);
+        // What is kept of the conversation always fits without cutting the request.
+        for n in [8_192, 16_384, 32_768] {
+            let b = Budget::for_window(&w(n, Source::Measured), true);
+            assert!(b.conversation(5_000) + 5_000.min(room_in(n) * 70 / 100) <= room_in(n));
+        }
     }
 
     fn tool(name: &str, words: usize) -> ToolSpec {

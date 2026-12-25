@@ -11,6 +11,7 @@ pub mod cli_update;
 pub mod coding;
 pub mod computer;
 pub mod context;
+mod conversation;
 pub mod council;
 pub mod dashboard;
 pub mod db;
@@ -87,6 +88,13 @@ pub struct Core {
     pub(crate) browser_host: Mutex<Option<Arc<dyn browser::BrowserHost>>>,
     /// Models (by provider) that turned out not to take pictures.
     pub(crate) blind_models: Mutex<std::collections::HashSet<String>>,
+    /// What each conversation was last told of the agent's memory and profile, by chat and agent.
+    pub(crate) frozen: Mutex<HashMap<String, conversation::Known>>,
+    /// What goes on in each conversation once the agent answered (its memory, a summary): how to
+    /// interrupt it, and how many answers its memory has yet to go through.
+    pub(crate) after_answer: Mutex<HashMap<String, (CancellationToken, usize)>>,
+    /// Conversations whose summary failed, and when.
+    pub(crate) summary_failed: Mutex<HashMap<String, std::time::Instant>>,
     /// Agents (with their model) already warned about a context size that was assumed.
     pub(crate) assumed_told: Mutex<std::collections::HashSet<String>>,
     pub(crate) browser_allowed: Mutex<std::collections::HashSet<String>>,
@@ -164,6 +172,9 @@ impl Core {
             wa: Mutex::new(Default::default()),
             browser_host: Mutex::new(None),
             blind_models: Mutex::new(Default::default()),
+            frozen: Default::default(),
+            after_answer: Default::default(),
+            summary_failed: Default::default(),
             assumed_told: Mutex::new(Default::default()),
             browser_allowed: Mutex::new(Default::default()),
             credentials: Mutex::new(Default::default()),
@@ -359,10 +370,7 @@ impl Core {
         self.stop(thread_id);
         self.store.clear_messages(thread_id).await?;
         // The summary covered messages that are now gone.
-        let _ = self
-            .store
-            .set_setting(&format!("summary:{thread_id}"), "")
-            .await;
+        self.forget_conversation(thread_id).await;
         self.emit(CoreEvent::ThreadsChanged);
         Ok(())
     }
@@ -382,6 +390,10 @@ impl Core {
             for like in [format!("dm_%{id}%"), format!("wa_{id}_%")] {
                 let _ = sqlx::query("DELETE FROM messages WHERE thread_id LIKE ?")
                     .bind(&like)
+                    .execute(&self.store.db)
+                    .await;
+                let _ = sqlx::query("DELETE FROM settings WHERE key LIKE ?")
+                    .bind(format!("summary:{like}"))
                     .execute(&self.store.db)
                     .await;
             }

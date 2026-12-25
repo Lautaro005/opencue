@@ -2,6 +2,43 @@
 
 All notable changes to OpenCue. The website version is at <https://lautaro005.github.io/opencue/changelog/>.
 
+## 0.8.0 — 2026-12-25
+
+### Faster answers
+
+- **Agents no longer get slower as a chat grows.** What they are given of a conversation now starts the same way every
+  time, so a local model only reads what is new. In a test with Qwen3 0.6B on llama.cpp (no GPU, seven messages) the
+  first word went from about 20 seconds to 1.4. One answer in the seven still took the long way, after the agent wrote
+  its profile.
+- **Cloud models reuse what they already read**, for a fraction of its price where the provider offers it: OpenCue marks
+  the conversation for Anthropic and for Claude on OpenRouter, and keeps each chat on the same cache with OpenAI, xAI,
+  Mistral and OpenRouter.
+- **The memory is updated without getting in the way.** With a local model it happens at the end of the conversation it
+  has just read, and it stops when you write; what was left is picked up after the next answer.
+
+### Automatic summaries
+
+- They go by how much the conversation really takes, and they also happen **in the middle of a long task and in
+  groups**. First the old tool results are shortened, and only if that is not enough the older part is summarized: past
+  about 16,000 tokens for local models (less if their context is small), 30,000 for cloud models and 15,000 for CLI
+  agents. A context set by hand on the agent's Model page moves that limit.
+- When a chat is getting close, the summary is made after the answer instead of making you wait for it.
+- Only the last 80 messages used to be sent and the rest was silently left out. Now a summary takes their place.
+
+### New
+
+- **Many connected apps no longer fill the context.** Past a size, the tools of the biggest ones are looked up when they
+  are needed (`find_tools`, `use_tool`), with the same permissions as before.
+- Settings → Usage shows how much of what was read was **reused**.
+
+### Fixed
+
+- Memory updates and summaries failed silently with models that don't accept a temperature (recent Claude and GPT
+  ones).
+- The summary of your chat with an agent no longer shows up in its WhatsApp chats or in its chats with other agents.
+- The tokens Anthropic and the CLIs report as cached are now counted in Usage.
+- Answering a message again no longer keeps a summary of the work that was thrown away.
+
 ## 0.7.0 — 2026-12-24
 
 ### New

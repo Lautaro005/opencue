@@ -8,7 +8,8 @@ use futures::StreamExt;
 use serde_json::{json, Value};
 
 use super::{
-    error_for_status, http_client, ChatRequest, ChatResponse, ChatRole, DeltaSink, LlmProvider,
+    error_for_status, http_client, post_json, ChatRequest, ChatResponse, ChatRole, DeltaSink,
+    LlmProvider,
 };
 use crate::models::ToolCall;
 
@@ -103,6 +104,25 @@ fn to_anthropic_messages(req: &ChatRequest) -> Vec<Value> {
             ),
         }
     }
+    if req.cache.is_some() {
+        // Kept up to here for the next request; what goes after changes every time.
+        if let Some(b) = out
+            .last_mut()
+            .and_then(|m| m["content"].as_array_mut()?.last_mut())
+        {
+            b["cache_control"] = json!({ "type": "ephemeral" });
+        }
+    }
+    if !req.tail.is_empty() {
+        let tail = json!({ "type": "text", "text": req.tail });
+        match out.last_mut().filter(|m| m["role"] == "user") {
+            Some(m) => m["content"]
+                .as_array_mut()
+                .expect("content array")
+                .push(tail),
+            None => out.push(json!({ "role": "user", "content": [tail] })),
+        }
+    }
     out
 }
 
@@ -136,7 +156,11 @@ impl LlmProvider for AnthropicProvider {
             "stream": true,
         });
         if !req.system.is_empty() {
-            body["system"] = json!(req.system);
+            body["system"] = if req.cache.is_some() {
+                json!([{ "type": "text", "text": req.system, "cache_control": { "type": "ephemeral" } }])
+            } else {
+                json!(req.system)
+            };
         }
         if let Some(t) = req.temperature {
             body["temperature"] = json!(t);
@@ -149,12 +173,12 @@ impl LlmProvider for AnthropicProvider {
                 .collect();
         }
 
-        let resp = self
-            .request(reqwest::Method::POST, "/v1/messages")
-            .json(&body)
-            .send()
-            .await?;
-        let resp = error_for_status(resp).await?;
+        let resp = post_json(
+            &self.base_url,
+            || self.request(reqwest::Method::POST, "/v1/messages"),
+            body,
+        )
+        .await?;
 
         let mut out = ChatResponse::default();
         let mut blocks: BTreeMap<u64, Block> = BTreeMap::new();
@@ -167,10 +191,12 @@ impl LlmProvider for AnthropicProvider {
             };
             match data["type"].as_str().unwrap_or(&event.event) {
                 "message_start" => {
-                    out.input_tokens = data
-                        .pointer("/message/usage/input_tokens")
-                        .and_then(Value::as_i64)
-                        .unwrap_or(0);
+                    // `input_tokens` is only what the cache had no part in.
+                    let usage = |k: &str| data["message"]["usage"][k].as_i64().unwrap_or(0);
+                    out.cached_tokens = usage("cache_read_input_tokens");
+                    out.input_tokens = usage("input_tokens")
+                        + usage("cache_creation_input_tokens")
+                        + out.cached_tokens;
                 }
                 "content_block_start" => {
                     let index = data["index"].as_u64().unwrap_or(0);
@@ -295,5 +321,17 @@ mod tests {
         let msgs = to_anthropic_messages(&req);
         assert_eq!(msgs.len(), 3);
         assert_eq!(msgs[2]["content"].as_array().unwrap().len(), 2);
+        assert!(!json!(msgs).to_string().contains("cache_control"));
+
+        // What is kept ends before the part that changes.
+        let req = ChatRequest {
+            cache: Some("chat".into()),
+            tail: "the plan".into(),
+            ..req
+        };
+        let msgs = to_anthropic_messages(&req);
+        let last = msgs[2]["content"].as_array().unwrap();
+        assert_eq!(last[1]["cache_control"]["type"], "ephemeral");
+        assert_eq!(last[2], json!({ "type": "text", "text": "the plan" }));
     }
 }

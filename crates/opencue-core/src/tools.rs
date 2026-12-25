@@ -50,6 +50,8 @@ pub const BROWSER_SCREENSHOT: &str = "browser_screenshot";
 pub const BROWSER_UPLOAD: &str = "browser_upload";
 pub const BROWSER_CREDENTIALS: &str = "browser_credentials";
 pub const READ_ATTACHMENT: &str = "read_attachment";
+pub const FIND_TOOLS: &str = "find_tools";
+pub const USE_TOOL: &str = "use_tool";
 
 /// What a tool answers: text and, for pictures, the files the model should see.
 #[derive(Debug, Clone, Default)]
@@ -670,6 +672,171 @@ impl Toolbox {
         }
     }
 
+    /// With many connected apps their tools alone can be longer than the conversation. Past `max`
+    /// tokens the biggest apps are left out of the list: `find_tools` shows how to call their
+    /// tools and `use_tool` calls them, with the same permissions as before.
+    pub fn defer(&mut self, max: usize) {
+        let sizes: std::collections::HashMap<&str, usize> = self
+            .specs
+            .iter()
+            .map(|t| (t.name.as_str(), crate::context::tool_size(t)))
+            .collect();
+        // (server id, name, its tools, their size), in the order they came.
+        let mut apps: Vec<(&str, &str, Vec<String>, usize)> = vec![];
+        for t in &self.mcp {
+            // Their instructions name the tools one by one.
+            if crate::vmpal::is_vmpal_id(&t.server_id) {
+                continue;
+            }
+            let name = t.qualified_name();
+            let size = sizes.get(name.as_str()).copied().unwrap_or(0);
+            match apps.iter_mut().find(|a| a.0 == t.server_id) {
+                Some(a) => {
+                    a.2.push(name);
+                    a.3 += size;
+                }
+                None => apps.push((&t.server_id, &t.server_name, vec![name], size)),
+            }
+        }
+        let mut left: usize = apps.iter().map(|a| a.3).sum();
+        if left <= max {
+            return;
+        }
+        apps.sort_by_key(|a| std::cmp::Reverse(a.3));
+        let mut out: Vec<(String, Vec<String>)> = vec![];
+        for (_, app, names, size) in apps {
+            if left <= max {
+                break;
+            }
+            left -= size;
+            out.push((app.to_string(), names));
+        }
+        let gone: std::collections::HashSet<&String> = out.iter().flat_map(|a| &a.1).collect();
+        self.specs.retain(|t| !gone.contains(&t.name));
+        // The names alone usually say enough to know what to look for.
+        let room = 3_000 / out.len();
+        let list = out
+            .iter()
+            .map(|(app, names)| {
+                let mut s = format!("{app} ({} tools): ", names.len());
+                for (i, n) in names.iter().enumerate() {
+                    if s.len() + n.len() > room {
+                        s.push('…');
+                        break;
+                    }
+                    if i > 0 {
+                        s.push_str(", ");
+                    }
+                    s.push_str(n);
+                }
+                s
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        self.specs.push(spec(
+            FIND_TOOLS,
+            &format!("Look up tools of the user's connected apps that are not in your list, with their parameters. Then call them with `use_tool`. These apps are connected:\n{list}"),
+            json!({
+                "type": "object",
+                "properties": { "query": { "type": "string", "description": "The app, the tool's name or what you want to do, in a few words." } },
+                "required": ["query"]
+            }),
+        ));
+        self.specs.push(spec(
+            USE_TOOL,
+            "Call a tool of a connected app that is not in your list. Look up its parameters with `find_tools` first.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "name": { "type": "string", "description": "The full name, as `find_tools` gives it." },
+                    "arguments": { "type": "object", "description": "The tool's own parameters." }
+                },
+                "required": ["name", "arguments"]
+            }),
+        ));
+    }
+
+    /// The call behind a `use_tool`: from here on it is checked, shown and run as any other.
+    pub fn resolve(&self, call: ToolCall) -> ToolCall {
+        if call.name != USE_TOOL {
+            return call;
+        }
+        let Some(tool) = arg_str(&call.arguments, "name").and_then(|n| self.mcp_tool(n)) else {
+            return call;
+        };
+        let arguments = match &call.arguments["arguments"] {
+            Value::String(s) => serde_json::from_str(s).unwrap_or_else(|_| json!({})),
+            Value::Null => json!({}),
+            v => v.clone(),
+        };
+        ToolCall {
+            id: call.id,
+            name: tool.qualified_name(),
+            arguments,
+        }
+    }
+
+    /// `find_tools`: the tools of connected apps that match, with their parameters.
+    pub fn find(&self, query: &str) -> String {
+        const MOST: usize = 8;
+        let words: Vec<String> = query
+            .to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| w.chars().count() > 1)
+            .map(str::to_string)
+            .collect();
+        let asked = query.trim().to_lowercase();
+        let mut found: Vec<(usize, &McpTool)> = self
+            .mcp
+            .iter()
+            .filter_map(|t| {
+                let name = t.qualified_name().to_lowercase();
+                let about = t.tool.description.as_deref().unwrap_or("").to_lowercase();
+                let score = words
+                    .iter()
+                    .map(|w| {
+                        3 * usize::from(name.contains(w.as_str()))
+                            + usize::from(about.contains(w.as_str()))
+                    })
+                    .sum::<usize>()
+                    + 100 * usize::from(name == asked);
+                (score > 0).then_some((score, t))
+            })
+            .collect();
+        if found.is_empty() {
+            return "No connected app has a tool like that. Try other words, or the app's name."
+                .into();
+        }
+        found.sort_by_key(|f| std::cmp::Reverse(f.0));
+        let more = found.len().saturating_sub(MOST);
+        let mut s = found
+            .iter()
+            .take(MOST)
+            .map(|(_, t)| {
+                let about: String = t
+                    .tool
+                    .description
+                    .as_deref()
+                    .unwrap_or("")
+                    .chars()
+                    .take(700)
+                    .collect();
+                format!(
+                    "## {}\n{about}\nParameters: {}",
+                    t.qualified_name(),
+                    Value::Object((*t.tool.input_schema).clone())
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n\n");
+        if more > 0 {
+            s.push_str(&format!(
+                "\n\n…and {more} more: be more specific to see them."
+            ));
+        }
+        s
+    }
+
     pub fn mcp_tool(&self, name: &str) -> Option<&McpTool> {
         self.mcp.iter().find(|t| t.qualified_name() == name)
     }
@@ -752,4 +919,95 @@ pub fn arg_u64(args: &Value, key: &str) -> Option<u64> {
         v.as_u64()
             .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{ApprovalMode, Verdict};
+
+    fn app(server: &str, tools: usize) -> Vec<McpTool> {
+        (0..tools)
+            .map(|i| {
+                let schema = json!({"type":"object","properties":{"text":{"type":"string","description":"x".repeat(300)}}});
+                McpTool {
+                    server_id: server.to_lowercase(),
+                    server_name: server.into(),
+                    tool: rmcp::model::Tool::new(
+                        format!("tool_{i}"),
+                        format!("Does thing {i} with invoices"),
+                        std::sync::Arc::new(schema.as_object().unwrap().clone()),
+                    ),
+                }
+            })
+            .collect()
+    }
+
+    fn toolbox() -> Toolbox {
+        let mcp: Vec<McpTool> = app("Big", 60).into_iter().chain(app("Small", 3)).collect();
+        let specs = mcp
+            .iter()
+            .map(|t| {
+                spec(
+                    &t.qualified_name(),
+                    t.tool.description.as_deref().unwrap_or(""),
+                    Value::Object((*t.tool.input_schema).clone()),
+                )
+            })
+            .collect();
+        Toolbox {
+            specs,
+            mcp,
+            computer: Default::default(),
+        }
+    }
+
+    #[test]
+    fn the_tools_of_big_apps_are_looked_up_when_needed() {
+        let mut t = toolbox();
+        let all = t.specs.len();
+        t.defer(1_000_000);
+        assert_eq!(t.specs.len(), all, "there is room for all of them");
+
+        t.defer(2_000);
+        let names: Vec<&str> = t.specs.iter().map(|s| s.name.as_str()).collect();
+        let small = t.mcp.last().unwrap().qualified_name();
+        assert_eq!(names.len(), 5, "{names:?}");
+        assert!(names.contains(&small.as_str()) && names.contains(&FIND_TOOLS));
+        let find = t.specs.iter().find(|s| s.name == FIND_TOOLS).unwrap();
+        assert!(find.description.contains("Big (60 tools)"));
+
+        let big = t.mcp[59].qualified_name();
+        let found = t.find(&big);
+        assert!(found.starts_with(&format!("## {big}\n")), "{found}");
+        assert!(found.contains("Parameters: {"));
+        assert!(t.find("invoices").contains("more: be more specific"));
+        assert!(t.find("zzz").starts_with("No connected app"));
+    }
+
+    #[test]
+    fn a_call_through_use_tool_needs_the_same_permission() {
+        let t = toolbox();
+        let name = t.mcp[0].qualified_name();
+        let call = |name: &str, arguments: Value| ToolCall {
+            id: "1".into(),
+            name: USE_TOOL.into(),
+            arguments: json!({"name": name, "arguments": arguments}),
+        };
+        let direct = ToolCall {
+            id: "1".into(),
+            name: name.clone(),
+            arguments: json!({"text":"hi"}),
+        };
+        for args in [json!({"text":"hi"}), json!(r#"{"text":"hi"}"#)] {
+            let got = t.resolve(call(&name, args));
+            assert_eq!((&got.name, &got.arguments), (&name, &direct.arguments));
+            for mode in [ApprovalMode::Ask, ApprovalMode::Autonomous] {
+                assert_eq!(t.check(&got, &mode), t.check(&direct, &mode));
+            }
+            assert_eq!(t.check(&got, &ApprovalMode::Ask).0, Verdict::Ask);
+        }
+        // Only for connected apps: a tool of OpenCue isn't reached this way.
+        assert_eq!(t.resolve(call(RUN_COMMAND, json!({}))).name, USE_TOOL);
+    }
 }
