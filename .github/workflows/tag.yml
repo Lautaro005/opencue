@@ -24,7 +24,7 @@ jobs:
       contents: write # create the tag
       actions: write # start release.yml (tags made with GITHUB_TOKEN do not trigger workflows)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
